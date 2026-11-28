@@ -14,7 +14,7 @@ async function afterOpen() {
 }
 
 /* ---------- jars ---------- */
-const JAR_E = { cash: '🪙', save: '🐷', share: '💝' };
+const JAR_E = { cash: '🪙', save: '🏦', share: '💝' };
 function jarsHtml() {
   const p = S.cur, s = splitOf(p), pic = feat(p, 'pic'), tot = p.cash + p.jars.save + p.jars.share || 1;
   const jar = (k, v, label) => '<div class="jar"><i>' + JAR_E[k] + '</i><div class="jfill"><b style="height:' + Math.max(4, Math.round(Math.max(0, v) / tot * 100)) + '%"></b></div>' +
@@ -23,12 +23,12 @@ function jarsHtml() {
   const next = feat(p, 'interest') && p.intDay ? addDays(p.intDay, 7) : '';
   return '<h2>🫙 ' + t('jars') + '</h2><p class="muted small">' + t(pic ? 'jarsKid' : 'jarsHint') + '</p>' +
     '<div class="jars">' + jar('cash', p.cash, 'jarSpend') + jar('save', p.jars.save, 'jarSave') + jar('share', p.jars.share, 'jarShare') + '</div>' +
-    (feat(p, 'split') ? '<h3 class="sech">' + t('splitT', { n: 100 - s.save - s.share }) + '</h3><p class="small">🐷 ' + t('jarSave') + '</p>' + seg('save', [0, 10, 20, 30, 40, 50]) + '<p class="small">💝 ' + t('jarShare') + '</p>' + seg('share', [0, 5, 10, 20]) :
-      '<p class="center" style="font-size:22px">🪙🪙🪙🪙🪙🪙🪙 🐷🐷 💝</p>') +
+    (feat(p, 'split') ? '<h3 class="sech">' + t('splitT', { n: 100 - s.save - s.share }) + '</h3><p class="small">🏦 ' + t('jarSave') + '</p>' + seg('save', [0, 10, 20, 30, 40, 50]) + '<p class="small">💝 ' + t('jarShare') + '</p>' + seg('share', [0, 5, 10, 20]) :
+      '<p class="center" style="font-size:22px">🪙🪙🪙🪙🪙🪙🪙 🏦🏦 💝</p>') +
     (next ? '<p class="muted small">🏦 ' + t('intHint', { d: dlabel(next, { month: 'short', day: 'numeric' }) }) + '</p>' : '') +
     (p.jars.given ? '<p class="small">💝 ' + t('givenSoFar', { n: money(p.jars.given) }) + '</p>' : '') +
     '<div class="row">' + (p.jars.share > 0 ? '<button class="btn" data-act="giveOpen">💝 ' + t('give') + '</button>' : '') +
-    (p.jars.save > 0 ? '<button class="btn ghost" data-act="unsave">🐷 ' + t('unsave') + '</button>' : '') + '</div>' +
+    (p.jars.save > 0 ? '<button class="btn ghost" data-act="unsave">🏦 ' + t('unsave') + '</button>' : '') + '</div>' +
     '<button class="btn ghost big" data-act="closeSheet">' + t('done') + '</button>';
 }
 const CAUSES = [['animals', '🐾'], ['trees', '🌳'], ['school', '📚'], ['food', '🍲']];
@@ -96,7 +96,7 @@ async function ledgerHtml() {
   for (const l of rows) {
     if (l.day !== day) { day = l.day; out += '<h3 class="sech">' + dlabel(day) + '</h3>'; }
     const spend = rnd(l.a - l.sv - l.sh, l.cur);
-    out += '<div class="lrow"><span class="gr">' + t('lk_' + l.k) + (l.sv ? ' <small>🐷' + bdi((l.sv > 0 ? '+' : '') + fmt(l.sv, l.cur)) + '</small>' : '') + (l.sh ? ' <small>💝' + bdi((l.sh > 0 ? '+' : '') + fmt(l.sh, l.cur)) + '</small>' : '') + '</span>' +
+    out += '<div class="lrow"><span class="gr">' + t('lk_' + l.k) + (l.sv ? ' <small>🏦' + bdi((l.sv > 0 ? '+' : '') + fmt(l.sv, l.cur)) + '</small>' : '') + (l.sh ? ' <small>💝' + bdi((l.sh > 0 ? '+' : '') + fmt(l.sh, l.cur)) + '</small>' : '') + '</span>' +
       '<b class="' + (spend < 0 ? 'neg' : spend > 0 ? 'pos' : '') + '">' + (spend ? sgn(spend > 0 ? '+' : '-', Math.abs(spend), l.cur) : '–') + '</b><small class="muted">' + fmt(l.b, l.cur) + '</small></div>';
   }
   return '<h2>📒 ' + t('ledger') + '</h2><p class="muted small">' + t('ledgerHint') + '</p><div class="lrow head"><span class="gr"></span><b>' + t('jarSpend') + '</b><small>' + t('balance') + '</small></div>' +
@@ -174,7 +174,7 @@ function skillsHtml(p) {
   const line = (e, k, v) => '<div class="tot"><span>' + e + ' ' + t(k) + '</span><b>' + v + '</b></div>';
   return '<h2>📊 ' + esc(p.name) + ' · ' + t('skillsT') + '</h2><p class="muted small">' + t('skillsHint') + '</p>' + (rows || '<p class="muted">' + t('skillsNone') + '</p>') +
     '<h3 class="sech">' + t('habitsT') + '</h3>' +
-    line('🐷', 'jarSave', money(j.save || 0, p.currency)) + line('💝', 'givenT', money(j.given || 0, p.currency)) +
+    line('🏦', 'jarSave', money(j.save || 0, p.currency)) + line('💝', 'givenT', money(j.given || 0, p.currency)) +
     line('🤝', 'honestT', st.honest + ' / ' + (st.honest + st.kept)) + line('💬', 'cmpT', st.cmp) + line('🗺️', 'questsT', st.quests) + line('🎯', 'plansT', st.plans) +
     line('⭐', 'rating', (p.rr || 4).toFixed(1)) + '<button class="btn big" data-act="closeSheet">' + t('done') + '</button>';
 }

@@ -28,3 +28,11 @@ function avatar(k, s, hat, bg) {
   return '<span class="avt" style="width:' + s + 'px;height:' + s + 'px;' + (bg ? 'background:' + bg : '') + '">' + mas(k, Math.round(s * 0.82)) +
     (hat ? '<i class="hat" style="font-size:' + Math.round(s * 0.44) + 'px">' + hat + '</i>' : '') + '</span>';
 }
+
+// App logo "Little shop" (same drawing as the app icons).
+const LOGO_SVG = '<rect width="100" height="100" rx="24" fill="#14B8A6"/><rect x="20" y="40" width="60" height="44" rx="6" fill="#FFF6E8"/>' +
+  '<rect x="16" y="24" width="68" height="16" rx="4" fill="#fff"/><rect x="16" y="24" width="11.3" height="16" fill="#F97316"/><rect x="38.6" y="24" width="11.3" height="16" fill="#F97316"/><rect x="61.3" y="24" width="11.3" height="16" fill="#F97316"/>' +
+  [21.6, 33, 44.3, 55.6, 67, 78.3].map((x, i) => '<circle cx="' + x + '" cy="40" r="5.7" fill="' + (i % 2 ? '#fff' : '#F97316') + '"/>').join('') +
+  '<rect x="28" y="56" width="18" height="28" rx="4" fill="#0F9E8E"/><rect x="52" y="54" width="20" height="14" rx="3" fill="#BDEFE8"/>' +
+  '<circle cx="74" cy="72" r="11" fill="#FBBF24" stroke="#fff" stroke-width="3"/><circle cx="74" cy="72" r="4.5" fill="none" stroke="#B45309" stroke-width="2.5"/>';
+function logo(s) { return '<svg class="logo" viewBox="0 0 100 100" width="' + s + '" height="' + s + '" aria-hidden="true">' + LOGO_SVG + '</svg>'; }

@@ -15,7 +15,7 @@ const ACT = {
   },
   async install() { if (!deferredInstall) return; deferredInstall.prompt(); await deferredInstall.userChoice; deferredInstall = null; render(); },
   async lang() { if (S.view === 'pform') syncDraft(); S.lang = S.lang === 'en' ? 'ar' : 'en'; await setMeta('lang', S.lang); applyLang(); render(); },
-  async theme() { S.theme = S.theme === 'dark' ? 'cream' : 'dark'; await setMeta('theme', S.theme); applyTheme(S.theme, ACCENTS[0]); render(); },
+  async theme() { const i = THEMES.findIndex(x => x[0] === S.theme); S.theme = THEMES[(i + 1) % THEMES.length][0]; await setMeta('theme', S.theme); applyTheme(S.theme, ACCENTS[0]); render(); },
   async sound() { S.sound = !S.sound; SFX.on = S.sound; await setMeta('sound', S.sound); if (S.sound) sfx.coin(); render(); },
 
   async setupDone() {
@@ -91,7 +91,7 @@ const ACT = {
   customize() { S.draft = Object.assign({}, S.cur); S.back = 'shop'; setView('pform'); },
   pickLvl(d) { syncDraft(); S.draft.lvl = d.v; render(); },
   pickMascot(d) { syncDraft(); S.draft.mascot = d.k; render(); },
-  pickTheme(d) { syncDraft(); S.draft.theme = d.v; applyTheme(d.v, S.draft.accent); render(); },
+  pickTheme(d) { if (!isTheme(d.v)) return; syncDraft(); S.draft.theme = d.v; applyTheme(d.v, S.draft.accent); render(); },
   pickAccent(d) { syncDraft(); S.draft.accent = d.v; applyTheme(S.draft.theme, d.v); render(); },
   cancelForm() {
     if (S.back === 'shop' && S.cur) applyTheme(S.cur.theme, S.cur.accent); else applyTheme(S.theme, ACCENTS[0]);
@@ -377,7 +377,7 @@ const ACT = {
   },
   unsave() {
     const p = S.cur;
-    confirmBox('unsaveQ', 'unsave', async () => { jarMove(p, 'save', 'cash', p.jars.save, 'unsave'); await saveP(); render(); toast(t('unsaved'), '🐷'); }, t('unsaveHint'));
+    confirmBox('unsaveQ', 'unsave', async () => { jarMove(p, 'save', 'cash', p.jars.save, 'unsave'); await saveP(); render(); toast(t('unsaved'), '🏦'); }, t('unsaveHint'));
   },
   async ledger() { sheet('<p class="center muted">…</p>'); sheet(await ledgerHtml()); },
   async honBack(d) {

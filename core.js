@@ -82,10 +82,11 @@ function applySkin() {          // shop theme: wallpaper tile behind every scree
 }
 function applyTheme(theme, accent) {
   applySkin();
+  if (!isTheme(theme)) theme = 'dark';
   document.documentElement.dataset.theme = theme;
   document.documentElement.style.setProperty('--accent', accent || ACCENTS[0]);
   const m = document.querySelector('meta[name=theme-color]');
-  if (m) m.content = theme === 'dark' ? '#1B1F3B' : '#FFF6E5';
+  if (m) m.content = THEMES.find(x => x[0] === theme)[1];
 }
 const feat = (p, k) => { p = p || S.cur; if (!p) return false; if (p.ft && k in p.ft) return !!p.ft[k]; return (PRESET[p.lvl] || PRESET.explorer).includes(k); };
 const curCode = () => (S.cur && S.cur.currency) || 'USD';

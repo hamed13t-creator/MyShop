@@ -63,6 +63,9 @@ const MISSIONS = [
 ];
 
 // Multi-day quests: steps are [event type, goal] (the same events as missions), r = reward in USD.
+// app themes: id, background (phone status bar), swatch
+const THEMES = [['dark', '#1B1F3B', '#2A2F57'], ['night', '#1A1D24', '#2E3341'], ['day', '#F5F3EE', '#FFFFFF'], ['pastel', '#EEF2F8', '#E5EDFF'], ['cream', '#FFF6E5', '#F6EAD2']];
+const isTheme = v => THEMES.some(x => x[0] === v);
 const QUESTS = [
   { id: 'bake', e: '🍪', days: 5, steps: [['items', 8]], r: 8 },
   { id: 'stars', e: '⭐', days: 5, steps: [['five', 3]], r: 8 },
@@ -85,7 +88,7 @@ const BADGES = [
   { id: 'deco', e: '🎨', test: p => p.st.decor >= 1 },
   { id: 'math', e: '🧮', test: p => p.st.math >= 5 },
   { id: 'lvl5', e: '🚀', test: p => level(p) >= 5 },
-  { id: 'saver', e: '🐷', test: p => !!p.jars && p.jars.save >= lp(50) },
+  { id: 'saver', e: '🏦', test: p => !!p.jars && p.jars.save >= lp(50) },
   { id: 'giver', e: '💝', test: p => p.st.given >= 1 },
   { id: 'honest', e: '🤝', test: p => p.st.honest >= 3 },
   { id: 'helper', e: '💬', test: p => p.st.cmp >= 3 },

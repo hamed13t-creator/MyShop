@@ -74,7 +74,7 @@ async function restoreData(d) {
       if (m.pin) os.meta.put({ k: 'pin', v: m.pin });
       if (m.rates && typeof m.rates === 'object') os.meta.put({ k: 'rates', v: m.rates });
       if (m.lang === 'en' || m.lang === 'ar') os.meta.put({ k: 'lang', v: m.lang });
-      if (m.theme === 'dark' || m.theme === 'cream') os.meta.put({ k: 'theme', v: m.theme });
+      if (isTheme(m.theme)) os.meta.put({ k: 'theme', v: m.theme });
     });
   } catch (e) { console.error(e); toast(t('restoreFail'), '⚠️'); sfx.err(); return; }
   await loadAll(); applyLang(); applyTheme(S.theme, ACCENTS[0]); setView('picker'); toast(t('restored'), '✅');
@@ -83,7 +83,7 @@ async function restoreData(d) {
 /* ---------- boot ---------- */
 async function loadAll() {
   S.lang = await getMeta('lang', (navigator.language || 'en').toLowerCase().startsWith('ar') ? 'ar' : 'en');
-  S.theme = await getMeta('theme', 'dark');
+  S.theme = await getMeta('theme', 'dark'); if (!isTheme(S.theme)) S.theme = 'dark';
   S.sound = await getMeta('sound', true); SFX.on = S.sound;
   S.pin = await getMeta('pin', null);
   S.pinFails = await getMeta('pinFails', 0); S.pinLock = await getMeta('pinLock', 0);

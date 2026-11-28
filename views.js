@@ -11,7 +11,7 @@ function installBlock() {
 }
 
 function setupView() {
-  return '<header class="top"><div class="brand">' + ic('shop', 26) + ' ' + t('appName') + '</div><button class="ibtn" data-act="lang">' + ic('globe') + ' ' + (S.lang === 'en' ? 'العربية' : 'English') + '</button></header>' +
+  return '<header class="top"><div class="brand">' + logo(32) + ' ' + t('appName') + '</div><button class="ibtn" data-act="lang">' + ic('globe') + ' ' + (S.lang === 'en' ? 'العربية' : 'English') + '</button></header>' +
     '<div class="hero">' + mas('fox', 110) + '<h1>' + t('welcome') + '</h1><p class="muted">' + t('welcomeSub') + '</p></div>' +
     '<div class="card"><h2 style="margin-top:0">' + t('parentSetup') + '</h2><label>' + t('createPin') + '</label>' +
     '<input id="setpin" class="inp pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off">' +
@@ -20,8 +20,8 @@ function setupView() {
 
 function pickerView() {
   const cards = S.profiles.map(p => '<button class="pcard" data-act="open" data-id="' + p.id + '">' + mas(p.mascot, 84) + '<b>' + esc(p.name) + '</b><small>' + esc(p.shopName) + '</small></button>').join('');
-  return '<header class="top"><div class="brand">' + ic('shop', 26) + ' ' + t('appName') + '</div><div class="row">' +
-    '<button class="ibtn" data-act="theme" aria-label="' + t('theme') + '">' + ic(S.theme === 'dark' ? 'sun' : 'moon') + '</button>' +
+  return '<header class="top"><div class="brand">' + logo(32) + ' ' + t('appName') + '</div><div class="row">' +
+    '<button class="ibtn" data-act="theme" aria-label="' + t('theme') + '">' + ic(S.theme === 'dark' || S.theme === 'night' ? 'sun' : 'moon') + '</button>' +
     '<button class="ibtn" data-act="lang">' + ic('globe') + ' ' + (S.lang === 'en' ? 'العربية' : 'English') + '</button>' +
     '<button class="ibtn" data-act="parent" aria-label="' + t('parent') + '">' + ic('lock') + '</button></div></header>' +
     '<h1>' + t('chooseProfile') + '</h1><div class="profiles">' + cards +
@@ -37,7 +37,7 @@ function pformView() {
     '<label>' + t('shopName') + '<input id="f_shop" class="inp" maxlength="28" value="' + esc(d.shopName) + '"></label>' +
     (d.id ? '' : '<label>' + t('lvlPick') + '</label>' + lvlGrid(d.lvl || 'explorer', 'pickLvl', '')) +
     '<label>' + t('chooseBuddy') + '</label><div class="mgrid">' + MASCOTS.map(k => '<button class="mc ' + (d.mascot === k ? 'sel' : '') + '" data-act="pickMascot" data-k="' + k + '">' + mas(k, 52) + '</button>').join('') + '</div>' +
-    '<label>' + t('theme') + '</label><div class="seg"><button class="' + (d.theme === 'dark' ? 'sel' : '') + '" data-act="pickTheme" data-v="dark">' + ic('moon', 16) + ' ' + t('dark') + '</button><button class="' + (d.theme === 'cream' ? 'sel' : '') + '" data-act="pickTheme" data-v="cream">' + ic('sun', 16) + ' ' + t('cream') + '</button></div>' +
+    '<label>' + t('theme') + '</label><div class="seg wrap themes">' + THEMES.map(([k, bg, s2]) => '<button class="' + (d.theme === k ? 'sel' : '') + '" data-act="pickTheme" data-v="' + k + '"><i class="sw2" style="background:linear-gradient(135deg,' + bg + ' 50%,' + s2 + ' 50%)"></i>' + t('th_' + k) + '</button>').join('') + '</div>' +
     '<label>' + t('color') + '</label><div class="sw">' + ACCENTS.map(c => '<button class="' + (d.accent === c ? 'sel' : '') + '" style="background:' + c + '" data-act="pickAccent" data-v="' + c + '" aria-label="' + c + '"></button>').join('') + '</div>' +
     '<label>' + t('currency') + '<select id="f_cur" class="inp">' + CURRENCIES.map(c => '<option ' + (d.currency === c ? 'selected' : '') + '>' + c + '</option>').join('') + '</select></label>' +
     '<button class="btn big" data-act="saveProfile">' + ic('check') + ' ' + t('save') + '</button>';
@@ -57,10 +57,11 @@ function productCard(x) {
 }
 
 const restockCost = x => Math.max(minUnit(), rnd(costOf(x) * RESTOCK_N));   // uses the locked cost: changing the price never changes it
-function sceneHtml(p) {
+function sceneHtml(p, open) {
   const signEq = p.eq.sign, items = SLOTS.filter(s => s !== 'sign' && p.eq[s]).map(s => (DECOR.find(d => d.id === p.eq[s]) || {}).e).filter(Boolean);
   return '<div class="shopwrap" data-skin="' + p.skin + '"' + (p.awn ? ' style="--a1:' + p.awn + '"' : '') + '><div class="awning"></div><div class="scene"><h1 class="shoptitle ' + (signEq || '') + '">' + esc(p.shopName) + '</h1>' +
-    '<div class="decor">' + (items.length ? items.map((e, i) => '<span class="dec d' + (i % 3) + '">' + e + '</span>').join('') : '<span class="muted small">' + t('decorHint') + '</span>') + '</div></div></div>';
+    '<div class="decor">' + (items.length ? items.map((e, i) => '<span class="dec d' + (i % 3) + '">' + e + '</span>').join('') : '<span class="muted small">' + t('decorHint') + '</span>') + '</div>' +
+    (open === undefined ? '' : '<button class="hang ' + (open ? 'open' : 'closed') + '" data-act="toggleOpen">' + (open ? t('open') : t('closed')) + '</button>') + '</div></div>';
 }
 
 function shopView() {
@@ -71,20 +72,30 @@ function shopView() {
   const low = feat(p, 'lowstock') ? S.products.filter(x => x.qty > 0 && x.qty <= 2).length : 0;
   const ev = todayEvent(p);
   const tool = (act, icn, label, badge, dot) => '<button class="tool" data-act="' + act + '">' + (icn.length > 2 && ICONS[icn] ? ic(icn, 24) : '<i class="te">' + icn + '</i>') + '<span>' + label + '</span>' + (badge ? '<i class="nb' + (dot ? ' pulse' : '') + '">' + badge + '</i>' : '') + '</button>';
-  return '<header class="top"><button class="ibtn" data-act="back" aria-label="' + t('back') + '">' + back() + '</button>' +
-    '<div class="me">' + mas(p.mascot, 34) + '<b>' + esc(p.name) + '</b></div>' +
-    '<div class="row">' + (feat(p, 'pic') ? '<button class="ibtn" data-act="msgLog" aria-label="' + t('msgLog') + '">🔔</button>' : '') + '<button class="ibtn" data-act="sound" aria-label="' + t('sound') + '">' + ic(S.sound ? 'volume' : 'mute') + '</button>' +
-    '<button class="ibtn" data-act="customize" aria-label="' + t('customize') + '">' + ic('sliders') + '</button></div></header>' +
-    '<div class="stats"><span class="pill lv">' + ic('star', 15) + ' ' + t('level', { n: level(p) }) + '</span>' +
-    '<button class="pill gold" id="cash" data-act="orders" aria-label="' + t('dailySales') + '">' + ic('coin', 15) + ' ' + money(p.cash) + '</button>' +
-    '<span class="pill">⭐ ' + rating + '</span>' +
-    '<button class="opensign ' + (open ? 'open' : 'closed') + '" data-act="toggleOpen">' + (open ? t('open') : t('closed')) + '</button></div>' +
-    '<div class="xp"><i style="width:' + pr + '%"></i></div>' + sceneHtml(p) +
-    '<div class="tools">' + tool('custs', 'users', t('customers')) + tool('orders', 'truck', t('orders'), todo || (unseen ? '•' : ''), unseen) + tool('goals', 'target', t('goals')) + tool('decor', 'palette', t('decor')) + (feat(p, 'coupons') ? tool('deals', 'tag', t('deals')) : '') + (feat(p, 'exch') ? tool('exch', 'coin', t('exchange')) : '') + (feat(p, 'jars') ? tool('jars', '🫙', t('jars')) : '') + (feat(p, 'ledger') ? tool('ledger', '📒', t('ledger')) : '') + '</div>' +
+  const quick = (act, e, label, badge) => '<button class="quick" data-act="' + act + '"><i>' + e + '</i><span>' + label + '</span>' + (badge ? '<b class="nb">' + badge + '</b>' : '') + '</button>';
+  return '<header class="hud"><button class="ibtn" data-act="back" aria-label="' + t('back') + '">' + back() + '</button>' +
+    '<button class="ring" data-act="goals" style="--p:' + pr + '" aria-label="' + t('level', { n: level(p) }) + '">' + mas(p.mascot, 40) + '<i class="lvb">' + bdi(String(level(p))) + '</i></button>' +
+    '<div class="who"><b>' + esc(p.name) + '</b><small>⭐ ' + rating + ' · ' + t('level', { n: level(p) }) + '</small></div>' +
+    (feat(p, 'pic') ? '<button class="ibtn" data-act="msgLog" aria-label="' + t('msgLog') + '">🔔</button>' : '') + '<button class="ibtn" data-act="sound" aria-label="' + t('sound') + '">' + ic(S.sound ? 'volume' : 'mute') + '</button>' +
+    '<button class="ibtn" data-act="customize" aria-label="' + t('customize') + '">' + ic('sliders') + '</button></header>' +
+    '<div class="wallet"><button class="coins" id="cash" data-act="orders" aria-label="' + t('dailySales') + '"><i class="cn">' + ic('coin', 18) + '</i><b>' + money(p.cash) + '</b></button>' +
+    (feat(p, 'jars') ? '<button class="jarchip" data-act="jars" aria-label="' + t('jars') + '">🏦 <b>' + money(p.jars.save) + '</b></button>' : '') + '</div>' +
+    sceneHtml(p, open) +
+    '<div class="quicks">' + quick('decor', '🎨', t('decor')) + (feat(p, 'jars') ? quick('jars', '🫙', t('jars')) : '') + (feat(p, 'coupons') ? quick('deals', '🏷️', t('deals')) : '') +
+    (feat(p, 'exch') ? quick('exch', '💱', t('exchange')) : '') + (feat(p, 'ledger') ? quick('ledger', '📒', t('ledger')) : '') + '</div>' +
     (ev ? '<div class="evt">' + ev.e + ' ' + t('ev_' + ev.id) + '</div>' : '') + goalHtml(p) + shopCards(p) +
     (low ? '<p class="lowline">⚠️ ' + t('lowStock', { n: low }) + '</p>' : '') +
     (S.products.length ? '<div class="shelf">' + S.products.map(productCard).join('') + '</div>' : '<div class="empty">' + ic('box', 48) + '<p>' + t('emptyShop') + '</p></div>') +
-    '<div class="dock"><button class="btn ghost" data-act="custs">' + ic('users') + ' ' + t('customers') + '</button><button class="btn" data-act="addItem">' + ic('plus') + ' ' + t('addItem') + '</button></div>';
+    tabBar('shop', todo || (unseen ? '•' : ''), unseen);
+}
+/* bottom tab bar on the shop's main screens, with the add-item button in the middle */
+function tabBar(on, badge, dot) {
+  const p = S.cur;
+  if (badge === undefined) { badge = S.orders.filter(o => o.status !== 'delivered').length || ''; }
+  const tab = (v, act, icn, label, b) => '<button class="tab' + (on === v ? ' on' : '') + '" data-act="' + act + '">' + ic(icn, 22) + '<span>' + label + '</span>' + (b ? '<i class="nb' + (dot ? ' pulse' : '') + '">' + b + '</i>' : '') + '</button>';
+  return '<nav class="tabbar">' + tab('shop', 'toShop', 'home', t('tab_shop')) + tab('orders', 'orders', 'truck', t('orders'), badge) +
+    '<button class="fab" data-act="addItem" aria-label="' + t('addItem') + '">' + ic('plus', 28) + '</button>' +
+    tab('custs', 'custs', 'users', t('customers')) + tab('goals', 'goals', 'target', t('goals')) + '</nav>';
 }
 
 function goalHtml(p) {
@@ -92,7 +103,7 @@ function goalHtml(p) {
   const g = p.goal;
   if (!g) return '<button class="goalc" style="width:100%;color:var(--text);font-weight:800;cursor:pointer" data-act="goalSet">🎯 ' + t('goalSet') + '</button>';
   const base = goalBase(p), pc = Math.min(100, Math.round(base / g.amt * 100));
-  return '<div class="goalc"><div class="row" style="margin:0"><b style="flex:1">' + (g.done ? '🏆 ' : '🎯 ') + esc(g.name) + '</b><span class="muted small">' + (feat(p, 'jars') ? '🐷 ' : '') + fmt(Math.min(base, g.amt)) + ' / ' + fmt(g.amt) + '</span></div>' +
+  return '<div class="goalc"><div class="row" style="margin:0"><b style="flex:1">' + (g.done ? '🏆 ' : '🎯 ') + esc(g.name) + '</b><span class="muted small">' + (feat(p, 'jars') ? '🏦 ' : '') + fmt(Math.min(base, g.amt)) + ' / ' + fmt(g.amt) + '</span></div>' +
     '<div class="xp"><i style="width:' + pc + '%"></i></div>' + (g.done ? '<button class="btn sm" style="margin-top:8px" data-act="goalSet">' + t('goalNew') + '</button>' : '') + '</div>';
 }
 /* price meter: how the typed price feels to customers, compared with the hidden market price of the category */
@@ -424,7 +435,7 @@ const VIEWS = { setup: setupView, picker: pickerView, pform: pformView, shop: sh
 
 function render() {
   const y = window.scrollY;
-  $('#app').innerHTML = VIEWS[S.view]();
+  $('#app').innerHTML = VIEWS[S.view]() + (S.cur && ['custs', 'orders', 'goals'].includes(S.view) ? tabBar(S.view) : '');
   window.scrollTo(0, S.view === lastView ? y : 0);
   lastView = S.view;
 }
