@@ -3,13 +3,13 @@
 const LEVELS = ['starter', 'explorer', 'merchant', 'tycoon'];
 const FEATS = ['coupons', 'sum', 'change', 'pct', 'profit', 'profitQ', 'fee', 'exch', 'goal', 'event', 'pic',
   'cpu', 'late', 'invoice', 'report', 'lowstock', 'plan',
-  'jars', 'split', 'interest', 'honest', 'complain', 'ledger', 'quests', 'discdec', 'dplan'];
+  'jars', 'split', 'interest', 'honest', 'complain', 'ledger', 'quests', 'discdec', 'dplan', 'room', 'idel'];
 const PRESET = {
-  starter: ['pic', 'cpu', 'report', 'jars', 'quests'],
-  explorer: ['coupons', 'sum', 'change', 'cpu', 'late', 'report', 'lowstock', 'jars', 'split', 'honest', 'quests'],
-  merchant: ['coupons', 'sum', 'change', 'pct', 'profit', 'cpu', 'late', 'report', 'lowstock', 'plan', 'jars', 'split', 'honest', 'complain', 'ledger', 'quests', 'discdec', 'dplan'],
+  starter: ['pic', 'cpu', 'report', 'jars', 'quests', 'room'],
+  explorer: ['coupons', 'sum', 'change', 'cpu', 'late', 'report', 'lowstock', 'jars', 'split', 'honest', 'quests', 'room', 'idel'],
+  merchant: ['coupons', 'sum', 'change', 'pct', 'profit', 'cpu', 'late', 'report', 'lowstock', 'plan', 'jars', 'split', 'honest', 'complain', 'ledger', 'quests', 'discdec', 'dplan', 'room', 'idel'],
   tycoon: ['coupons', 'sum', 'change', 'pct', 'profit', 'profitQ', 'fee', 'exch', 'goal', 'event', 'cpu', 'late', 'invoice', 'report', 'lowstock', 'plan',
-    'jars', 'split', 'interest', 'honest', 'complain', 'ledger', 'quests', 'discdec', 'dplan']
+    'jars', 'split', 'interest', 'honest', 'complain', 'ledger', 'quests', 'discdec', 'dplan', 'room', 'idel']
 };
 // Robot (CPU) customers: balance per profile level. v = visits per customer per day [min, max], cap = robot orders
 // per shop per day, k = price sensitivity, drift = daily market change, busy = waiting robot orders before new ones leave,
@@ -42,6 +42,12 @@ const ST_ICON = { ordered: 'cart', packed: 'box', shipped: 'truck', delivered: '
 const SKINS = [['default', 1, '🏪'], ['ocean', 2, '🌊'], ['candy', 3, '🍭'], ['winter', 4, '❄️'], ['space', 5, '🚀'], ['pirate', 6, '🏴‍☠️'], ['arcade', 7, '🕹️'], ['jungle', 8, '🌴'], ['souk', 9, '🏮'], ['sunset', 10, '🌅']];
 
 const SLOTS = ['sign', 'poster', 'counter', 'pet', 'plant'];
+// walk-in room: [id, price in USD, level needed]
+const ROOM_WALLS = [['paint', 0, 1], ['stripes', 4, 1], ['dots', 4, 2], ['bricks', 6, 3], ['panels', 6, 3], ['tiles', 8, 4]];
+const ROOM_FLOORS = [['wood', 0, 1], ['checker', 4, 1], ['carpet', 5, 2], ['stone', 7, 4]];
+const ROOM_PAINT = ['#F6E9D6', '#FDE2E4', '#DDF1FB', '#E3F3D8', '#FFF3C4', '#ECE6FB', '#FFE6CF', '#E2E8F0'];
+const ROOM_ITEMS = [['clock', '🕰️', 5, 1], ['frame', '🖼️', 5, 1], ['lights', '🏮', 8, 2], ['lamp', '🪔', 6, 2], ['books', '📚', 6, 3], ['globe', '🌍', 9, 4]];   // wall items
+
 const DECOR = [
   { id: 'sign_wood', slot: 'sign', e: '🪵', p: 8 }, { id: 'sign_neon', slot: 'sign', e: '💡', p: 20 },
   { id: 'poster_star', slot: 'poster', e: '🌟', p: 6 }, { id: 'poster_rocket', slot: 'poster', e: '🚀', p: 10 }, { id: 'poster_rainbow', slot: 'poster', e: '🌈', p: 12 },

@@ -27,6 +27,8 @@ Everything is stored on the device (IndexedDB). No accounts, no servers, no real
 - **Cash book** (v8, Merchant and Tycoon): every coin in and out, with what is left in the Spend jar.
 - **Parents skills dashboard** (v8): correct answers per maths skill and money habits (savings, giving, honest choices, complaints, quests, plans).
 - **New look** (v9): a top bar with the mascot in an XP ring, a big coin button, a storefront with a scalloped awning and a hanging Open sign, products on wooden shelves with price tags, a bottom tab bar (Shop, Orders, Customers, Goals) with a round + button to add items, and glass jars. Five themes: Classic, Soft night, Calm day, Pastel and Cream. New "Little shop" logo and app icons.
+- **Walk-in shop** (v11): a 2.5D shop room. The kid's products stand on wooden shelves, their mascot waits behind the counter, and customers walk in, look at a shelf, pay and leave. Tap a product to open it, tap a customer to serve them. Kids choose wallpaper (paint, stripes, dots, bricks, wood panels, tiles), wall colour, floor (wood, checker, carpet, stone), door colour and wall things (clock, picture, lantern, lamp, books, globe), paid with shop coins and unlocked by level, and can drag decorations around. Coins fly to the cash button after a sale. Parents can switch the room off.
+- **Deal cards** (v11): per item -10%, -20% or *buy 2, get 1 free* (Explorer and up; robot customers like deals), and free delivery for 3+ items or for loyal customers (3+ orders, shown with a ⭐) where the delivery fee is on. Deals appear as their own line at checkout and in the week report.
 - Works offline after the first visit. A new version is downloaded all at once, so old and new files are never mixed.
 
 ## Publish on GitHub Pages
@@ -39,10 +41,10 @@ Everything is stored on the device (IndexedDB). No accounts, no servers, no real
 - **iPhone / iPad (Safari):** open the link, tap **Share**, then **Add to Home Screen**.
 
 ## Updating the app
-Replace the files in the repository. Then change `VERSION` in `sw.js` (for example `myshop-v11`) so phones download the new files. Phones may need the app opened twice to show the new version. Existing profiles, items and orders are kept.
+Replace the files in the repository. Then change `VERSION` in `sw.js` (for example `myshop-v12`) so phones download the new files. Phones may need the app opened twice to show the new version. Existing profiles, items and orders are kept.
 
 ## Files
-`index.html`, `style.css`, the app code (`core.js` helpers, `money.js` prices and dates, `economy.js` cash, jars and orders, `cpu.js` robot customers and reports, `skills.js` jars, cash book, quests and other money and people skills, `views.js` screens, `nav.js` back button, `actions.js` buttons, `app.js` start-up and backup), `db.js` (storage), `i18n.js` (English and Arabic text), `sfx.js` (sounds), `mascots.js`, `data.js` (catalogs for decor, missions, badges), `sw.js`, `manifest.webmanifest`, and the icons (`icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`).
+`index.html`, `style.css`, the app code (`core.js` helpers, `money.js` prices and dates, `economy.js` cash, jars and orders, `cpu.js` robot customers and reports, `skills.js` jars, cash book, quests and other money and people skills, `room.js` the walk-in room, `views.js` screens, `nav.js` back button, `actions.js` buttons, `app.js` start-up and backup), `db.js` (storage), `i18n.js` (English and Arabic text), `sfx.js` (sounds), `mascots.js`, `data.js` (catalogs for decor, missions, badges), `sw.js`, `manifest.webmanifest`, and the icons (`icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`).
 
 ## Notes
 - Exchange rates are approximate defaults; parents can edit them in the Parents panel.

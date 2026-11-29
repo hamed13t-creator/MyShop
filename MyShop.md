@@ -6,7 +6,7 @@ MyShop is a PWA for kids (ages 5-15) to simulate running a small online shop. Ki
 The goal of the game is educational: teach kids how to run a small shop and do real-life money maths, with a game feel (levels, missions, badges, decorations, sounds).
 
 ## Stack and constraints
-- Vanilla HTML/CSS/JS. No framework, no bundler, no npm. Classic `<script>` globals shared across files (load order in `index.html`: i18n, db, sfx, mascots, data, core, money, economy, cpu, skills, views, nav, actions, app).
+- Vanilla HTML/CSS/JS. No framework, no bundler, no npm. Classic `<script>` globals shared across files (load order in `index.html`: i18n, db, sfx, mascots, data, core, money, economy, cpu, skills, room, views, nav, actions, app).
 - Must work offline (service worker), on small phones, tablets and landscape, in dark and cream themes, in LTR and RTL.
 - Keep everything in the repo root (GitHub Pages deploy from branch root).
 
@@ -16,6 +16,7 @@ The goal of the game is educational: teach kids how to run a small shop and do r
 - `economy.js`: `normProfile`, cash paths (`earn`, `pay`, `jarMove`, `commit`, `saveP`), missions, badges, budgets, costs, `finishOrder`, `deliver`, `today()`.
 - `cpu.js`: robot customers (`cpuCatchUp`, `cpuRun`), away and missed-sales sheets, invoice check, week report, stock planner.
 - `skills.js`: jars, interest, honesty, complaints, cash book, quests, discount decision, daily plan, skills dashboard; `afterOpen()`.
+- `room.js`: the walk-in 2.5D room (`roomHtml`, `roomMount` after each render, walkers, drag mode, `coinFly`).
 - `views.js`: all screens. `nav.js`: back button. `actions.js`: the `ACT` map. `app.js`: listeners, backup/restore, boot.
 - Views are functions returning HTML strings (`VIEWS` map, `render()`, `setView()`). Clicks use event delegation with `data-act` attributes mapped to the `ACT` object; handler signature `(dataset, element, event)`. Dialogs are "sheets" (`sheet()`, `closeSheet()`, overlay `#ov`).
 - `data.js`: catalogs (levels and feature presets, decor, skins, missions, badges, categories, order statuses, events).
@@ -45,6 +46,7 @@ The goal of the game is educational: teach kids how to run a small shop and do r
 - **Cash paths** (v8): never change `p.cash` directly. Income uses `earn(p, amt, kind)` (split into the jars for sale, tip, mission, quest, exch, keep), spending uses `pay()`, jar moves use `jarMove()`. Save with `commit(stores, fn)` or `saveP()`, which write the cash book lines in the same transaction. `p.cash` is the Spend jar; `p.jars = {save, share, given}`.
 - **Back button** (v10): history holds the root entry and ONE guard entry, pushed only during a tap (`rearm()`). Each back press lands on the root, is handled, and then `history.forward()` returns to the same guard (`bounce()` in nav.js). Never push entries in `popstate`: Android Chrome skips entries added without a user gesture.
 - **Themes** (v9): `THEMES` in data.js (`dark` Classic, `night`, `day`, `pastel`, `cream`); colours are CSS variables on `html[data-theme=…]`. The shop screens show `tabBar()`; secondary tools sit in the `.quicks` row.
+- **Room and deals** (v11): `p.room = {wall, wc, floor, door, items, pos, own}`; prices in `ROOM_WALLS/FLOORS/ITEMS` (data.js). Item deals are `x.deal = 'b2g1'` or `x.disc`; `cartTotals()` returns `gross`, `free`, `sub` (after item deals), `freeDel`; orders store `free` and `freeDel`. Features `room` and `idel`.
 - **Service worker** (v8): only the install of a new `VERSION` fills a cache; the fetch handler never writes to it.
 
 ## Decisions for CPU customers (v8)
@@ -66,7 +68,7 @@ Use Playwright (Python) with Chrome and a local `python3 -m http.server`, servic
 ## Release steps
 1. Bump `VERSION` in `sw.js`.
 2. Update `README.md` if features changed.
-3. Zip the 24 root files (`core.js`, `money.js`, `economy.js`, `cpu.js`, `skills.js`, `views.js`, `nav.js`, `actions.js`, `app.js`, `data.js`, `db.js`, `i18n.js`, `sfx.js`, `mascots.js`, `style.css`, `sw.js`, `index.html`, `manifest.webmanifest`, `README.md`, `MyShop.md`, 4 icons; check `ASSETS` in `sw.js` lists every code file).
+3. Zip the 25 root files (`core.js`, `money.js`, `economy.js`, `cpu.js`, `skills.js`, `room.js`, `views.js`, `nav.js`, `actions.js`, `app.js`, `data.js`, `db.js`, `i18n.js`, `sfx.js`, `mascots.js`, `style.css`, `sw.js`, `index.html`, `manifest.webmanifest`, `README.md`, `MyShop.md`, 4 icons; check `ASSETS` in `sw.js` lists every code file).
 4. Upload to the GitHub repo root. Phones may need the app opened twice to show the new version.
 
 ## History
@@ -80,6 +82,7 @@ Use Playwright (Python) with Chrome and a local `python3 -m http.server`, servic
 - v8 (R2 + R3): `app.js` split into modules; service worker fills a cache only on a new VERSION; photo URL cache. Robot customers (mode, catch-up, away sheet, missed sales, late penalty, Tycoon invoice check), week report, low-stock alert, stock planner. Spend/Save/Share jars, Tycoon interest, honesty moments, complaints, cash book (`ledger` store, DB v3), quests, parents skills dashboard, discount decision, daily plan. Backups are v5 (with the cash book); v3 and v4 backups still import.
 - v9: new look (HUD with XP ring, storefront, wooden shelves, bottom tab bar with + button, glass jars), 5 themes, "Little shop" logo and icons, Save jar icon 🏦 instead of a pig, back-button fix for Android (second back no longer closes the app).
 - v10: back button rebuilt (one guard entry re-used with `history.forward()`, so every press does exactly one step); random-tap test across all levels.
+- v11: walk-in 2.5D room with walking customers, room personalising (wallpaper, paint, floor, door, wall things, drag to move), flying coins, deal cards (item -10%/-20%/buy 2 get 1, free delivery for 3+ items or loyal customers).
 
 ## Possible next steps
 - Save the item form draft so a camera reload on some Android phones does not lose it.

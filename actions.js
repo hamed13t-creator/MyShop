@@ -299,12 +299,12 @@ const ACT = {
       sheet('<div class="center">' + avatar(c.mascot, 80, c.hat, c.color) + '<h2>' + t('cantAfford', { n: esc(c.name) }) + '</h2><p class="muted">' + t('cantHint') + '</p><button class="btn big" data-act="cart">' + ic('cart') + ' ' + t('yourCart') + '</button></div>');
       return;
     }
-    const trivial = T.ls.length === 1 && T.count === 1 && !T.pct && !T.fee;
+    const trivial = T.ls.length === 1 && T.count === 1 && !T.pct && !T.fee && !T.free;
     const stages = [];
     if (feat(p, 'sum') && !trivial) stages.push('sum');
     stages.push(feat(p, 'change') ? 'change' : 'auto');
     if (feat(p, 'profitQ')) stages.push('profit');
-    S.pay = { stages, hard: feat(p, 'pct'), sub: T.sub, total: T.total, disc: T.disc, pct: T.pct, fee: T.fee, cost: T.cost, bill: niceUp(T.total), ok: 0, asked: 0, res: [] };
+    S.pay = { stages, hard: feat(p, 'pct'), sub: T.sub, free: T.free, freeDel: T.freeDel, total: T.total, disc: T.disc, pct: T.pct, fee: T.fee, cost: T.cost, bill: niceUp(T.total), ok: 0, asked: 0, res: [] };
     enterStage(0);
   },
   ansCheck() {
@@ -459,6 +459,26 @@ const ACT = {
     if (p.eq[x.slot] === x.id) delete p.eq[x.slot]; else p.eq[x.slot] = x.id;
     sfx.pop(); await saveP(); sheet(decorHtml()); render();
   },
+  async roomPick(d) {            // wallpaper, floor, wall things (bought once), paint and door colours (free)
+    const p = S.cur, r = p.room, k = d.k, v = d.v;
+    if (k === 'paint') r.wc = v; else if (k === 'door') r.door = v;
+    else {
+      const list = k === 'wall' ? ROOM_WALLS : k === 'floor' ? ROOM_FLOORS : ROOM_ITEMS.map(x => [x[0], x[2], x[3]]);
+      const it = list.find(x => x[0] === v); if (!it) return;
+      if (level(p) < it[2]) { toast(t('lockedLevel', { n: it[2] }), '🔒'); sfx.err(); return; }
+      const key = k[0] + '_' + v; r.own = r.own || [];
+      if (it[1] && !r.own.includes(key)) {
+        const price = lp(it[1]);
+        if (p.cash < price) { toast(t('notEnough'), '⚠️'); sfx.err(); return; }
+        pay(p, price, 'decor'); r.own.push(key); p.st.decor++; sfx.cha(); checkBadges();
+      } else sfx.pop();
+      if (k === 'wall') r.wall = v; else if (k === 'floor') r.floor = v;
+      else r.items = r.items.includes(v) ? r.items.filter(x => x !== v) : r.items.concat(v);
+    }
+    await saveP(); sheet(decorHtml()); render();
+  },
+  roomEdit() { closeSheet(); ROOM.edit = true; render(); const el = $('#room'); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); },
+  roomEditDone() { ROOM.edit = false; sfx.pop(); render(); },
   async wall() { S.cur.wall = S.cur.wall === false; applySkin(); sfx.pop(); await saveP(); sheet(decorHtml()); render(); },
   async awn(d) { S.cur.awn = d.v || ''; sfx.pop(); await saveP(); sheet(decorHtml()); render(); },
   async skin(d) {
@@ -467,6 +487,14 @@ const ACT = {
     p.skin = d.v; applySkin(); sfx.star(); await saveP(); sheet(decorHtml()); render();
   },
   deals() { S.ncode = ''; sheet(dealsHtml()); },
+  async itemDeal(d) {
+    const x = S.products.find(y => y.id === d.id); if (!x) return;
+    x.deal = d.v === 'b2g1' ? 'b2g1' : ''; x.disc = d.v === 'd10' ? 10 : d.v === 'd20' ? 20 : 0;
+    x.dd = x.deal || x.disc ? { day: today(), pct: x.disc || 0, deal: x.deal } : null;
+    try { await commit(['products'], os => os.products.put(x)); } catch (e) { failToast(e); }
+    await rebudget(); sfx.coin(); sheet(dealsHtml()); render();
+  },
+  async freeDel(d) { S.cur.freeDel = d.v || ''; sfx.pop(); await saveP(); sheet(dealsHtml()); render(); },
   npct(d) { const i = $('#ncode'); if (i) S.ncode = i.value; S.npct = parseInt(d.v, 10); sheet(dealsHtml()); },
   async addCoupon() {
     const code = ($('#ncode').value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, ''), p = S.cur;

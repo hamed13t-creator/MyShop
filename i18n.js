@@ -156,7 +156,13 @@ const I18N = {
     b_saver: 'Super saver', bd_saver: 'Fill your Save jar', b_giver: 'Big heart', bd_giver: 'Give from your Share jar',
     b_honest: 'Honest shop', bd_honest: 'Give extra money back 3 times', b_helper: 'Customer hero', bd_helper: 'Answer 3 complaints', b_quester: 'Explorer', bd_quester: 'Finish a quest',
     ft_jars: 'Jars', ft_split: 'Choose the jar split', ft_interest: 'Savings interest', ft_honest: 'Honesty moments', ft_complain: 'Complaints',
-    ft_ledger: 'Cash book', ft_quests: 'Quests', ft_discdec: 'Discount decisions', ft_dplan: 'Daily plan'
+    ft_ledger: 'Cash book', ft_quests: 'Quests', ft_discdec: 'Discount decisions', ft_dplan: 'Daily plan', ft_room: 'Walk-in shop (3D room)', ft_idel: 'Item deals',
+    itemDeals: 'Item deals', itemDealsHint: 'Pick a deal for each item. Deals bring more customers, but you earn less on each one.', dealNone: 'None', dealB2g1: 'Buy 2, get 1 free',
+    freeDel: 'Free delivery', freeDelHint: 'When is delivery free?', fd_items3: '3 or more items', fd_loyal: 'Loyal customers', coupons: 'Coupon codes', dealGave: 'Deals gave away {n}',
+    roomT: 'Your room', roomMove: 'Move things around', roomDrag: 'Drag things to move them', roomWall: 'Wallpaper', roomPaint: 'Wall colour', roomFloor: 'Floor', roomDoor: 'Door colour', roomItems: 'Wall things',
+    rw_paint: 'Paint', rw_stripes: 'Stripes', rw_dots: 'Dots', rw_bricks: 'Bricks', rw_panels: 'Wood panels', rw_tiles: 'Tiles',
+    rf_wood: 'Wood', rf_checker: 'Checker', rf_carpet: 'Carpet', rf_stone: 'Stone',
+    ri_clock: 'Clock', ri_frame: 'Picture', ri_lights: 'Lantern', ri_lamp: 'Lamp', ri_books: 'Books', ri_globe: 'Globe'
   },
   ar: {
     appName: 'متجري', welcome: 'مرحباً في متجري', welcomeSub: 'لعبة ممتعة لمحاكاة المتجر للأطفال.',
@@ -313,6 +319,12 @@ const I18N = {
     b_saver: 'بطل الادخار', bd_saver: 'املأ حصّالة الادخار', b_giver: 'قلب كبير', bd_giver: 'أعطِ من حصّالة العطاء',
     b_honest: 'متجر أمين', bd_honest: 'أعِد النقود الزائدة 3 مرات', b_helper: 'بطل الزبائن', bd_helper: 'أجب عن 3 شكاوى', b_quester: 'مغامر', bd_quester: 'أنهِ مغامرة',
     ft_jars: 'الحصّالات', ft_split: 'اختيار تقسيم الحصّالات', ft_interest: 'فائدة الادخار', ft_honest: 'لحظات الأمانة', ft_complain: 'الشكاوى',
-    ft_ledger: 'دفتر الحسابات', ft_quests: 'المغامرات', ft_discdec: 'قرارات الخصم', ft_dplan: 'الخطة اليومية'
+    ft_ledger: 'دفتر الحسابات', ft_quests: 'المغامرات', ft_discdec: 'قرارات الخصم', ft_dplan: 'الخطة اليومية', ft_room: 'متجر ثلاثي الأبعاد مع زبائن يدخلون', ft_idel: 'عروض المنتجات',
+    itemDeals: 'عروض المنتجات', itemDealsHint: 'اختر عرضاً لكل منتج. العروض تجلب زبائن أكثر، لكنك تربح أقل من كل واحد.', dealNone: 'بدون', dealB2g1: 'اشترِ 2 واحصل على 1 مجاناً',
+    freeDel: 'توصيل مجاني', freeDelHint: 'متى يكون التوصيل مجانياً؟', fd_items3: '3 منتجات أو أكثر', fd_loyal: 'الزبائن الأوفياء', coupons: 'رموز القسائم', dealGave: 'العروض وفّرت للزبائن {n}',
+    roomT: 'غرفة متجرك', roomMove: 'حرّك الأشياء', roomDrag: 'اسحب الأشياء لتحريكها', roomWall: 'ورق الجدران', roomPaint: 'لون الجدار', roomFloor: 'الأرضية', roomDoor: 'لون الباب', roomItems: 'أشياء على الجدار',
+    rw_paint: 'دهان', rw_stripes: 'خطوط', rw_dots: 'نقاط', rw_bricks: 'طوب', rw_panels: 'ألواح خشب', rw_tiles: 'بلاط',
+    rf_wood: 'خشب', rf_checker: 'مربعات', rf_carpet: 'سجادة', rf_stone: 'حجر',
+    ri_clock: 'ساعة', ri_frame: 'لوحة', ri_lights: 'فانوس', ri_lamp: 'مصباح', ri_books: 'كتب', ri_globe: 'كرة أرضية'
   }
 };

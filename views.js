@@ -51,7 +51,7 @@ function priceTag(x) {
 function productCard(x) {
   const out = x.qty < 1, d = x.disc || 0, low = !out && x.qty <= 2 && feat(S.cur, 'lowstock');
   return '<button class="prod" data-act="prod" data-id="' + x.id + '"><div class="pimg">' + imgOrPh(x) +
-    (d ? '<span class="off">' + bdi('-' + d + '%') + '</span>' : '') +
+    (d ? '<span class="off">' + bdi('-' + d + '%') + '</span>' : '') + (itemDeal(x) ? '<span class="off b2">🎁 ' + bdi('2+1') + '</span>' : '') +
     (out ? '<span class="so">' + t('soldOut') + '</span>' : '<span class="qty' + (low ? ' low' : '') + '">' + (low ? '⚠️ ' : '') + bdi('×' + x.qty) + '</span>') +
     '</div><div class="pname">' + catEmoji(x.cat) + ' ' + esc(x.name) + '</div><div class="prices">' + priceTag(x) + '</div></button>';
 }
@@ -80,8 +80,8 @@ function shopView() {
     '<button class="ibtn" data-act="customize" aria-label="' + t('customize') + '">' + ic('sliders') + '</button></header>' +
     '<div class="wallet"><button class="coins" id="cash" data-act="orders" aria-label="' + t('dailySales') + '"><i class="cn">' + ic('coin', 18) + '</i><b>' + money(p.cash) + '</b></button>' +
     (feat(p, 'jars') ? '<button class="jarchip" data-act="jars" aria-label="' + t('jars') + '">🏦 <b>' + money(p.jars.save) + '</b></button>' : '') + '</div>' +
-    sceneHtml(p, open) +
-    '<div class="quicks">' + quick('decor', '🎨', t('decor')) + (feat(p, 'jars') ? quick('jars', '🫙', t('jars')) : '') + (feat(p, 'coupons') ? quick('deals', '🏷️', t('deals')) : '') +
+    (feat(p, 'room') ? roomHtml(p, open) : sceneHtml(p, open)) +
+    '<div class="quicks">' + quick('decor', '🎨', t('decor')) + (feat(p, 'jars') ? quick('jars', '🫙', t('jars')) : '') + (feat(p, 'coupons') || feat(p, 'idel') || feat(p, 'fee') ? quick('deals', '🏷️', t('deals')) : '') +
     (feat(p, 'exch') ? quick('exch', '💱', t('exchange')) : '') + (feat(p, 'ledger') ? quick('ledger', '📒', t('ledger')) : '') + '</div>' +
     (ev ? '<div class="evt">' + ev.e + ' ' + t('ev_' + ev.id) + '</div>' : '') + goalHtml(p) + shopCards(p) +
     (low ? '<p class="lowline">⚠️ ' + t('lowStock', { n: low }) + '</p>' : '') +
@@ -150,7 +150,7 @@ function itemView() {
 
 /* ----- customers ----- */
 function custsView() {
-  const cards = S.customers.map(c => '<div class="ccard"><button class="pcard" data-act="shopAs" data-id="' + c.id + '">' + avatar(c.mascot, 72, c.hat, c.color) + '<b>' + esc(c.name) + '</b>' +
+  const cards = S.customers.map(c => '<div class="ccard"><button class="pcard" data-act="shopAs" data-id="' + c.id + '">' + avatar(c.mascot, 72, c.hat, c.color) + '<b>' + (loyal(c) ? '⭐ ' : '') + esc(c.name) + '</b>' +
     (isCpu(c) ? '<span class="pill mood">🤖 ' + t('mode_cpu') + '</span>' : '<span class="pill mood">' + mood(c) + ' ' + t(canShop(c) ? 'moodOk' : 'moodNo') + '</span>') + '<small>' + t('pers_' + c.pers) + '</small></button>' +
     '<button class="ibtn ed" data-act="editCust" data-id="' + c.id + '" aria-label="' + t('edit') + '">' + ic('edit', 16) + '</button></div>').join('');
   return head(t('customers'), null, 'toShop') + '<p class="muted small" style="margin-top:0">' + t('custHint') + '</p><div class="cgrid">' + cards +
@@ -186,7 +186,7 @@ function storeGrid() {
   return list.map(x => {
     const out = x.qty < 1, inCart = (S.cart.find(l => l.id === x.id) || {}).qty || 0, d = x.disc || 0;
     return '<div class="prod ' + (out ? 'out' : '') + '"><div class="pimg" data-act="pview" data-id="' + x.id + '">' + imgOrPh(x) +
-      (d ? '<span class="off">' + bdi('-' + d + '%') + '</span>' : '') +
+      (d ? '<span class="off">' + bdi('-' + d + '%') + '</span>' : '') + (itemDeal(x) ? '<span class="off b2">🎁 ' + bdi('2+1') + '</span>' : '') +
       '<button class="heart ' + (x.fav ? 'on' : '') + '" data-act="fav" data-id="' + x.id + '" aria-label="' + t('favorites') + '">' + ic('heart', 16) + '</button>' +
       (out ? '<span class="so">' + t('soldOut') + '</span>' : '') + '</div>' +
       '<div class="pname">' + esc(x.name) + '</div><div class="prices">' + priceTag(x) + '</div>' +
@@ -235,8 +235,10 @@ function cartHtml() {
     '<b class="lp">' + fmt(rnd(l.unit * l.qty)) + '</b></div>').join('') +
     (feat(S.cur, 'coupons') ? '<div class="row" style="margin-top:12px"><input id="cpn" class="inp" style="flex:1" placeholder="' + t('coupon') + '" value="' + (S.coupon ? esc(S.coupon.code) : '') + '"><button class="btn ghost" style="flex:none" data-act="applyCoupon">' + t('apply') + '</button></div>' : '') +
     (S.cpnErr ? '<p class="err" style="margin:4px 0">' + S.cpnErr + '</p>' : '') +
-    (mathOn ? '<p class="center muted" style="margin:12px 0 0">🧮 ' + t('addUpHint') + (T.pct ? ' · ' + t('coupon') + ' ' + bdi('-' + T.pct + '%') : '') + (T.fee ? ' · ' + t('fee') : '') + '</p>' :
-      '<div class="tot"><span>' + t('subtotal') + '</span><b>' + fmt(T.sub) + '</b></div>' +
+    (mathOn ? '<p class="center muted" style="margin:12px 0 0">🧮 ' + t('addUpHint') + (T.pct ? ' · ' + t('coupon') + ' ' + bdi('-' + T.pct + '%') : '') + (T.free ? ' · 🎁 ' + t('dealB2g1') : '') + (T.freeDel ? ' · 🚚 ' + t('freeDel') : '') + (T.fee ? ' · ' + t('fee') : '') + '</p>' :
+      '<div class="tot"><span>' + t('subtotal') + '</span><b>' + fmt(T.gross) + '</b></div>' +
+      (T.free ? '<div class="tot"><span>🎁 ' + t('dealB2g1') + '</span><b>' + sgn('-', T.free) + '</b></div>' : '') +
+      (T.freeDel ? '<div class="tot"><span>🚚 ' + t('freeDel') + '</span><b>' + fmt(0) + '</b></div>' : '') +
       (T.disc ? '<div class="tot"><span>' + t('coupon') + ' ' + bdi('(-' + T.pct + '%)') + '</span><b>' + sgn('-', T.disc) + '</b></div>' : '') +
       (T.fee ? '<div class="tot"><span>' + t('fee') + '</span><b>' + sgn('+', T.fee) + '</b></div>' : '') +
       '<div class="tot big"><span>' + t('total') + '</span><b>' + fmt(T.total) + '</b></div>') +
@@ -275,7 +277,8 @@ function payHtml() {
   if (st === 'sum') {
     head2 = P.inv ? '🧾 ' + t('invTitle') : '🧮 ' + t('addUp'); q = P.inv ? t('invQ') : t(P.hard ? 'sumQ2' : 'sumQ');
     ctx = payLines().map(l => '<div class="tot"><span>' + esc(l.name) + ' ' + bdi('×' + l.qty) + ' <small class="muted">(' + fmt(l.unit) + ')</small></span></div>').join('') +
-      (P.hard && P.pct ? tl(t('coupon'), bdi('-' + P.pct + '%')) : '') + (P.hard && P.fee ? tl(t('fee'), sgn('+', P.fee)) : '');
+      (P.free ? tl('🎁 ' + t('dealB2g1'), sgn('-', P.free)) : '') +
+      (P.hard && P.pct ? tl(t('coupon'), bdi('-' + P.pct + '%')) : '') + (P.hard && P.fee ? tl(t('fee'), sgn('+', P.fee)) : '') + (P.hard && P.freeDel ? tl('🚚 ' + t('freeDel'), fmt(0)) : '');
   } else if (st === 'change') {
     head2 = t('checkout'); q = t('giveChange');
     ctx = (P.disc ? tl(t('coupon'), sgn('-', P.disc)) : '') + (P.fee ? tl(t('fee'), sgn('+', P.fee)) : '') + tl(t('total'), fmt(P.total), 'big') +
@@ -326,7 +329,9 @@ function orderHtml(o) {
     '<div class="who">' + avatar(o.cmas, 40, o.chat, o.ccol) + '<b>' + (o.src === 'cpu' ? '🤖 ' : '') + esc(o.cname) + '</b>' + (o.chk ? '<span class="pill">' + (o.chk === 'ok' ? '🧾 ✓' : '🧾 🔎') + '</span>' : '') + '</div>' +
     '<div class="tl">' + ST.map((s, i) => '<div class="step ' + (i <= idx ? 'on' : '') + '"><span class="dot">' + ic(ST_ICON[s], 18) + '</span><small>' + t('st_' + s) + '</small></div>').join('') + '</div>' +
     o.items.map(i => '<div class="tot"><span>' + esc(i.name) + ' ' + bdi('×' + i.qty) + '</span><b>' + fmt(rnd(i.unit * i.qty, o.cur), o.cur) + '</b></div>').join('') +
+    (o.free ? '<div class="tot"><span>🎁 ' + t('dealB2g1') + '</span><b>' + sgn('-', o.free, o.cur) + '</b></div>' : '') +
     (o.disc ? '<div class="tot"><span>' + esc(o.code) + ' ' + bdi('(-' + o.pct + '%)') + '</span><b>' + sgn('-', o.disc, o.cur) + '</b></div>' : '') +
+    (o.freeDel ? '<div class="tot"><span>🚚 ' + t('freeDel') + '</span><b>' + fmt(0, o.cur) + '</b></div>' : '') +
     (o.fee ? '<div class="tot"><span>' + t('fee') + '</span><b>' + sgn('+', o.fee, o.cur) + '</b></div>' : '') +
     '<div class="tot big"><span>' + t('total') + '</span><b>' + fmt(o.total, o.cur) + '</b></div>' +
     (feat(S.cur, 'profit') && o.cost != null ? '<div class="tot muted"><span>' + t('itemsCost') + '</span><b>' + fmt(o.cost, o.cur) + '</b></div><div class="tot"><span>' + t('profit') + '</span><b>' + fmt(rnd(o.total - o.cost, o.cur), o.cur) + '</b></div>' : '') +
@@ -360,6 +365,26 @@ function goalsView() {
 }
 
 /* ----- decoration shop and deals ----- */
+const floorSwatch = id => id === 'checker' ? '<path d="M0 0h10v7H0zM20 0h10v7H20zM10 7h10v7H10zM30 7h10v7H30zM0 14h10v7H0zM20 14h10v7H20zM10 21h10v7H10zM30 21h10v7H30z" class="rw-chk"/>' :
+  id === 'carpet' ? '<rect x="5" y="4" width="30" height="20" rx="3" class="rw-rug"/><rect x="9" y="8" width="22" height="12" rx="2" class="rw-rug2"/>' :
+  id === 'stone' ? '<rect x="1" y="1" width="18" height="12" rx="3" class="rw-stone0"/><rect x="21" y="1" width="18" height="12" rx="3" class="rw-stone1"/><rect x="1" y="15" width="18" height="12" rx="3" class="rw-stone2"/><rect x="21" y="15" width="18" height="12" rx="3" class="rw-stone0"/>' :
+  '<g class="rw-tiles"><path d="M10 0V28M20 0V28M30 0V28M0 9H10M20 9H30M10 19H20M30 19H40"/></g>';
+function roomDecorHtml(p) {          // the walk-in room: wallpaper, paint, floor, door, wall things, move mode
+  const r = p.room, lv = level(p);
+  const card = (kind, id, e, price, need, on, owned) => {
+    const lock = lv < need, own = !price || owned;
+    return '<button class="rcard' + (on ? ' sel' : '') + '" data-act="roomPick" data-k="' + kind + '" data-v="' + id + '"' + (lock ? ' disabled' : '') + '>' + e + '<b>' + t('r' + kind[0] + '_' + id) + '</b><small>' +
+      (lock ? '🔒 ' + t('level', { n: need }) : own ? (on ? '✓' : t('equip')) : money(lp(price))) + '</small></button>';
+  };
+  const sw = (k, id) => '<svg viewBox="0 0 40 28" class="rsw rsw-' + k + '-' + id + '"><rect width="40" height="28" rx="6"/>' + (k === 'w' && WALLPAT[id] ? '<defs>' + WALLPAT[id].replace('id="wp"', 'id="wps' + id + '"') + '</defs><rect width="40" height="28" rx="6" fill="url(#wps' + id + ')"/>' : '') + (k === 'f' ? floorSwatch(id) : '') + '</svg>';
+  const own = id => (r.own || []).includes(id);
+  return '<h3 class="sech">🏠 ' + t('roomT') + '</h3><button class="btn ghost" style="width:100%" data-act="roomEdit">✋ ' + t('roomMove') + '</button>' +
+    '<div class="muted small" style="margin-top:10px">' + t('roomWall') + '</div><div class="rcards">' + ROOM_WALLS.map(([id, pr, nd]) => card('wall', id, sw('w', id), pr, nd, r.wall === id, own('w_' + id))).join('') + '</div>' +
+    '<div class="muted small" style="margin-top:10px">' + t('roomPaint') + '</div><div class="swr"><button class="auto ' + (r.wc ? '' : 'sel') + '" data-act="roomPick" data-k="paint" data-v="">' + t('auto') + '</button>' + ROOM_PAINT.map(c => '<button class="' + (r.wc === c ? 'sel' : '') + '" style="background:' + c + '" data-act="roomPick" data-k="paint" data-v="' + c + '" aria-label="' + c + '"></button>').join('') + '</div>' +
+    '<div class="muted small" style="margin-top:10px">' + t('roomFloor') + '</div><div class="rcards">' + ROOM_FLOORS.map(([id, pr, nd]) => card('floor', id, sw('f', id), pr, nd, r.floor === id, own('f_' + id))).join('') + '</div>' +
+    '<div class="muted small" style="margin-top:10px">' + t('roomDoor') + '</div><div class="swr"><button class="auto ' + (r.door ? '' : 'sel') + '" data-act="roomPick" data-k="door" data-v="">' + t('auto') + '</button>' + BGS.concat(ACCENTS).map(c => '<button class="' + (r.door === c ? 'sel' : '') + '" style="background:' + c + '" data-act="roomPick" data-k="door" data-v="' + c + '" aria-label="' + c + '"></button>').join('') + '</div>' +
+    '<div class="muted small" style="margin-top:10px">' + t('roomItems') + '</div><div class="rcards">' + ROOM_ITEMS.map(([id, e, pr, nd]) => card('item', id, '<i>' + e + '</i>', pr, nd, r.items.includes(id), own('i_' + id))).join('') + '</div>';
+}
 function decorHtml() {
   const p = S.cur;
   const skins = SKINS.map(([k, lv, em]) => { const ok = level(p) >= lv; return '<button class="chip ' + (p.skin === k ? 'sel' : '') + '" data-act="skin" data-v="' + k + '">' + (ok ? em + ' ' : '🔒 ') + t('skin_' + k) + (ok ? '' : ' · ' + t('level', { n: lv })) + '</button>'; }).join('');
@@ -367,14 +392,21 @@ function decorHtml() {
     const own = p.owned.includes(d.id), eq = p.eq[s] === d.id;
     return '<div class="dcard ' + (eq ? 'eq' : '') + '"><i>' + d.e + '</i><b>' + t('d_' + d.id) + '</b>' + (own ? '<button class="btn sm ' + (eq ? 'ghost' : '') + '" data-act="equip" data-id="' + d.id + '">' + (eq ? t('unequip') : t('equip')) + '</button>' : '<button class="btn sm blue" data-act="buyDecor" data-id="' + d.id + '">' + money(lp(d.p)) + '</button>') + '</div>';
   }).join('') + '</div>').join('');
-  return '<div class="oh"><h2 style="margin:0">' + t('decor') + '</h2><span class="pill gold">' + ic('coin', 14) + ' ' + money(p.cash) + '</span></div>' +
+  return '<div class="oh"><h2 style="margin:0">' + t('decor') + '</h2><span class="pill gold">' + ic('coin', 14) + ' ' + money(p.cash) + '</span></div>' + (feat(p, 'room') ? roomDecorHtml(p) : '') +
     '<h3 class="sech">' + t('shopTheme') + '</h3><div class="chips wrap">' + skins + '</div>' +
     '<h3 class="sech">' + t('studio') + '</h3><div class="chips wrap"><button class="chip ' + (p.wall !== false ? 'sel' : '') + '" data-act="wall">🖼️ ' + t('wallpaper') + ' · ' + t(p.wall !== false ? 'on' : 'off') + '</button></div>' +
     '<div class="muted small" style="margin-top:8px">' + t('awning') + '</div><div class="swr"><button class="auto ' + (p.awn ? '' : 'sel') + '" data-act="awn" data-v="">' + t('auto') + '</button>' + BGS.concat(ACCENTS).map(c => '<button class="' + (p.awn === c ? 'sel' : '') + '" style="background:' + c + '" data-act="awn" data-v="' + c + '" aria-label="' + c + '"></button>').join('') + '</div>' + sec + '<button class="btn ghost big" data-act="closeSheet">' + t('done') + '</button>';
 }
 function dealsHtml() {
   const p = S.cur;
-  return '<h2>' + t('deals') + '</h2><p class="muted small">' + t('dealsHint') + '</p>' +
+  const items = feat(p, 'idel') ? '<h3 class="sech">🎁 ' + t('itemDeals') + '</h3><p class="muted small">' + t('itemDealsHint') + '</p>' + S.products.map(x =>
+    '<div class="prow dealrow"><div class="thumb">' + imgOrPh(x, 20) + '</div><b class="gr">' + esc(x.name) + '</b><div class="seg">' +
+    [['none', t('dealNone')], ['d10', bdi('-10%')], ['d20', bdi('-20%')], ['b2g1', bdi('2+1')]].map(([k, l]) => {
+      const on = k === 'b2g1' ? x.deal === 'b2g1' : k === 'none' ? !x.deal && !x.disc : x.disc === +k.slice(1) && !x.deal;
+      return '<button class="' + (on ? 'sel' : '') + '" data-act="itemDeal" data-id="' + x.id + '" data-v="' + k + '">' + l + '</button>'; }).join('') + '</div></div>').join('') : '';
+  const fd = feat(p, 'fee') ? '<h3 class="sech">🚚 ' + t('freeDel') + '</h3><p class="muted small">' + t('freeDelHint') + '</p><div class="seg wrap">' +
+    [['', t('dealNone')], ['items3', t('fd_items3')], ['loyal', '⭐ ' + t('fd_loyal')]].map(([k, l]) => '<button class="' + ((p.freeDel || '') === k ? 'sel' : '') + '" data-act="freeDel" data-v="' + k + '">' + l + '</button>').join('') + '</div>' : '';
+  return '<h2>' + t('deals') + '</h2>' + items + fd + '<h3 class="sech">🎟️ ' + t('coupons') + '</h3><p class="muted small">' + t('dealsHint') + '</p>' +
     (p.coupons.length ? p.coupons.map(c => '<div class="prow"><b class="gr">' + esc(c.code) + '</b><span class="pill gold">' + bdi('-' + c.pct + '%') + '</span><button class="ibtn red" data-act="delCoupon" data-code="' + esc(c.code) + '" aria-label="' + t('delete') + '">' + ic('trash') + '</button></div>').join('') : '<p class="muted small">' + t('noCoupons') + '</p>') +
     '<label>' + t('couponCode') + '<input id="ncode" class="inp" maxlength="12" autocapitalize="characters" style="text-transform:uppercase" value="' + esc(S.ncode) + '"></label>' +
     '<div class="seg wrap">' + [5, 10, 15, 20, 30, 50].map(n => '<button class="' + (S.npct === n ? 'sel' : '') + '" data-act="npct" data-v="' + n + '">' + bdi('-' + n + '%') + '</button>').join('') + '</div>' +
@@ -435,7 +467,12 @@ const VIEWS = { setup: setupView, picker: pickerView, pform: pformView, shop: sh
 
 function render() {
   const y = window.scrollY;
+  if (S.cur && S.view === 'shop') {           // money came in since the shop was last shown: coins fly to the cash button
+    if (S.lastCash && S.lastCash.id === S.cur.id && S.cur.cash > S.lastCash.v + 1e-9) S.flyFrom = S.lastCash.v;
+    S.lastCash = { id: S.cur.id, v: S.cur.cash };
+  }
   $('#app').innerHTML = VIEWS[S.view]() + (S.cur && ['custs', 'orders', 'goals'].includes(S.view) ? tabBar(S.view) : '');
+  roomMount();
   window.scrollTo(0, S.view === lastView ? y : 0);
   lastView = S.view;
 }

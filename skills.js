@@ -141,7 +141,7 @@ function discEffect() {
   const xs = S.products.filter(x => x.dd);
   if (!xs.length) return '';
   return xs.map(x => { const n = S.orders.filter(o => o.day >= x.dd.day).reduce((s, o) => s + o.items.filter(i => i.id === x.id).reduce((a, i) => a + i.qty, 0), 0);
-    return '<p class="small">🏷️ ' + t('discSince', { i: esc(x.name), p: bdi('-' + x.dd.pct + '%'), n }) + '</p>'; }).join('');
+    return '<p class="small">🏷️ ' + t('discSince', { i: esc(x.name), p: bdi(x.dd.deal ? '2+1' : '-' + x.dd.pct + '%'), n }) + '</p>'; }).join('');
 }
 function shopCards(p) {
   let h = '';

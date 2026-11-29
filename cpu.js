@@ -62,7 +62,7 @@ async function cpuCatchUp(p) {
     // 1. what the customer wants
     const cats = Array.from(new Set(S.products.map(x => x.cat || 'other'))), favs = c.favs.filter(k => cats.includes(k));
     const cat = favs.length && rng() < 0.6 ? pickR(favs, rng) : pickR(cats, rng);
-    const inCat = S.products.filter(x => (x.cat || 'other') === cat), w = inCat.map(x => c.hunt && x.disc ? 1.5 : 1);
+    const inCat = S.products.filter(x => (x.cat || 'other') === cat), w = inCat.map(x => (c.hunt && x.disc ? 1.5 : 1) * (itemDeal(x) ? 2 : 1));
     let r = rng() * w.reduce((a, b) => a + b, 0), x = inCat[0];
     for (let j = 0; j < inCat.length; j++) { r -= w[j]; if (r <= 0) { x = inCat[j]; break; } }
     if (x.qty < 1) { lose(v, 'stock', x); continue; }
@@ -75,23 +75,23 @@ async function cpuCatchUp(p) {
     if (ev) P = Math.min(0.95, P * ev.m);
     if (rng() > P) { lose(v, 'price', x); continue; }
     // 3. how many, within the hidden budget
-    const lines = [{ x, q: x.qty >= 2 && rng() < 0.25 ? 2 : 1 }];
+    const lines = [{ x, q: itemDeal(x) && x.qty >= 3 && rng() < 0.5 ? 3 : x.qty >= 2 && rng() < 0.25 ? 2 : 1 }];
     if (L.v[1] >= 3 && rng() < 0.2) {
       const others = S.products.filter(y => y !== x && y.qty > 0);
       if (others.length) lines.push({ x: pickR(others, rng), q: 1 });
     }
-    const B = cpuBudget(c, v.d), sum = () => rnd(lines.reduce((a, l) => a + unitLocal(l.x) * l.q, 0));
+    const B = cpuBudget(c, v.d), sum = () => rnd(lines.reduce((a, l) => a + unitLocal(l.x) * l.q - freeOf(l.x, l.q, unitLocal(l.x)), 0));
     while (lines.length && sum() > B.left) { const l = lines[lines.length - 1]; if (l.q > 1) l.q--; else lines.pop(); }
     if (!lines.length) { lose(v, 'budget', x); continue; }
     // 4. the order (paid now, delivered by the kid)
     const sub = sum(), cp = c.hunt && feat(p, 'invoice') && feat(p, 'coupons') && p.coupons.length && rng() < 0.3 ? pickR(p.coupons, rng) : null;
-    const pct = cp ? cp.pct : 0, disc = rnd(sub * pct / 100), fee = feat(p, 'fee') ? lp(1.5) : 0, total = rnd(sub - disc + fee);
-    const count = lines.reduce((a, l) => a + l.q, 0);
+    const pct = cp ? cp.pct : 0, disc = rnd(sub * pct / 100), count = lines.reduce((a, l) => a + l.q, 0), freeDel = feat(p, 'fee') && freeDelOk(p, count, c), fee = feat(p, 'fee') && !freeDel ? lp(1.5) : 0, total = rnd(sub - disc + fee);
+    const free = rnd(lines.reduce((a, l) => a + freeOf(l.x, l.q, unitLocal(l.x)), 0));
     p.seq = (p.seq || 0) + 1;
     const o = {
       id, pid: p.id, n: p.seq, cid: c.id, cname: c.name, cmas: c.mascot, chat: c.hat, ccol: c.color, pers: c.pers, src: 'cpu', seen: false,
       items: lines.map(l => ({ id: l.x.id, name: l.x.name, qty: l.q, unit: unitLocal(l.x) })),
-      sub, disc, pct, code: cp ? cp.code : '', total, cur: curCode(), xp: 0, cost: rnd(lines.reduce((a, l) => a + costOf(l.x) * l.q, 0)), fee,
+      sub, free, freeDel, disc, pct, code: cp ? cp.code : '', total, cur: curCode(), xp: 0, cost: rnd(lines.reduce((a, l) => a + costOf(l.x) * l.q, 0)), fee,
       status: 'ordered', day: v.d, ts: v.t, review: null, tip: 0, tipc: 1
     };
     lines.forEach(l => { l.x.qty -= l.q; touchedP.add(l.x); });
@@ -163,7 +163,7 @@ function missedHtml(day) {
 function startInvoice(o) {
   const p = S.cur, stages = ['sum'];
   if (feat(p, 'profitQ')) stages.push('profit');
-  S.pay = { inv: o, stages, hard: true, sub: o.sub, total: o.total, disc: o.disc, pct: o.pct, fee: o.fee, cost: o.cost, bill: 0, ok: 0, asked: 0, res: [] };
+  S.pay = { inv: o, stages, hard: true, sub: o.sub, free: o.free || 0, freeDel: !!o.freeDel, total: o.total, disc: o.disc, pct: o.pct, fee: o.fee, cost: o.cost, bill: 0, ok: 0, asked: 0, res: [] };
   enterStage(0);
 }
 async function finishInvoice() {
@@ -191,7 +191,8 @@ function weekStats(end) {
     rev: os.reduce((s, o) => s + inCur(o.total, o.cur), 0), profit: os.reduce((s, o) => s + inCur(o.total - ocost(o), o.cur), 0),
     orders: os.length, items: os.reduce((s, o) => s + o.items.reduce((a, i) => a + i.qty, 0), 0), top, topN: top ? best[top] : 0,
     stars: rv.length ? round1(rv.reduce((a, b) => a + b, 0) / rv.length) : null, lost: lost.length, lg,
-    late: S.orders.filter(o => o.review && o.review.late && days.includes(dkey(new Date(o.dts)))).length
+    late: S.orders.filter(o => o.review && o.review.late && days.includes(dkey(new Date(o.dts)))).length,
+    free: os.reduce((s, o) => s + inCur((o.free || 0) + (o.freeDel ? lp(1.5) : 0), o.cur), 0)
   };
 }
 function reportTip(w) {
@@ -214,7 +215,7 @@ function reportHtml() {
     box('⭐', w.stars == null ? '–' : w.stars + (prev.stars != null ? trend(w.stars, prev.stars) : ''), 'rating') +
     (w.lost ? box('🙁', w.lost, 'missed') : '') + '</div>' +
     (w.top ? '<div class="tot big"><span>🏆 ' + t('bestSeller') + '</span><b>' + esc(w.top) + ' ' + bdi('×' + w.topN) + '</b></div>' : '') +
-    discEffect() + '<div class="hintbox">💡 ' + reportTip(w) + '</div><button class="btn big" data-act="closeSheet">' + t('done') + '</button>';
+    (w.free ? '<p class="small">🎁 ' + t('dealGave', { n: money(rnd(w.free)) }) + '</p>' : '') + discEffect() + '<div class="hintbox">💡 ' + reportTip(w) + '</div><button class="btn big" data-act="closeSheet">' + t('done') + '</button>';
 }
 
 /* ---------- stock planner (Merchant and Tycoon) ---------- */

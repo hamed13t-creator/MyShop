@@ -8,6 +8,7 @@ function normProfile(p) {
   if (!p.lvl) p.lvl = { off: 'starter', easy: 'explorer', normal: 'merchant' }[p.mathLvl] || 'explorer';
   delete p.mathLvl; p.ft = p.ft || {}; p.hist = p.hist || [];
   p.owned = p.owned || []; p.eq = p.eq || {}; p.skin = p.skin || 'default';
+  p.room = Object.assign({ wall: 'paint', wc: '', floor: 'wood', door: '', items: [], pos: {} }, p.room || {});
   p.coupons = p.coupons || []; p.badges = p.badges || []; p.seq = p.seq || 0; p.xp = p.xp || 0;
   if (!p.maxDay) p.maxDay = p.ms && p.ms.day > dkey() ? p.ms.day : dkey();
   p.st = Object.assign({ rev: 0, sold: 0, orders: 0, delivered: 0, five: 0, math: 0, custs: 0, restock: 0, decor: 0, rsum: 0, rcount: 0, mq: 0, goals: 0, exch: 0,
@@ -194,15 +195,23 @@ async function loadProfileData(id) {
 
 
 /* cart maths (everything is calculated in the shop currency, as the kid sees it) */
+/* deals: buy 2 get 1 free on an item, and free delivery (3+ items, or loyal customers with 3+ orders) */
+const itemDeal = x => feat(S.cur, 'idel') && x.deal === 'b2g1' ? 'b2g1' : '';
+const freeOf = (x, q, unit) => itemDeal(x) ? Math.floor(q / 3) * unit : 0;
+const loyal = c => !!c && (c.orders || 0) >= 3;
+function freeDelOk(p, count, c) { const r = feat(p, 'fee') ? p.freeDel : ''; return r === 'items3' ? count >= 3 : r === 'loyal' ? loyal(c) : false; }
+const dealBadge = x => itemDeal(x) ? '2+1' : x.disc ? '-' + x.disc + '%' : '';
 function cartLines() {
   return S.cart.map(l => { const x = S.products.find(p => p.id === l.id); return x ? { x, qty: l.qty, unit: unitLocal(x) } : null; }).filter(Boolean);
 }
 function cartTotals() {
   const ls = cartLines(), cur = curCode();
-  const sub = rnd(ls.reduce((s, l) => s + l.unit * l.qty, 0), cur), pct = S.coupon && feat(S.cur, 'coupons') ? S.coupon.pct : 0;
-  const disc = rnd(sub * pct / 100, cur), fee = ls.length && feat(S.cur, 'fee') ? lp(1.5) : 0;
+  const gross = rnd(ls.reduce((s, l) => s + l.unit * l.qty, 0), cur), free = rnd(ls.reduce((s, l) => s + freeOf(l.x, l.qty, l.unit), 0), cur);
+  const sub = rnd(gross - free, cur), pct = S.coupon && feat(S.cur, 'coupons') ? S.coupon.pct : 0, count = ls.reduce((s, l) => s + l.qty, 0);
+  const freeDel = ls.length > 0 && feat(S.cur, 'fee') && freeDelOk(S.cur, count, S.shopper);
+  const disc = rnd(sub * pct / 100, cur), fee = ls.length && feat(S.cur, 'fee') && !freeDel ? lp(1.5) : 0;
   const cost = rnd(ls.reduce((s, l) => s + costOf(l.x) * l.qty, 0), cur);
-  return { ls, sub, disc, pct, fee, cost, total: rnd(sub - disc + fee, cur), count: ls.reduce((s, l) => s + l.qty, 0) };
+  return { ls, gross, free, freeDel, sub, disc, pct, fee, cost, total: rnd(sub - disc + fee, cur), count };
 }
 
 async function openProfile(id) {
@@ -231,7 +240,7 @@ async function finishOrder(ok, asked, res, chg) {      // ok = correct math answ
     const o = {
       id: uid(), pid: p.id, n: p.seq, cid: c.id, cname: c.name, cmas: c.mascot, chat: c.hat, ccol: c.color, pers: c.pers,
       items: T.ls.map(l => ({ id: l.x.id, name: l.x.name, qty: l.qty, unit: l.unit })),
-      sub: T.sub, disc: T.disc, pct: T.pct, code: S.coupon ? S.coupon.code : '', total: T.total, cur, xp, cost: T.cost, fee: T.fee,
+      sub: T.sub, free: T.free, freeDel: T.freeDel, disc: T.disc, pct: T.pct, code: S.coupon ? S.coupon.code : '', total: T.total, cur, xp, cost: T.cost, fee: T.fee,
       status: 'ordered', day: today(), ts: Date.now(), review: null, tip: 0, tipc: 1
     };
     for (const l of T.ls) l.x.qty -= l.qty;
