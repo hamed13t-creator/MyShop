@@ -39,7 +39,7 @@ Everything is stored on the device (IndexedDB). No accounts, no servers, no real
 - **iPhone / iPad (Safari):** open the link, tap **Share**, then **Add to Home Screen**.
 
 ## Updating the app
-Replace the files in the repository. Then change `VERSION` in `sw.js` (for example `myshop-v10`) so phones download the new files. Phones may need the app opened twice to show the new version. Existing profiles, items and orders are kept.
+Replace the files in the repository. Then change `VERSION` in `sw.js` (for example `myshop-v11`) so phones download the new files. Phones may need the app opened twice to show the new version. Existing profiles, items and orders are kept.
 
 ## Files
 `index.html`, `style.css`, the app code (`core.js` helpers, `money.js` prices and dates, `economy.js` cash, jars and orders, `cpu.js` robot customers and reports, `skills.js` jars, cash book, quests and other money and people skills, `views.js` screens, `nav.js` back button, `actions.js` buttons, `app.js` start-up and backup), `db.js` (storage), `i18n.js` (English and Arabic text), `sfx.js` (sounds), `mascots.js`, `data.js` (catalogs for decor, missions, badges), `sw.js`, `manifest.webmanifest`, and the icons (`icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`).

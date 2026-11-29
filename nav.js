@@ -1,16 +1,20 @@
 'use strict';
-/* MyShop navigation: the phone back button (one guard history entry). */
-/* ---------- navigation: the phone's back button ----------
-   The app keeps a few guard history entries (state {g: n}) above the root entry (R). Each back press uses one:
-   we handle it (close a sheet, go up one screen, ask in the shop). Guards are only added during a tap, because
-   Android Chrome skips entries that a page adds without a user gesture (two backs in a row would leave the app).
-   On the profiles screen a second back within a short time really leaves the app. */
-const GUARDS = 5;
-const gdepth = () => (history.state && history.state.g) || 0;
-let lastPickerBack = 0;
-function rearm() {                       // called on every tap (a user gesture): top the guards up again
-  if (S.exiting) return;
-  for (let k = gdepth() + 1; k <= GUARDS; k++) history.pushState({ g: k }, '');
+/* MyShop navigation: the phone back button.
+   History holds two entries: the root R and ONE guard G above it, pushed during a tap (Android Chrome ignores
+   entries a page adds without a tap). Every back press goes G -> R: we handle it (close a sheet, go up one screen,
+   ask in the shop, or warn on the profiles screen) and then step FORWARD to G again. Stepping forward re-uses the
+   same entry, so no new entry is created and the browser can never skip it: one press = one step, every time.
+   To leave, we stay on R and go back once more. */
+const onGuard = () => !!(history.state && history.state.g);
+let lastPickerBack = 0, fwdT = 0;
+function rearm() {                       // on every tap: make sure the guard entry exists
+  if (S.exiting || onGuard()) return;
+  history.pushState({ g: 1 }, '');
+}
+function bounce() {                      // back on the guard after a handled back press
+  history.forward();
+  clearTimeout(fwdT);
+  fwdT = setTimeout(() => { if (!onGuard() && !S.exiting) history.pushState({ g: 1 }, ''); }, 400);   // no forward entry (rare): add a new guard
 }
 function byeScreen() {
   if ($('#bye')) return;
@@ -20,8 +24,8 @@ function byeScreen() {
   document.body.appendChild(d);
 }
 function exitApp() {
-  S.exiting = true;
-  try { history.go(-(gdepth() + 1)); } catch (e) { /* ignore */ }
+  S.exiting = true; clearTimeout(fwdT);
+  try { history.go(onGuard() ? -2 : -1); } catch (e) { /* ignore */ }
   setTimeout(() => { try { window.close(); } catch (e) { /* ignore */ } setTimeout(byeScreen, 350); }, 250);
 }
 function leaveShopBox() {
@@ -41,12 +45,12 @@ function handleBack() {
 }
 window.addEventListener('popstate', () => {
   if (S.exiting) return;
+  if (onGuard()) { clearTimeout(fwdT); return; }           // our own step forward landed on the guard
   const v = S.view;
   if (!$('#ov') && !$('#bye') && (v === 'picker' || v === 'setup')) {
-    if (Date.now() - lastPickerBack < 2400 || gdepth() === 0) { exitApp(); return; }   // second press: leave the app
+    if (Date.now() - lastPickerBack < 2400) { exitApp(); return; }   // second press on the profiles screen: leave
     lastPickerBack = Date.now();
     toast(t('pressAgain'), '👋');
-    return;
-  }
-  handleBack();
+  } else handleBack();
+  bounce();
 });

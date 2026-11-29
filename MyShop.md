@@ -43,7 +43,7 @@ The goal of the game is educational: teach kids how to run a small shop and do r
 - **Cost price** (v7): `x.cost` is locked when stock is bought; `costOf(x)` reads it. Market prices live in `MKT` (data.js, USD) via `mktOf(cat)`; budgets use `avgPrice()` clamped to 0.5x-2x market.
 - **Toasts** (v7): `toast(msg, emoji)`; every message leads with a picture. Picture mode is the `pic` feature.
 - **Cash paths** (v8): never change `p.cash` directly. Income uses `earn(p, amt, kind)` (split into the jars for sale, tip, mission, quest, exch, keep), spending uses `pay()`, jar moves use `jarMove()`. Save with `commit(stores, fn)` or `saveP()`, which write the cash book lines in the same transaction. `p.cash` is the Spend jar; `p.jars = {save, share, given}`.
-- **Back button** (v9): guard history entries are only pushed during a tap (`rearm()` on click, `GUARDS` in nav.js), never in `popstate`: Android Chrome skips entries added without a user gesture, which closed the app on the second back press.
+- **Back button** (v10): history holds the root entry and ONE guard entry, pushed only during a tap (`rearm()`). Each back press lands on the root, is handled, and then `history.forward()` returns to the same guard (`bounce()` in nav.js). Never push entries in `popstate`: Android Chrome skips entries added without a user gesture.
 - **Themes** (v9): `THEMES` in data.js (`dark` Classic, `night`, `day`, `pastel`, `cream`); colours are CSS variables on `html[data-theme=…]`. The shop screens show `tabBar()`; secondary tools sit in the `.quicks` row.
 - **Service worker** (v8): only the install of a new `VERSION` fills a cache; the fetch handler never writes to it.
 
@@ -79,6 +79,7 @@ Use Playwright (Python) with Chrome and a local `python3 -m http.server`, servic
 - v7 (R1 "Fair shop"): atomic restore/sale/delivery (`DB.multi`), market-based budgets (`MKT`), locked cost price and margin, price meter, clock guard, rounding-friendly answers, change mission, RTL `<bdi>`, picture mode with message log, 44 px targets, reduced motion, backup reminder, persisted PIN lockout. 
 - v8 (R2 + R3): `app.js` split into modules; service worker fills a cache only on a new VERSION; photo URL cache. Robot customers (mode, catch-up, away sheet, missed sales, late penalty, Tycoon invoice check), week report, low-stock alert, stock planner. Spend/Save/Share jars, Tycoon interest, honesty moments, complaints, cash book (`ledger` store, DB v3), quests, parents skills dashboard, discount decision, daily plan. Backups are v5 (with the cash book); v3 and v4 backups still import.
 - v9: new look (HUD with XP ring, storefront, wooden shelves, bottom tab bar with + button, glass jars), 5 themes, "Little shop" logo and icons, Save jar icon 🏦 instead of a pig, back-button fix for Android (second back no longer closes the app).
+- v10: back button rebuilt (one guard entry re-used with `history.forward()`, so every press does exactly one step); random-tap test across all levels.
 
 ## Possible next steps
 - Save the item form draft so a camera reload on some Android phones does not lose it.
