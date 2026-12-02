@@ -371,7 +371,7 @@ Object.assign(I18N.en, {
   pg_pets: 'Pets', pg_posters: 'Posters', pg_visitors: 'Special customers', pg_seasons: 'Seasons', pg_lucky: 'Lucky stickers',
   albumHint: 'Collect stickers by playing. A full page gives {n}', stkNew: 'New sticker in your album!', pageDone: 'Page complete!',
   petHungry: '{n} is hungry', petYum: 'Yum! Thank you!',
-  d_poster_snow: 'Snowflake', d_counter_cocoa: 'Hot cocoa', d_plant_pine: 'Pine tree', d_poster_butterfly: 'Butterfly', d_plant_blossom: 'Blossom',
+  d_poster_snow: 'Snowflake', d_counter_cocoa: 'Hot cocoa', d_plant_pine: 'Big pine tree', d_poster_butterfly: 'Butterfly', d_plant_blossom: 'Blossom',
   d_poster_sun: 'Beach', d_counter_ice: 'Ice cream', d_plant_palm: 'Palm tree', d_poster_leaf: 'Maple leaf', d_counter_apple: 'Apples',
   d_poster_moon: 'Crescent moon', d_counter_lantern: 'Lantern'
 });
@@ -392,7 +392,7 @@ Object.assign(I18N.ar, {
   pg_pets: 'الحيوانات', pg_posters: 'الملصقات', pg_visitors: 'زبائن مميزون', pg_seasons: 'المواسم', pg_lucky: 'ملصقات الحظ',
   albumHint: 'اجمع الملصقات وأنت تلعب. الصفحة الكاملة تعطي {n}', stkNew: 'ملصق جديد في ألبومك!', pageDone: 'اكتملت الصفحة!',
   petHungry: '{n} جائع', petYum: 'لذيذ! شكرًا!',
-  d_poster_snow: 'ندفة ثلج', d_counter_cocoa: 'كاكاو ساخن', d_plant_pine: 'شجرة صنوبر', d_poster_butterfly: 'فراشة', d_plant_blossom: 'زهرة',
+  d_poster_snow: 'ندفة ثلج', d_counter_cocoa: 'كاكاو ساخن', d_plant_pine: 'شجرة صنوبر كبيرة', d_poster_butterfly: 'فراشة', d_plant_blossom: 'زهرة',
   d_poster_sun: 'شاطئ', d_counter_ice: 'آيس كريم', d_plant_palm: 'نخلة', d_poster_leaf: 'ورقة قيقب', d_counter_apple: 'تفاح',
   d_poster_moon: 'هلال', d_counter_lantern: 'فانوس'
 });
@@ -419,4 +419,22 @@ Object.assign(I18N.ar, {
   supNow: 'الآن', supTomorrow: 'غدًا', supDays: 'بعد {n} أيام', supEach: '{n} للقطعة',
   supQ: 'أيّ مورّد أرخص للقطعة الواحدة؟', supRight: 'صحيح! هذا هو الأرخص للقطعة.', supWrong: 'ليس تمامًا. اقسم كل سعر على عدد القطع.', supShow: 'هذه أسعار القطعة الواحدة.',
   whFull: 'المستودع ممتلئ ({n}). بِع أو انتظر مكانًا أولًا.', supOrdered: 'طلبت {n}. يصل {d}.', supArrived: '{n} × {i} في المستودع.', supCame: 'وصلت شحنة: {n} قطعة في المستودع.'
+});
+
+/* v14: aquarium, parrot, the big pine tree and the full view */
+Object.assign(I18N.en, {
+  petsHungry: '{n} pets are hungry', slot_cage: 'Bird cage', slot_aqua: 'Aquarium', d_pet_fish: 'Aquarium fish',
+  aquaDirty: 'The aquarium water is cloudy', aquaCleanB: 'Clean', aquaClean: 'Sparkling clean! The fish are happy',
+  pHello: 'Hello!', pWelcome: 'Welcome!', pThanks: 'Thank you!', pBye: 'Bye bye!', pShop: 'Welcome to {n}!',
+  fullOn: 'Full view', fullOff: 'Close full view', fullTurn: 'Turn your phone',
+  treeT: 'Tree decorations', tree_auto: 'Season', tree_winter: 'Winter', tree_ramadan: 'Ramadan', tree_eid: 'Eid', tree_spring: 'Spring',
+  tree_summer: 'Summer', tree_autumn: 'Autumn', tree_party: 'Party', tree_none: 'Plain'
+});
+Object.assign(I18N.ar, {
+  petsHungry: 'حيوانات جائعة: {n}', slot_cage: 'قفص الطائر', slot_aqua: 'حوض السمك', d_pet_fish: 'أسماك الحوض',
+  aquaDirty: 'ماء الحوض أصبح عكراً', aquaCleanB: 'نظّف', aquaClean: 'نظيف ولامع! الأسماك سعيدة',
+  pHello: 'مرحباً!', pWelcome: 'أهلاً وسهلاً!', pThanks: 'شكراً!', pBye: 'مع السلامة!', pShop: 'أهلاً بكم في {n}!',
+  fullOn: 'عرض كامل', fullOff: 'إغلاق العرض الكامل', fullTurn: 'أدِر هاتفك',
+  treeT: 'زينة الشجرة', tree_auto: 'الموسم', tree_winter: 'الشتاء', tree_ramadan: 'رمضان', tree_eid: 'العيد', tree_spring: 'الربيع',
+  tree_summer: 'الصيف', tree_autumn: 'الخريف', tree_party: 'حفلة', tree_none: 'بدون زينة'
 });

@@ -17,6 +17,7 @@ The goal of the game is educational: teach kids how to run a small shop and do r
 - `cpu.js`: robot customers (`cpuCatchUp`, `cpuRun`), away and missed-sales sheets, invoice check, week report, stock planner.
 - `skills.js`: jars, interest, honesty, complaints, cash book, quests, discount decision, daily plan, skills dashboard; `afterOpen()`.
 - `room.js`: the walk-in 2.5D room (`roomHtml`, `roomMount` after each render, walkers, drag mode, `coinFly`).
+- `room.js` (v14) also has the big pine (`pineSvg`, `TREES`, `treeTheme`, `p.room.tree`), aquarium (`aquaHtml`) and parrot (`parrotHtml`, `parrotSay`), roaming pets (`NOGO`, `petSpot`, `ROOM.at`), door (`doorOpen`), evening light (`isEve`) and the full view (`fullOn`, `fullOff`, `fullFit`, `#fullbar`, `S.full`).
 - `stock.js` (v13): shelf stock and warehouse (`SHELF_MAX`, `x.wh`, `normStock`, `shelfFill`, `autoFill`, `whCap`), suppliers (`SUPS`, `supUnit`, `supBuy`, deliveries in `p.inbox`, `arrivals`).
 - `grow.js` (v12): shop levels (`TIERS`, `tierOf`), daily chest, special/seasonal customers (`VIPS`, `SEASONS`, `vipServe`), sticker album (`PAGES`), pet care (`feedPet`, `petBonus`), shop cards (`growCards`).
 - `views.js`: all screens. `nav.js`: back button. `actions.js`: the `ACT` map. `app.js`: listeners, backup/restore, boot.
@@ -54,6 +55,8 @@ The goal of the game is educational: teach kids how to run a small shop and do r
 - **Wall slots** (v12): the poster plus `p.room.items` live in `WSLOTS` (count = `tierOf(p).ws`, 4-6); drag snaps to a slot (`p.room.ws`).
 - **Two of each** (v12): `p.eq2[slot]` holds the second plant/pet/counter thing; `p.homes[petId] === false` hides a pet's home; `spaceUsed(p)` must stay <= 100 (`placeDecor`). Carpet is `p.room.rug` (colour); old `floor: 'carpet'` becomes wood + red rug.
 - **Growth** (v12): shop tiers come from the XP level (no spending; the owner excluded upgrades). VIP orders are paid robot-style orders (`src: 'cpu'`, `vip: id`) the kid delivers, plus a 20% tip. Happy pets add 0.03 each and the season's category x1.15 to robot buying chance. Features `vips` and `pets`.
+- **Pets** (v14): walking pets use slot 'pet' (two, with homes); the parrot is slot 'cage' (`p.eq.cage`), the fish slot 'aqua' (`p.eq.aqua`), one each, fixed places chosen by the owner (aquarium front right, cage back right by the door). Space: cage 4, aquarium 8. Old saves move a parrot from 'pet' to 'cage'. Aquarium is cloudy 3 days after `p.pets.pet_fish.cl`. Pet voices are synthesized (Web Audio filters) and the parrot uses `speechSynthesis`; recorded files were not used because no clearly licensed source was reachable (owner said small files are OK if he supplies them).
+- **Full view** (v14): the room is laid out at 720px and scaled with `--fs`; it asks for browser full screen and a landscape lock where allowed. Back closes a sheet first, then the full view (no new history entries).
 - **Service worker** (v8): only the install of a new `VERSION` fills a cache; the fetch handler never writes to it.
 
 ## Decisions for CPU customers (v8)
@@ -91,6 +94,7 @@ Use Playwright (Python) with Chrome and a local `python3 -m http.server`, servic
 - v10: back button rebuilt (one guard entry re-used with `history.forward()`, so every press does exactly one step); random-tap test across all levels.
 - v11: walk-in 2.5D room with walking customers, room personalising (wallpaper, paint, floor, door, wall things, drag to move), flying coins, deal cards (item -10%/-20%/buy 2 get 1, free delivery for 3+ items or loyal customers).
 - v12 (superseded in part by v13): middle shelf + stockroom, lower wall shelves with wall slots, two of each decoration with a space meter, wandering pets with homes and sounds, rug colours, tiles and marble floors, shop levels, daily chest, special and seasonal customers, sticker album, pet care.
+- v14: livelier room (lights, desk with register and name, bigger 3x2 side cabinet, shorter wall shelf), aquarium and swinging parrot as pets, big pine tree with 8 decoration themes, roaming/napping pets, voices, door/queue/beep/wave animations, evening light, full landscape view, feed-all card.
 - v13: side cabinet (6) under a smaller window instead of the middle shelf, shelf stock max 10 + warehouse with refill and size limit, three suppliers with a weekly offer and a cheapest-per-item question, sign on the door, ledges and nails for wall things.
 
 ## Possible next steps

@@ -127,7 +127,7 @@ async function openChest(p) {
 /* ---------- sticker album: pages fill while playing; a full page gives a prize ---------- */
 const LUCKY = ['🦄', '🐉', '🌈', '🍀', '🎈', '🚀', '🍩', '🎸'];
 const PAGES = [
-  { id: 'pets', e: '🐾', items: () => DECOR.filter(d => d.slot === 'pet').map(d => [d.id, d.e]) },
+  { id: 'pets', e: '🐾', items: () => DECOR.filter(d => PET_SLOTS.includes(d.slot)).map(d => [d.id, d.e]) },
   { id: 'posters', e: '🖼️', items: () => DECOR.filter(d => d.slot === 'poster').map(d => [d.id, d.e]) },
   { id: 'visitors', e: '👑', items: () => VIPS.map(v => ['v_' + v.id, avatar(v.m, 34, '👑', '#FBBF24')]).concat(Object.keys(SEASONS).map(s => ['v_s_' + s, avatar(SEASONS[s].m, 34, SEASONS[s].e, '#BAE6FD')])) },
   { id: 'seasons', e: '🗓️', items: () => Object.keys(SEASONS).map(s => ['s_' + s, SEASONS[s].e]) },
@@ -162,9 +162,18 @@ async function pageClaim(p, id) {
 
 /* ---------- pet care: feed each pet once a day; happy pets bring a few more customers ---------- */
 const PET_FOOD = 0.5;
-const petsOut = p => [p.eq.pet, (p.eq2 || {}).pet].filter(Boolean);
+const PET_SLOTS = ['pet', 'cage', 'aqua'];
+const petsOut = p => [p.eq.pet, (p.eq2 || {}).pet, p.eq.cage, p.eq.aqua].filter(Boolean);
+/* v14: the aquarium gets cloudy 3 days after its last clean; a cloudy tank does not make the fish happy */
+const AQUA_DAYS = 3;
+const aquaDirty = p => !!p.eq.aqua && (((p.pets || {}).pet_fish || {}).cl || '') < addDays(today(), -AQUA_DAYS);
+async function aquaClean(p) {
+  if (!aquaDirty(p)) return;
+  p.pets = p.pets || {}; const q = p.pets.pet_fish = Object.assign({ days: 0 }, p.pets.pet_fish); q.cl = today();
+  addXp(2); checkBadges(); await saveP(); sfx.bubble(); render(); toast('🐠 ' + t('aquaClean'), '✨');
+}
 const petFed = (p, id) => ((p.pets || {})[id] || {}).fed === today();
-const petHappy = (p, id, day) => { const f = ((p.pets || {})[id] || {}).fed; return !!f && f >= addDays(day || today(), -1); };
+const petHappy = (p, id, day) => { const f = ((p.pets || {})[id] || {}).fed; return !!f && f >= addDays(day || today(), -1) && !(id === 'pet_fish' && aquaDirty(p)); };
 const petBonus = (p, day) => 0.03 * petsOut(p).filter(id => petHappy(p, id, day)).length;
 function petMood(p, id) { return feat(p, 'pets') && !petFed(p, id) ? '<i class="pmood">🍖</i>' : ''; }
 async function feedPet(p, id) {
@@ -175,6 +184,15 @@ async function feedPet(p, id) {
   p.pets = p.pets || {}; const q = p.pets[id] = Object.assign({ days: 0 }, p.pets[id]); q.fed = today(); q.days++;
   p.st.fed = (p.st.fed || 0) + 1; addXp(2); checkBadges();
   await saveP(); sfx.pet(id); render(); toast((DECOR.find(d => d.id === id) || {}).e + ' ' + t('petYum'));
+}
+async function feedAll(p) {               // v14: one tap feeds every hungry pet
+  const list = petsOut(p).filter(id => !petFed(p, id)), cost = rnd(lp(PET_FOOD) * list.length);
+  if (!list.length) return;
+  if (p.cash < cost) { toast(t('notEnough'), '⚠️'); sfx.err(); return; }
+  pay(p, cost, 'pet'); p.pets = p.pets || {};
+  list.forEach(id => { const q = p.pets[id] = Object.assign({ days: 0 }, p.pets[id]); q.fed = today(); q.days++; });
+  p.st.fed = (p.st.fed || 0) + list.length; addXp(2 * list.length); checkBadges();
+  await saveP(); sfx.pet(list[0]); render(); toast(list.map(id => (DECOR.find(d => d.id === id) || {}).e).join('') + ' ' + t('petYum'));
 }
 async function petPat(p, id) {            // the first pat of the day gives a little XP
   p.pets = p.pets || {}; const q = p.pets[id] = Object.assign({ days: 0 }, p.pets[id]);
@@ -190,10 +208,13 @@ function growCards(p) {
   h += '<div class="evt season">' + SEASONS[se].e + ' ' + t('se_' + se) + ' · ' + t('seasonHint', { c: catEmoji(SEASONS[se].cat) + ' ' + t('cat_' + SEASONS[se].cat) }) + '</div>';
   const v = p.open !== false && feat(p, 'vips') ? vipNow(p) : null;
   if (v) { const V = vipDef(v.id); h += '<button class="card2 vipc" data-act="vip">' + avatar(V.m, 40, '👑', '#FBBF24') + '<span class="gr"><b>' + t('vipHere', { n: t('vip_' + V.id) }) + '</b><small class="muted"> ' + (V.cat ? catEmoji(V.cat) + ' ×' + V.n : '⭐ 4+') + '</small></span><u>' + t('vipSee') + '</u></button>'; }
-  if (feat(p, 'pets') && feat(p, 'room')) petsOut(p).filter(id => !petFed(p, id)).forEach(id => {
+  const hungry = feat(p, 'pets') && feat(p, 'room') ? petsOut(p).filter(id => !petFed(p, id)) : [];
+  if (hungry.length > 1) h += '<div class="card2 petc"><span class="te2">' + hungry.map(id => (DECOR.find(x => x.id === id) || {}).e).join('') + '</span><span class="gr"><b>' + t('petsHungry', { n: hungry.length }) + '</b></span><button class="btn sm" style="width:auto;margin:0" data-act="feedAll">🍖 ' + money(rnd(lp(PET_FOOD) * hungry.length)) + '</button></div>';
+  else hungry.forEach(id => {
     const d = DECOR.find(x => x.id === id); if (!d) return;
     h += '<div class="card2 petc"><span class="te2">' + d.e + '</span><span class="gr"><b>' + t('petHungry', { n: t('d_' + id) }) + '</b><small class="muted"> ' + hearts(p, id) + '</small></span><button class="btn sm" style="width:auto;margin:0" data-act="feed" data-id="' + id + '">🍖 ' + money(lp(PET_FOOD)) + '</button></div>';
   });
+  if (feat(p, 'pets') && feat(p, 'room') && aquaDirty(p)) h += '<div class="card2 petc"><span class="te2">🫧</span><span class="gr"><b>' + t('aquaDirty') + '</b></span><button class="btn sm blue" style="width:auto;margin:0" data-act="aquaClean">🧽 ' + t('aquaCleanB') + '</button></div>';
   const c = chestState(p);
   h += '<button class="dline' + (c.done >= c.n && !c.opened ? ' ready' : '') + '" data-act="goals">🎯 ' + t('dailyT') + ' ' + bdi(c.done + '/' + c.n) + ' ' + (c.opened ? '🎉' : '🎁') + (c.streak ? ' · 🔥 ' + c.streak : '') + '</button>';
   return h;

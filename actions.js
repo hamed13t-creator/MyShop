@@ -531,6 +531,7 @@ const ACT = {
   chest() { return openChest(S.cur); },
   pageClaim(d) { return pageClaim(S.cur, d.id); },
   feed(d) { return feedPet(S.cur, d.id); },
+  feedAll() { return feedAll(S.cur); },
   async shelfMove(d) {           // the kid decides where each item stands; the current places are kept so nothing else jumps
     const x = S.products.find(y => y.id === d.id); if (!x) return;
     const L = shelves(), at = whereOf(x), to = d.v;
@@ -550,6 +551,22 @@ const ACT = {
     petTapFx(el); sfx.pet(id);
     if (id) await petPat(p, id);
   },
+  /* v14: the full view, the aquarium, the parrot and the big pine tree */
+  fullView() { if (S.full) fullOff(); else { sfx.pop(); return fullOn(); } },
+  async aquaTap(d, el) {
+    if (ROOM.edit) return;
+    fishFx(el); sfx.bubble();
+    if (S.cur.eq.aqua) await petPat(S.cur, 'pet_fish');
+  },
+  async parrotTap() {
+    if (ROOM.edit) return;
+    const k = ['pHello', 'pWelcome', 'pThanks', 'pBye', 'pShop'][ROOM.pk = ((ROOM.pk || 0) + 1) % 5];
+    parrotSay(k, true);
+    if (S.cur.eq.cage) await petPat(S.cur, 'pet_parrot');
+  },
+  treeTap(d, el) { if (ROOM.edit) return; treeFx(el); sfx.star(); },
+  aquaClean() { return aquaClean(S.cur); },
+  async treePick(d) { S.cur.room.tree = d.v; sfx.star(); await saveP(); sheet(decorHtml()); render(); },
   roomEdit() { closeSheet(); ROOM.edit = true; render(); const el = $('#room'); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); },
   roomEditDone() { ROOM.edit = false; sfx.pop(); render(); },
   async wall() { S.cur.wall = S.cur.wall === false; applySkin(); sfx.pop(); await saveP(); sheet(decorHtml()); render(); },

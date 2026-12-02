@@ -11,6 +11,9 @@ function normProfile(p) {
   p.room = Object.assign({ wall: 'paint', wc: '', floor: 'wood', door: '', items: [], pos: {}, own: [], rug: '', ws: {} }, p.room || {});
   if (p.room.floor === 'carpet') { p.room.floor = 'wood'; p.room.rug = p.room.rug || ROOM_RUGS[0]; }   // v12: carpet is now a rug on top of a floor
   p.eq2 = p.eq2 || {}; p.homes = p.homes || {}; p.pets = p.pets || {}; p.stk = p.stk || []; p.stkPg = p.stkPg || [];
+  if (p.eq2.pet === 'pet_parrot') { delete p.eq2.pet; p.eq.cage = 'pet_parrot'; }          // v14: the parrot lives in its own cage, not on the floor
+  if (p.eq.pet === 'pet_parrot') { delete p.eq.pet; p.eq.cage = 'pet_parrot'; if (p.eq2.pet) { p.eq.pet = p.eq2.pet; delete p.eq2.pet; } }
+  delete p.eq2.cage; delete p.eq2.aqua;
   const wcap = tierOf(p).ws - (p.eq.poster ? 1 : 0);
   if (p.room.items.length > wcap) p.room.items = p.room.items.slice(0, Math.max(0, wcap));     // v12: wall things live in wall slots
   p.coupons = p.coupons || []; p.badges = p.badges || []; p.seq = p.seq || 0; p.xp = p.xp || 0;

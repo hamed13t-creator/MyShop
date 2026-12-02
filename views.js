@@ -401,7 +401,8 @@ function decorHtml() {
       const own = p.owned.includes(d.id), eq = p.eq[s] === d.id || p.eq2[s] === d.id;
       const home = room && s === 'pet' && eq ? '<button class="btn sm ghost nestb" data-act="homeToggle" data-id="' + d.id + '">' + (p.homes[d.id] !== false ? '🏠 ✓' : '🏠 ' + t('off')) + '</button>' : '';
       return '<div class="dcard ' + (eq ? 'eq' : '') + '"><i>' + d.e + (d.season ? '<sup>' + SEASONS[d.season].e + '</sup>' : '') + '</i><b>' + t('d_' + d.id) + '</b>' + (own ? '<button class="btn sm ' + (eq ? 'ghost' : '') + '" data-act="equip" data-id="' + d.id + '">' + (eq ? t('unequip') : t('equip')) + '</button>' + home : '<button class="btn sm blue" data-act="buyDecor" data-id="' + d.id + '">' + money(lp(d.p)) + '</button>') + '</div>';
-    }).join('') + '</div>';
+    }).join('') + '</div>' + (s === 'plant' && room && (p.eq.plant === 'plant_pine' || p.eq2.plant === 'plant_pine') ?
+      '<h3 class="sech">🌲 ' + t('treeT') + '</h3><div class="chips wrap">' + TREES.map(k => '<button class="chip ' + ((p.room.tree || 'auto') === k ? 'sel' : '') + '" data-act="treePick" data-v="' + k + '">' + TREE_E[k] + ' ' + t('tree_' + k) + '</button>').join('') + '</div>' : '');
   }).join('');
   return '<div class="oh"><h2 style="margin:0">' + t('decor') + '</h2><span class="pill gold">' + ic('coin', 14) + ' ' + money(p.cash) + '</span></div>' + (room ? roomDecorHtml(p) : '') + sec +
     '<h3 class="sech">' + t('shopTheme') + '</h3><div class="chips wrap">' + skins + '</div>' +

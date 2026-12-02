@@ -36,6 +36,8 @@ function leaveShopBox() {
 function handleBack() {
   if ($('#bye')) { ACT.stayBye(); return; }
   if ($('#ov')) { closeSheet(); return; }           // 1. close an open sheet first
+  if (S.full) { fullOff(); return; }                 // 2. leave the full view
+  if (Date.now() - (S.fsExitT || 0) < 700) return;  // the same back press already closed the browser's full screen
   const v = S.view;
   if (v === 'shop') { leaveShopBox(); return; }
   if (v === 'picker' || v === 'setup') { toast(t('pressAgain'), '👋'); return; }

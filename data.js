@@ -41,7 +41,7 @@ const ST_ICON = { ordered: 'cart', packed: 'box', shipped: 'truck', delivered: '
 // Shop themes unlock with the shop level.
 const SKINS = [['default', 1, '🏪'], ['ocean', 2, '🌊'], ['candy', 3, '🍭'], ['winter', 4, '❄️'], ['space', 5, '🚀'], ['pirate', 6, '🏴‍☠️'], ['arcade', 7, '🕹️'], ['jungle', 8, '🌴'], ['souk', 9, '🏮'], ['sunset', 10, '🌅']];
 
-const SLOTS = ['sign', 'poster', 'counter', 'pet', 'plant'];
+const SLOTS = ['sign', 'poster', 'counter', 'pet', 'cage', 'aqua', 'plant'];
 // walk-in room: [id, price in USD, level needed]
 const ROOM_WALLS = [['paint', 0, 1], ['stripes', 4, 1], ['dots', 4, 2], ['bricks', 6, 3], ['panels', 6, 3], ['tiles', 8, 4]];
 const ROOM_FLOORS = [['wood', 0, 1], ['checker', 4, 1], ['tiles', 5, 2], ['stone', 7, 3], ['marble', 10, 4]];
@@ -54,9 +54,9 @@ const DECOR = [
   { id: 'sign_wood', slot: 'sign', e: '🪵', p: 8 }, { id: 'sign_neon', slot: 'sign', e: '💡', p: 20 },
   { id: 'poster_star', slot: 'poster', e: '🌟', p: 6 }, { id: 'poster_rocket', slot: 'poster', e: '🚀', p: 10 }, { id: 'poster_rainbow', slot: 'poster', e: '🌈', p: 12 },
   { id: 'counter_bag', slot: 'counter', e: '🛍️', p: 12 }, { id: 'counter_candy', slot: 'counter', e: '🍭', p: 18 }, { id: 'counter_gift', slot: 'counter', e: '🎁', p: 14 }, { id: 'counter_flowers', slot: 'counter', e: '💐', p: 10 },
-  { id: 'pet_cat', slot: 'pet', e: '🐱', p: 30 }, { id: 'pet_dog', slot: 'pet', e: '🐶', p: 35 }, { id: 'pet_parrot', slot: 'pet', e: '🦜', p: 40 }, { id: 'pet_turtle', slot: 'pet', e: '🐢', p: 25 }, { id: 'pet_bunny', slot: 'pet', e: '🐰', p: 28 },
+  { id: 'pet_cat', slot: 'pet', e: '🐱', p: 30 }, { id: 'pet_dog', slot: 'pet', e: '🐶', p: 35 }, { id: 'pet_parrot', slot: 'cage', e: '🦜', p: 40 }, { id: 'pet_fish', slot: 'aqua', e: '🐠', p: 45 }, { id: 'pet_turtle', slot: 'pet', e: '🐢', p: 25 }, { id: 'pet_bunny', slot: 'pet', e: '🐰', p: 28 },
   // seasonal decorations: sold only in their season, kept forever once bought
-  { id: 'poster_snow', slot: 'poster', e: '❄️', p: 8, season: 'winter' }, { id: 'counter_cocoa', slot: 'counter', e: '☕', p: 8, season: 'winter' }, { id: 'plant_pine', slot: 'plant', e: '🌲', p: 10, season: 'winter' },
+  { id: 'poster_snow', slot: 'poster', e: '❄️', p: 8, season: 'winter' }, { id: 'counter_cocoa', slot: 'counter', e: '☕', p: 8, season: 'winter' }, { id: 'plant_pine', slot: 'plant', e: '🌲', p: 16 },
   { id: 'poster_butterfly', slot: 'poster', e: '🦋', p: 8, season: 'spring' }, { id: 'plant_blossom', slot: 'plant', e: '🌸', p: 10, season: 'spring' },
   { id: 'poster_sun', slot: 'poster', e: '🏖️', p: 8, season: 'summer' }, { id: 'counter_ice', slot: 'counter', e: '🍦', p: 8, season: 'summer' }, { id: 'plant_palm', slot: 'plant', e: '🌴', p: 10, season: 'summer' },
   { id: 'poster_leaf', slot: 'poster', e: '🍁', p: 8, season: 'autumn' }, { id: 'counter_apple', slot: 'counter', e: '🍎', p: 8, season: 'autumn' },
