@@ -8,7 +8,11 @@ function normProfile(p) {
   if (!p.lvl) p.lvl = { off: 'starter', easy: 'explorer', normal: 'merchant' }[p.mathLvl] || 'explorer';
   delete p.mathLvl; p.ft = p.ft || {}; p.hist = p.hist || [];
   p.owned = p.owned || []; p.eq = p.eq || {}; p.skin = p.skin || 'default';
-  p.room = Object.assign({ wall: 'paint', wc: '', floor: 'wood', door: '', items: [], pos: {} }, p.room || {});
+  p.room = Object.assign({ wall: 'paint', wc: '', floor: 'wood', door: '', items: [], pos: {}, own: [], rug: '', ws: {} }, p.room || {});
+  if (p.room.floor === 'carpet') { p.room.floor = 'wood'; p.room.rug = p.room.rug || ROOM_RUGS[0]; }   // v12: carpet is now a rug on top of a floor
+  p.eq2 = p.eq2 || {}; p.homes = p.homes || {}; p.pets = p.pets || {}; p.stk = p.stk || []; p.stkPg = p.stkPg || [];
+  const wcap = tierOf(p).ws - (p.eq.poster ? 1 : 0);
+  if (p.room.items.length > wcap) p.room.items = p.room.items.slice(0, Math.max(0, wcap));     // v12: wall things live in wall slots
   p.coupons = p.coupons || []; p.badges = p.badges || []; p.seq = p.seq || 0; p.xp = p.xp || 0;
   if (!p.maxDay) p.maxDay = p.ms && p.ms.day > dkey() ? p.ms.day : dkey();
   p.st = Object.assign({ rev: 0, sold: 0, orders: 0, delivered: 0, five: 0, math: 0, custs: 0, restock: 0, decor: 0, rsum: 0, rcount: 0, mq: 0, goals: 0, exch: 0,
@@ -74,7 +78,7 @@ const today = () => gameDay(S.cur);
 function addXp(n) {
   const p = S.cur, b = level(p);
   p.xp += n;
-  if (level(p) > b) setTimeout(() => { sfx.up(); toast('🚀 ' + t('levelUp') + ' ' + level(p)); }, 700);
+  if (level(p) > b) { setTimeout(() => { sfx.up(); toast('🚀 ' + t('levelUp') + ' ' + level(p)); }, 700); tierUp(p, b); }
 }
 function ensureMissions(p) {
   const d = gameDay(p);
@@ -111,6 +115,7 @@ function checkBadges() {
       toast(b.e + ' ' + t('newBadge', { n: t('b_' + b.id) }));
     }
   }
+  checkStickers(p);
 }
 /* Customers have a hidden daily budget (never shown as a number). It is limited, differs each day, and refills tomorrow.
    It follows a blend of the shop's prices and the hidden market prices, kept between 0.5x and 2x the market,
@@ -188,6 +193,8 @@ async function loadProfileData(id) {
     if (!S.customers.length) { await seedCustomers(id); S.customers = (await DB.byPid('customers', id)).sort((a, b) => a.created - b.created); }
     S.cur.seeded = true; await saveP();
   }
+  const sc = new Set(normStock().concat(autoFill()));            // v13: shelf stock (max 10) and the warehouse
+  if (sc.size) await DB.multi(['products'], os => sc.forEach(x => os.products.put(x)));
   ensureMissions(S.cur);
   await refill();
   await saveP();

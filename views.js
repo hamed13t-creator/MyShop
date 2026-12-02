@@ -52,13 +52,13 @@ function productCard(x) {
   const out = x.qty < 1, d = x.disc || 0, low = !out && x.qty <= 2 && feat(S.cur, 'lowstock');
   return '<button class="prod" data-act="prod" data-id="' + x.id + '"><div class="pimg">' + imgOrPh(x) +
     (d ? '<span class="off">' + bdi('-' + d + '%') + '</span>' : '') + (itemDeal(x) ? '<span class="off b2">🎁 ' + bdi('2+1') + '</span>' : '') +
-    (out ? '<span class="so">' + t('soldOut') + '</span>' : '<span class="qty' + (low ? ' low' : '') + '">' + (low ? '⚠️ ' : '') + bdi('×' + x.qty) + '</span>') +
+    (out ? '<span class="so">' + (inWh(x) ? '↻ ' + t('refillT') : t('soldOut')) + '</span>' : '<span class="qty' + (low ? ' low' : '') + '">' + (low ? '⚠️ ' : '') + bdi('×' + x.qty) + '</span>') + (inWh(x) ? '<span class="whq">🏬' + bdi(String(inWh(x))) + '</span>' : '') +
     '</div><div class="pname">' + catEmoji(x.cat) + ' ' + esc(x.name) + '</div><div class="prices">' + priceTag(x) + '</div></button>';
 }
 
 const restockCost = x => Math.max(minUnit(), rnd(costOf(x) * RESTOCK_N));   // uses the locked cost: changing the price never changes it
 function sceneHtml(p, open) {
-  const signEq = p.eq.sign, items = SLOTS.filter(s => s !== 'sign' && p.eq[s]).map(s => (DECOR.find(d => d.id === p.eq[s]) || {}).e).filter(Boolean);
+  const signEq = p.eq.sign, items = SLOTS.filter(s => s !== 'sign').reduce((a, s) => a.concat([p.eq[s], (p.eq2 || {})[s]]), []).filter(Boolean).map(id => (DECOR.find(d => d.id === id) || {}).e).filter(Boolean);
   return '<div class="shopwrap" data-skin="' + p.skin + '"' + (p.awn ? ' style="--a1:' + p.awn + '"' : '') + '><div class="awning"></div><div class="scene"><h1 class="shoptitle ' + (signEq || '') + '">' + esc(p.shopName) + '</h1>' +
     '<div class="decor">' + (items.length ? items.map((e, i) => '<span class="dec d' + (i % 3) + '">' + e + '</span>').join('') : '<span class="muted small">' + t('decorHint') + '</span>') + '</div>' +
     (open === undefined ? '' : '<button class="hang ' + (open ? 'open' : 'closed') + '" data-act="toggleOpen">' + (open ? t('open') : t('closed')) + '</button>') + '</div></div>';
@@ -81,9 +81,9 @@ function shopView() {
     '<div class="wallet"><button class="coins" id="cash" data-act="orders" aria-label="' + t('dailySales') + '"><i class="cn">' + ic('coin', 18) + '</i><b>' + money(p.cash) + '</b></button>' +
     (feat(p, 'jars') ? '<button class="jarchip" data-act="jars" aria-label="' + t('jars') + '">🏦 <b>' + money(p.jars.save) + '</b></button>' : '') + '</div>' +
     (feat(p, 'room') ? roomHtml(p, open) : sceneHtml(p, open)) +
-    '<div class="quicks">' + quick('decor', '🎨', t('decor')) + (feat(p, 'jars') ? quick('jars', '🫙', t('jars')) : '') + (feat(p, 'coupons') || feat(p, 'idel') || feat(p, 'fee') ? quick('deals', '🏷️', t('deals')) : '') +
+    '<div class="quicks">' + quick('decor', '🎨', t('decor')) + (feat(p, 'room') ? quick('shelves', '🧺', t('shelvesT'), shelves().s.length || '') : '') + (feat(p, 'jars') ? quick('jars', '🫙', t('jars')) : '') + (feat(p, 'coupons') || feat(p, 'idel') || feat(p, 'fee') ? quick('deals', '🏷️', t('deals')) : '') +
     (feat(p, 'exch') ? quick('exch', '💱', t('exchange')) : '') + (feat(p, 'ledger') ? quick('ledger', '📒', t('ledger')) : '') + '</div>' +
-    (ev ? '<div class="evt">' + ev.e + ' ' + t('ev_' + ev.id) + '</div>' : '') + goalHtml(p) + shopCards(p) +
+    (ev ? '<div class="evt">' + ev.e + ' ' + t('ev_' + ev.id) + '</div>' : '') + growCards(p) + goalHtml(p) + shopCards(p) +
     (low ? '<p class="lowline">⚠️ ' + t('lowStock', { n: low }) + '</p>' : '') +
     (S.products.length ? '<div class="shelf">' + S.products.map(productCard).join('') + '</div>' : '<div class="empty">' + ic('box', 48) + '<p>' + t('emptyShop') + '</p></div>') +
     tabBar('shop', todo || (unseen ? '•' : ''), unseen);
@@ -183,12 +183,13 @@ function storeGrid() {
   const q = S.q.trim().toLowerCase();
   const list = S.products.filter(x => (S.cat === 'all' || (S.cat === 'fav' ? x.fav : x.cat === S.cat)) && (!q || x.name.toLowerCase().includes(q)));
   if (!list.length) return '<div class="empty" style="grid-column:1/-1">' + ic('search', 40) + '<p>' + t('noResults') + '</p></div>';
+  const back = feat(S.cur, 'room') ? shelves().s : [];
   return list.map(x => {
-    const out = x.qty < 1, inCart = (S.cart.find(l => l.id === x.id) || {}).qty || 0, d = x.disc || 0;
+    const away = back.includes(x), out = x.qty < 1 || away, inCart = (S.cart.find(l => l.id === x.id) || {}).qty || 0, d = x.disc || 0;
     return '<div class="prod ' + (out ? 'out' : '') + '"><div class="pimg" data-act="pview" data-id="' + x.id + '">' + imgOrPh(x) +
       (d ? '<span class="off">' + bdi('-' + d + '%') + '</span>' : '') + (itemDeal(x) ? '<span class="off b2">🎁 ' + bdi('2+1') + '</span>' : '') +
       '<button class="heart ' + (x.fav ? 'on' : '') + '" data-act="fav" data-id="' + x.id + '" aria-label="' + t('favorites') + '">' + ic('heart', 16) + '</button>' +
-      (out ? '<span class="so">' + t('soldOut') + '</span>' : '') + '</div>' +
+      (out ? '<span class="so">' + (away ? '📦 ' + t('sh_s') : t('soldOut')) + '</span>' : '') + '</div>' +
       '<div class="pname">' + esc(x.name) + '</div><div class="prices">' + priceTag(x) + '</div>' +
       '<button class="btn sm" data-act="addCart" data-id="' + x.id + '"' + (out ? ' disabled' : '') + '>' + ic('cart', 16) + ' ' + (inCart ? t('inCart', { n: inCart }) : t('addCart')) + '</button></div>';
   }).join('');
@@ -302,7 +303,7 @@ function doneHtml(o, math) {   // math = number of correct answers
 /* ----- orders and daily sales ----- */
 function orderRow(o) {
   const wait = o.status !== 'delivered' && Date.now() - o.ts > 864e5;
-  return '<button class="orow" data-act="order" data-id="' + o.id + '"><span class="muted">#' + o.n + '</span>' + avatar(o.cmas, 34, o.chat, o.ccol) + '<b class="gr">' + (o.src === 'cpu' ? '🤖 ' : '') + esc(o.cname) +
+  return '<button class="orow" data-act="order" data-id="' + o.id + '"><span class="muted">#' + o.n + '</span>' + avatar(o.cmas, 34, o.chat, o.ccol) + '<b class="gr">' + (o.vip ? '👑 ' : o.src === 'cpu' ? '🤖 ' : '') + esc(o.cname) +
     (o.src === 'cpu' && !o.seen && o.status !== 'delivered' ? ' <i class="newtag">' + t('newTag') + '</i>' : '') + (wait ? ' <span title="' + t('waitLong') + '">⏰</span>' : '') + (o.cmp && !o.cmp.done ? ' ⚠️' : '') + '</b><span class="st ' + o.status + '">' + t('st_' + o.status) + '</span><b>' + fmt(o.total, o.cur) + '</b></button>';
 }
 function ordersView() {
@@ -326,7 +327,7 @@ function ordersView() {
 function orderHtml(o) {
   const idx = ST.indexOf(o.status), rv = o.review, inv = o.src === 'cpu' && o.status === 'ordered' && !o.chk && feat(S.cur, 'invoice');
   return '<div class="oh"><h2 style="margin:0">' + t('order') + ' #' + o.n + '</h2><span class="st ' + o.status + '">' + t('st_' + o.status) + '</span></div>' +
-    '<div class="who">' + avatar(o.cmas, 40, o.chat, o.ccol) + '<b>' + (o.src === 'cpu' ? '🤖 ' : '') + esc(o.cname) + '</b>' + (o.chk ? '<span class="pill">' + (o.chk === 'ok' ? '🧾 ✓' : '🧾 🔎') + '</span>' : '') + '</div>' +
+    '<div class="who">' + avatar(o.cmas, 40, o.chat, o.ccol) + '<b>' + (o.vip ? '👑 ' : o.src === 'cpu' ? '🤖 ' : '') + esc(o.cname) + '</b>' + (o.chk ? '<span class="pill">' + (o.chk === 'ok' ? '🧾 ✓' : '🧾 🔎') + '</span>' : '') + '</div>' +
     '<div class="tl">' + ST.map((s, i) => '<div class="step ' + (i <= idx ? 'on' : '') + '"><span class="dot">' + ic(ST_ICON[s], 18) + '</span><small>' + t('st_' + s) + '</small></div>').join('') + '</div>' +
     o.items.map(i => '<div class="tot"><span>' + esc(i.name) + ' ' + bdi('×' + i.qty) + '</span><b>' + fmt(rnd(i.unit * i.qty, o.cur), o.cur) + '</b></div>').join('') +
     (o.free ? '<div class="tot"><span>🎁 ' + t('dealB2g1') + '</span><b>' + sgn('-', o.free, o.cur) + '</b></div>' : '') +
@@ -346,13 +347,15 @@ function goalsView() {
   const p = S.cur, tab = S.gtab;
   let body = '';
   if (tab === 'missions') {
-    body = '<p class="muted small">' + t('missionsHint') + '</p>' + ensureMissions(p).list.map(m => {
+    body = tierHtml(p) + '<p class="muted small">' + t('missionsHint') + '</p>' + ensureMissions(p).list.map(m => {
       const d = MISSIONS.find(x => x.id === m.id), ok = m.prog >= d.goal;
       return '<div class="mis"><div class="row" style="margin:0"><b style="flex:1">' + t('m_' + d.id, { n: d.goal }) + '</b><span class="pill gold">' + ic('coin', 14) + ' ' + money(lp(d.r)) + '</span></div>' +
         '<div class="xp" style="margin:8px 0"><i style="width:' + Math.round(m.prog / d.goal * 100) + '%"></i></div>' +
         '<div class="row" style="margin:0"><span class="muted small" style="flex:1">' + m.prog + ' / ' + d.goal + '</span>' +
         (m.claimed ? '<span class="st delivered">' + t('claimed') + ' ✓</span>' : '<button class="btn sm" style="width:auto;margin:0" data-act="claim" data-id="' + m.id + '"' + (ok ? '' : ' disabled') + '>' + t('claim') + '</button>') + '</div></div>';
-    }).join('');
+    }).join('') + chestHtml(p);
+  } else if (tab === 'album') {
+    body = albumHtml(p);
   } else if (tab === 'quests') {
     body = questHtml();
   } else if (tab === 'badges') {
@@ -361,15 +364,16 @@ function goalsView() {
     const usdv = x => x.st.rev / rateOf(x.currency), rows = S.profiles.slice().sort((a, b) => usdv(b) - usdv(a));
     body = rows.map((x, i) => '<div class="prow"><b style="flex:none;width:26px">' + (['🥇', '🥈', '🥉'][i] || (i + 1)) + '</b>' + mas(x.mascot, 40) + '<div class="gr"><b>' + esc(x.name) + '</b><div class="muted small">' + t('level', { n: level(x) }) + ' · ' + t('sold') + ': ' + x.st.sold + '</div></div><span class="pill gold">' + money(x.st.rev, x.currency) + '</span></div>').join('');
   }
-  return head(t('goals'), null, 'toShop') + '<div class="seg">' + ['missions'].concat(feat(p, 'quests') ? ['quests'] : [], ['badges', 'ranks']).map(k => '<button class="' + (tab === k ? 'sel' : '') + '" data-act="gtab" data-v="' + k + '">' + t('tab_' + k) + '</button>').join('') + '</div><div style="margin-top:10px">' + body + '</div>';
+  return head(t('goals'), null, 'toShop') + '<div class="seg gseg">' + ['missions'].concat(feat(p, 'quests') ? ['quests'] : [], ['album', 'badges', 'ranks']).map(k => '<button class="' + (tab === k ? 'sel' : '') + '" data-act="gtab" data-v="' + k + '">' + t('tab_' + k) + '</button>').join('') + '</div><div style="margin-top:10px">' + body + '</div>';
 }
 
 /* ----- decoration shop and deals ----- */
 const floorSwatch = id => id === 'checker' ? '<path d="M0 0h10v7H0zM20 0h10v7H20zM10 7h10v7H10zM30 7h10v7H30zM0 14h10v7H0zM20 14h10v7H20zM10 21h10v7H10zM30 21h10v7H30z" class="rw-chk"/>' :
-  id === 'carpet' ? '<rect x="5" y="4" width="30" height="20" rx="3" class="rw-rug"/><rect x="9" y="8" width="22" height="12" rx="2" class="rw-rug2"/>' :
   id === 'stone' ? '<rect x="1" y="1" width="18" height="12" rx="3" class="rw-stone0"/><rect x="21" y="1" width="18" height="12" rx="3" class="rw-stone1"/><rect x="1" y="15" width="18" height="12" rx="3" class="rw-stone2"/><rect x="21" y="15" width="18" height="12" rx="3" class="rw-stone0"/>' :
+  id === 'tiles' ? '<path d="M1 1h12v8H1zM14 1h12v8H14zM27 1h12v8H27zM1 10h12v8H1zM14 10h12v8H14zM27 10h12v8H27zM1 19h12v8H1zM14 19h12v8H14zM27 19h12v8H27z" class="rw-tile"/>' :
+  id === 'marble' ? '<rect width="40" height="28" rx="6" class="rw-marble"/><path d="M4 4q10 8 6 14t12 8M26 2q-6 10 4 14" class="rw-vein"/>' :
   '<g class="rw-tiles"><path d="M10 0V28M20 0V28M30 0V28M0 9H10M20 9H30M10 19H20M30 19H40"/></g>';
-function roomDecorHtml(p) {          // the walk-in room: wallpaper, paint, floor, door, wall things, move mode
+function roomDecorHtml(p) {          // the walk-in room: wallpaper, paint, floor, rug, door, wall things, move mode
   const r = p.room, lv = level(p);
   const card = (kind, id, e, price, need, on, owned) => {
     const lock = lv < need, own = !price || owned;
@@ -377,25 +381,45 @@ function roomDecorHtml(p) {          // the walk-in room: wallpaper, paint, floo
       (lock ? '🔒 ' + t('level', { n: need }) : own ? (on ? '✓' : t('equip')) : money(lp(price))) + '</small></button>';
   };
   const sw = (k, id) => '<svg viewBox="0 0 40 28" class="rsw rsw-' + k + '-' + id + '"><rect width="40" height="28" rx="6"/>' + (k === 'w' && WALLPAT[id] ? '<defs>' + WALLPAT[id].replace('id="wp"', 'id="wps' + id + '"') + '</defs><rect width="40" height="28" rx="6" fill="url(#wps' + id + ')"/>' : '') + (k === 'f' ? floorSwatch(id) : '') + '</svg>';
-  const own = id => (r.own || []).includes(id);
-  return '<h3 class="sech">🏠 ' + t('roomT') + '</h3><button class="btn ghost" style="width:100%" data-act="roomEdit">✋ ' + t('roomMove') + '</button>' +
+  const own = id => (r.own || []).includes(id), rugOwn = own('f_carpet') || own('rug');
+  const rug = rugOwn ? '<div class="swr"><button class="auto ' + (r.rug ? '' : 'sel') + '" data-act="roomPick" data-k="rug" data-v="">' + t('none') + '</button>' + ROOM_RUGS.map(c => '<button class="' + (r.rug === c ? 'sel' : '') + '" style="background:' + c + '" data-act="roomPick" data-k="rug" data-v="' + c + '" aria-label="' + c + '"></button>').join('') + '</div>' :
+    '<div class="rcards">' + '<button class="rcard" data-act="roomPick" data-k="rug" data-v="' + ROOM_RUGS[0] + '"' + (lv < RUG[1] ? ' disabled' : '') + '><svg viewBox="0 0 40 28" class="rsw"><rect width="40" height="28" rx="6" fill="#E2B887"/><rect x="5" y="4" width="30" height="20" rx="3" class="rw-rug" style="fill:' + ROOM_RUGS[0] + '"/><rect x="9" y="8" width="22" height="12" rx="2" class="rw-rug2"/></svg><b>' + t('rugT') + '</b><small>' + (lv < RUG[1] ? '🔒 ' + t('level', { n: RUG[1] }) : money(lp(RUG[0]))) + '</small></button></div>';
+  return '<h3 class="sech">🏠 ' + t('roomT') + '</h3>' + spaceHtml(p) + '<div class="row two" style="margin-top:8px"><button class="btn ghost" style="margin:0" data-act="roomEdit">✋ ' + t('roomMove') + '</button><button class="btn ghost" style="margin:0" data-act="shelves">🧺 ' + t('shelvesT') + '</button></div>' +
     '<div class="muted small" style="margin-top:10px">' + t('roomWall') + '</div><div class="rcards">' + ROOM_WALLS.map(([id, pr, nd]) => card('wall', id, sw('w', id), pr, nd, r.wall === id, own('w_' + id))).join('') + '</div>' +
     '<div class="muted small" style="margin-top:10px">' + t('roomPaint') + '</div><div class="swr"><button class="auto ' + (r.wc ? '' : 'sel') + '" data-act="roomPick" data-k="paint" data-v="">' + t('auto') + '</button>' + ROOM_PAINT.map(c => '<button class="' + (r.wc === c ? 'sel' : '') + '" style="background:' + c + '" data-act="roomPick" data-k="paint" data-v="' + c + '" aria-label="' + c + '"></button>').join('') + '</div>' +
     '<div class="muted small" style="margin-top:10px">' + t('roomFloor') + '</div><div class="rcards">' + ROOM_FLOORS.map(([id, pr, nd]) => card('floor', id, sw('f', id), pr, nd, r.floor === id, own('f_' + id))).join('') + '</div>' +
+    '<div class="muted small" style="margin-top:10px">🟥 ' + t('rugT') + (rugOwn ? ' · ' + t('rugHint') : '') + '</div>' + rug +
     '<div class="muted small" style="margin-top:10px">' + t('roomDoor') + '</div><div class="swr"><button class="auto ' + (r.door ? '' : 'sel') + '" data-act="roomPick" data-k="door" data-v="">' + t('auto') + '</button>' + BGS.concat(ACCENTS).map(c => '<button class="' + (r.door === c ? 'sel' : '') + '" style="background:' + c + '" data-act="roomPick" data-k="door" data-v="' + c + '" aria-label="' + c + '"></button>').join('') + '</div>' +
-    '<div class="muted small" style="margin-top:10px">' + t('roomItems') + '</div><div class="rcards">' + ROOM_ITEMS.map(([id, e, pr, nd]) => card('item', id, '<i>' + e + '</i>', pr, nd, r.items.includes(id), own('i_' + id))).join('') + '</div>';
+    '<div class="muted small" style="margin-top:10px">' + t('roomItems') + ' · ' + bdi(wallThings(p).length + '/' + wallCap(p)) + '</div><div class="rcards">' + ROOM_ITEMS.map(([id, e, pr, nd]) => card('item', id, '<i>' + e + '</i>', pr, nd, r.items.includes(id), own('i_' + id))).join('') + '</div>';
 }
 function decorHtml() {
-  const p = S.cur;
-  const skins = SKINS.map(([k, lv, em]) => { const ok = level(p) >= lv; return '<button class="chip ' + (p.skin === k ? 'sel' : '') + '" data-act="skin" data-v="' + k + '">' + (ok ? em + ' ' : '🔒 ') + t('skin_' + k) + (ok ? '' : ' · ' + t('level', { n: lv })) + '</button>'; }).join('');
-  const sec = SLOTS.map(s => '<h3 class="sech">' + t('slot_' + s) + '</h3><div class="dgrid">' + DECOR.filter(d => d.slot === s).map(d => {
-    const own = p.owned.includes(d.id), eq = p.eq[s] === d.id;
-    return '<div class="dcard ' + (eq ? 'eq' : '') + '"><i>' + d.e + '</i><b>' + t('d_' + d.id) + '</b>' + (own ? '<button class="btn sm ' + (eq ? 'ghost' : '') + '" data-act="equip" data-id="' + d.id + '">' + (eq ? t('unequip') : t('equip')) + '</button>' : '<button class="btn sm blue" data-act="buyDecor" data-id="' + d.id + '">' + money(lp(d.p)) + '</button>') + '</div>';
-  }).join('') + '</div>').join('');
-  return '<div class="oh"><h2 style="margin:0">' + t('decor') + '</h2><span class="pill gold">' + ic('coin', 14) + ' ' + money(p.cash) + '</span></div>' + (feat(p, 'room') ? roomDecorHtml(p) : '') +
+  const p = S.cur, room = feat(p, 'room');
+  const skins = SKINS.map(([k, lv, em]) => { const ok = level(p) >= lv; return '<button class="chip ' + (p.skin === k ? 'sel' : '') + '" data-act="skin" data-v="' + k + '">' + (ok ? em + ' ' + t('skin_' + k) : '🔒 ' + t('skin_' + k) + ' · ' + t('level', { n: lv })) + '</button>'; }).join('');
+  const sec = SLOTS.map(s => {
+    const two = room && DUO.includes(s), n = [p.eq[s], p.eq2[s]].filter(Boolean).length;
+    return '<h3 class="sech">' + t('slot_' + s) + (two ? ' <small class="muted">' + bdi(n + '/2') + '</small>' : s === 'poster' && room ? ' <small class="muted">' + t('onWall') + '</small>' : '') + '</h3><div class="dgrid">' + DECOR.filter(d => d.slot === s && (!d.season || typeof seasonOn !== 'function' || seasonOn(d.season) || p.owned.includes(d.id))).map(d => {
+      const own = p.owned.includes(d.id), eq = p.eq[s] === d.id || p.eq2[s] === d.id;
+      const home = room && s === 'pet' && eq ? '<button class="btn sm ghost nestb" data-act="homeToggle" data-id="' + d.id + '">' + (p.homes[d.id] !== false ? '🏠 ✓' : '🏠 ' + t('off')) + '</button>' : '';
+      return '<div class="dcard ' + (eq ? 'eq' : '') + '"><i>' + d.e + (d.season ? '<sup>' + SEASONS[d.season].e + '</sup>' : '') + '</i><b>' + t('d_' + d.id) + '</b>' + (own ? '<button class="btn sm ' + (eq ? 'ghost' : '') + '" data-act="equip" data-id="' + d.id + '">' + (eq ? t('unequip') : t('equip')) + '</button>' + home : '<button class="btn sm blue" data-act="buyDecor" data-id="' + d.id + '">' + money(lp(d.p)) + '</button>') + '</div>';
+    }).join('') + '</div>';
+  }).join('');
+  return '<div class="oh"><h2 style="margin:0">' + t('decor') + '</h2><span class="pill gold">' + ic('coin', 14) + ' ' + money(p.cash) + '</span></div>' + (room ? roomDecorHtml(p) : '') + sec +
     '<h3 class="sech">' + t('shopTheme') + '</h3><div class="chips wrap">' + skins + '</div>' +
     '<h3 class="sech">' + t('studio') + '</h3><div class="chips wrap"><button class="chip ' + (p.wall !== false ? 'sel' : '') + '" data-act="wall">🖼️ ' + t('wallpaper') + ' · ' + t(p.wall !== false ? 'on' : 'off') + '</button></div>' +
-    '<div class="muted small" style="margin-top:8px">' + t('awning') + '</div><div class="swr"><button class="auto ' + (p.awn ? '' : 'sel') + '" data-act="awn" data-v="">' + t('auto') + '</button>' + BGS.concat(ACCENTS).map(c => '<button class="' + (p.awn === c ? 'sel' : '') + '" style="background:' + c + '" data-act="awn" data-v="' + c + '" aria-label="' + c + '"></button>').join('') + '</div>' + sec + '<button class="btn ghost big" data-act="closeSheet">' + t('done') + '</button>';
+    '<div class="muted small" style="margin-top:8px">' + t('awning') + '</div><div class="swr"><button class="auto ' + (p.awn ? '' : 'sel') + '" data-act="awn" data-v="">' + t('auto') + '</button>' + BGS.concat(ACCENTS).map(c => '<button class="' + (p.awn === c ? 'sel' : '') + '" style="background:' + c + '" data-act="awn" data-v="' + c + '" aria-label="' + c + '"></button>').join('') + '</div>' +
+    '<button class="btn ghost big" data-act="closeSheet">' + t('done') + '</button>';
+}
+/* the shelves: what stands on the wall shelf, the middle shelf, and what waits in the stockroom */
+function shelvesHtml() {
+  const L = shelves();
+  const row = (x, at) => '<div class="prow shrow"><div class="thumb">' + imgOrPh(x, 20) + '</div><b class="gr">' + esc(x.name) + '<small class="muted"> ' + bdi('×' + x.qty) + '</small></b><div class="seg">' +
+    [['w', '🧱'], ['m', '🛒'], ['s', '📦']].map(([k, e]) => '<button class="' + (at === k ? 'sel' : '') + '" data-act="shelfMove" data-id="' + x.id + '" data-v="' + k + '" aria-label="' + t('sh_' + k) + '">' + e + '</button>').join('') + '</div></div>';
+  const part = (k, list, cap) => '<h3 class="sech">' + { w: '🧱', m: '🛒', s: '📦' }[k] + ' ' + t('sh_' + k) + ' <small class="muted">' + bdi(cap ? list.length + '/' + cap : String(list.length)) + '</small></h3>' +
+    (k === 's' ? '<p class="muted small">' + t('stockHint') + '</p>' : '') + (list.length ? list.map(x => row(x, k)).join('') : '<p class="muted small">' + t('shEmpty') + '</p>');
+  return '<h2>🧺 ' + t('shelvesT') + '</h2><p class="muted small">' + t('shelvesHint') + '</p>' +
+    '<div class="space"><span>🏬 ' + t('whT') + '</span><div class="xp"><i style="width:' + Math.min(100, Math.round(whUsed(S.cur) / whCap(S.cur) * 100)) + '%"></i></div><b>' + bdi(whUsed(S.cur) + '/' + whCap(S.cur)) + '</b></div>' +
+    (feat(S.cur, 'autofill') ? '' : '<button class="btn ghost" style="width:100%;margin-top:8px" data-act="refillAll">↻ ' + t('refillAllT') + '</button>') + part('w', L.w, WALL_CAP) + part('m', L.m, MID_CAP) + part('s', L.s) +
+    '<button class="btn big" data-act="closeSheet">' + t('done') + '</button>';
 }
 function dealsHtml() {
   const p = S.cur;
@@ -467,6 +491,7 @@ const VIEWS = { setup: setupView, picker: pickerView, pform: pformView, shop: sh
 
 function render() {
   const y = window.scrollY;
+  if (S.cur && S.view === 'shop') { const fc = autoFill(); if (fc.length) saveStock(fc); }
   if (S.cur && S.view === 'shop') {           // money came in since the shop was last shown: coins fly to the cash button
     if (S.lastCash && S.lastCash.id === S.cur.id && S.cur.cash > S.lastCash.v + 1e-9) S.flyFrom = S.lastCash.v;
     S.lastCash = { id: S.cur.id, v: S.cur.cash };

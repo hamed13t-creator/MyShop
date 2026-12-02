@@ -46,5 +46,14 @@ const sfx = {
   bell() { _tone(659, 0, 0.4, 'sine', 0.2); _tone(523, 0.4, 0.6, 'sine', 0.2); },
   star() { [1047, 1319, 1568].forEach((f, i) => _tone(f, i * 0.09, 0.16, 'triangle', 0.1)); },
   err() { _tone(200, 0, 0.22, 'sawtooth', 0.08, 100); },
+  // pet sounds (v12)
+  pet(id) {
+    const k = String(id || '').replace('pet_', '');
+    if (k === 'cat') { _tone(620, 0, 0.18, 'sine', 0.14, 900); _tone(900, 0.18, 0.3, 'sine', 0.12, 520); }
+    else if (k === 'dog') { _tone(320, 0, 0.09, 'sawtooth', 0.09, 180); _tone(340, 0.16, 0.1, 'sawtooth', 0.09, 190); }
+    else if (k === 'parrot') { [1800, 2300, 1900, 2500].forEach((f, i) => _tone(f, i * 0.07, 0.06, 'triangle', 0.07, f * 1.2)); }
+    else if (k === 'bunny') { _tone(1400, 0, 0.06, 'sine', 0.08, 1900); _tone(1500, 0.09, 0.06, 'sine', 0.08, 2000); }
+    else { _tone(240, 0, 0.18, 'sine', 0.14, 180); _tone(300, 0.2, 0.15, 'sine', 0.1, 220); }
+  },
   whoosh() { _tone(300, 0, 0.25, 'sine', 0.1, 1200); }
 };

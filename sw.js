@@ -1,9 +1,9 @@
 // Bump VERSION each time you update the app so phones fetch the new files.
-const VERSION = 'myshop-v11';
+const VERSION = 'myshop-v13';
 const ASSETS = [
   './', 'index.html', 'style.css',
   'i18n.js', 'db.js', 'sfx.js', 'mascots.js', 'data.js',
-  'core.js', 'money.js', 'economy.js', 'views.js', 'nav.js', 'actions.js', 'cpu.js', 'skills.js', 'room.js', 'app.js',
+  'core.js', 'money.js', 'economy.js', 'views.js', 'nav.js', 'actions.js', 'cpu.js', 'skills.js', 'room.js', 'stock.js', 'grow.js', 'app.js',
   'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
   'icon-maskable-512.png', 'apple-touch-icon.png'
 ];

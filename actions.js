@@ -162,19 +162,33 @@ const ACT = {
       (feat(S.cur, 'profit') ? '<div class="tot"><span>' + t('costEach') + '</span><b>' + fmt(costOf(x)) + '</b></div><div class="tot"><span>' + t('profitEach') + '</span><b style="color:' + (unitLocal(x) < costOf(x) ? '#F87171' : 'inherit') + '">' + bdi(fmt(rnd(unitLocal(x) - costOf(x)))) + '</b></div>' +
         '<div class="tot"><span>' + t('margin') + '</span><b>' + bdi(marginPct(x) + '%') + '</b></div><p class="muted small">' + t('marginHint') + '</p>' : '') +
       (feat(S.cur, 'lowstock') && x.qty <= 2 ? '<div class="hintbox">⚠️ ' + t(x.qty ? 'lowOne' : 'outOne') + '</div>' : '') +
+      (feat(S.cur, 'room') ? '<div class="muted small">' + t('standsOn') + '</div><div class="seg">' + [['w', '🧱'], ['m', '🛒'], ['s', '📦']].map(([k, e]) => '<button class="' + (whereOf(x) === k ? 'sel' : '') + '" data-act="shelfMove" data-id="' + x.id + '" data-v="' + k + '">' + e + ' ' + t('sh_' + k) + '</button>').join('') + '</div>' : '') +
       (feat(S.cur, 'plan') ? '<button class="btn ghost big" data-act="planStart" data-id="' + x.id + '">🧮 ' + t('planT') + '</button>' : '') +
-      '<button class="btn blue big" style="margin-top:4px" data-act="restock" data-id="' + x.id + '">' + ic('box') + ' ' + t('restock') + ' +' + RESTOCK_N + ' · ' + money(cost) + '</button>' +
+      '<div class="stockbox"><span>🧺 ' + t('onShelf', { n: x.qty, m: SHELF_MAX }) + '</span><span>🏬 ' + t('whN', { n: inWh(x) }) + '</span></div>' +
+      '<div class="row"><button class="btn ghost" data-act="refillShelf" data-id="' + x.id + '"' + (x.qty >= SHELF_MAX || !inWh(x) || !displayed(x) || feat(S.cur, 'autofill') ? ' disabled' : '') + '>↻ ' + t('refillT') + '</button>' +
+      '<button class="btn blue" data-act="restock" data-id="' + x.id + '">🚚 ' + t('buyMore') + '</button></div>' +
       '<div class="row"><button class="btn ghost" data-act="editItem" data-id="' + x.id + '">' + ic('edit') + ' ' + t('edit') + '</button><button class="btn red" data-act="delItem" data-id="' + x.id + '">' + ic('trash') + ' ' + t('delete') + '</button></div>');
   },
-  async restock(d) {
-    const x = S.products.find(p => p.id === d.id), cost = restockCost(x), p = S.cur;
-    if (p.cash < cost) { toast(t('notEnough'), '⚠️'); sfx.err(); return; }
-    if (x.qty + RESTOCK_N > 99) { toast(t('maxStock'), '⚠️'); sfx.err(); return; }
-    pay(p, cost, 'restock'); x.qty += RESTOCK_N; p.st.restock++; track('restock', 1);
-    checkBadges();
-    try { await commit(['products', 'profiles'], os => { os.products.put(x); os.profiles.put(p); }); }
-    catch (e) { failToast(e); closeSheet(); await reloadCur(); render(); return; }
-    sfx.whoosh(); closeSheet(); render(); toast('📦 +' + RESTOCK_N);
+  restock(d) { const x = S.products.find(p => p.id === d.id); if (x) sheet(supHtml(x)); },      // v13: the suppliers
+  supBuy(d) { return supBuy(S.cur, S.products.find(p => p.id === d.id), d.v); },
+  supAns(d) {
+    const x = S.products.find(p => p.id === d.id), p = S.cur; if (!x) return;
+    const best = SUPS.slice().sort((a, b) => supUnit(p, a, x) - supUnit(p, b, x))[0].id, Q = S.supQ = S.supQ && S.supQ.id === x.id ? S.supQ : { id: x.id, tries: 0 };
+    Q.tries++;
+    if (d.v === best) { Q.done = true; Q.err = ''; addXp(2); sfx.star(); toast('🧮 ' + t('supRight')); saveP(); }
+    else if (Q.tries >= 2) { Q.done = true; sfx.err(); toast(t('supShow'), '🧮'); }
+    else { Q.err = t('supWrong'); sfx.err(); }
+    sheet(supHtml(x));
+  },
+  async refillShelf(d) {
+    const x = S.products.find(p => p.id === d.id); if (!x) return;
+    const n = shelfFill(x); if (!n) { sfx.err(); return; }
+    await saveStock([x]); sfx.whoosh(); toast(t('refilled', { n }), '🧺'); if ($('.shrow')) sheet(shelvesHtml()); else ACT.prod({ id: x.id }); render();
+  },
+  async refillAll() {
+    const ch = S.products.filter(x => x.qty < SHELF_MAX && shelfFill(x) > 0);
+    if (!ch.length) { sfx.err(); toast(t('nothingRefill'), '🧺'); return; }
+    await saveStock(ch); sfx.whoosh(); toast(t('refilled', { n: ch.length }), '🧺'); sheet(shelvesHtml()); render();
   },
   editItem(d) {
     closeSheet();
@@ -201,6 +215,8 @@ const ACT = {
       toast(n > 0 ? t('stockLower', { n }) : t('notEnough'), '📦'); sfx.err(); return;
     }
     const rec = { id: d.id || uid(), pid: p.id, name, price: pr, cur: curCode(), pr, cost, qty, img: d.img || '', created: d.created || Date.now(), cat: d.cat || 'other', disc: d.disc || 0, fav: !!d.fav };
+    if (old) ['shelf', 'deal', 'dd', 'wh'].forEach(k => { if (old[k] != null) rec[k] = old[k]; });   // editing keeps the item's shelf, deal and warehouse stock
+    else { rec.wh = Math.max(0, qty - SHELF_MAX); rec.qty = Math.min(qty, SHELF_MAX); }              // v13: at most 10 on the shelf, the rest in the warehouse
     if (!old) { pay(p, due, 'stock'); track('add', 1); }
     try { await commit(['products', 'profiles'], os => { os.products.put(rec); os.profiles.put(p); }); }
     catch (e) { failToast(e); await reloadCur(); setView('shop'); return; }
@@ -208,6 +224,7 @@ const ACT = {
     if (i >= 0) S.products[i] = rec; else S.products.push(rec);
     await rebudget();
     sfx.coin(); setView('shop'); toast(t('saved'), '✅');
+    if (!old && feat(p, 'room') && shelves().s.includes(rec)) { normStock(); await saveStock([rec]); toast(t('wentStock'), '🏬'); }
   },
 
   /* customers */
@@ -271,6 +288,7 @@ const ACT = {
   addCart(d) {
     const x = S.products.find(p => p.id === d.id), l = S.cart.find(q => q.id === d.id), have = l ? l.qty : 0;
     if (!x || have >= x.qty) { toast(t('noMore'), '⚠️'); sfx.err(); return; }
+    if (feat(S.cur, 'room') && shelves().s.includes(x)) { toast(t('inStockroom'), '📦'); sfx.err(); return; }
     if (l) l.qty++; else S.cart.push({ id: d.id, qty: 1 });
     sfx.pop();
     if (d.close) closeSheet();
@@ -446,26 +464,55 @@ const ACT = {
     sfx.coin(); checkBadges(); await saveP(); render(); toast(iso('+' + money(lp(def.r))), '🪙');
   },
   decor() { sheet(decorHtml()); },
+  /* v12: plants, pets and counter things can be two of a kind; the space meter keeps the shop from getting crowded */
   async buyDecor(d) {
     const x = DECOR.find(q => q.id === d.id), p = S.cur;
     const price = lp(x.p);
     if (p.owned.includes(x.id)) return;
+    if (x.season && !seasonOn(x.season)) { toast(t('seasonOver'), SEASONS[x.season].e); sfx.err(); return; }
     if (p.cash < price) { toast(t('notEnough'), '⚠️'); sfx.err(); return; }
-    pay(p, price, 'decor'); p.owned.push(x.id); p.eq[x.slot] = x.id; p.st.decor++;
+    pay(p, price, 'decor'); p.owned.push(x.id); p.st.decor++;
+    const put = placeDecor(p, x, true);
     sfx.cha(); checkBadges(); await saveP(); sheet(decorHtml()); render();
+    if (put !== true) toast(t('boughtKept'), put === 'space' ? '📐' : '🎒');
   },
   async equip(d) {
-    const x = DECOR.find(q => q.id === d.id), p = S.cur;
-    if (p.eq[x.slot] === x.id) delete p.eq[x.slot]; else p.eq[x.slot] = x.id;
+    const x = DECOR.find(q => q.id === d.id), p = S.cur, s = x.slot;
+    if (p.eq[s] === x.id) {                              // put away; the second one moves up into the first place
+      delete p.eq[s];
+      if (p.eq2[s]) { p.eq[s] = p.eq2[s]; delete p.eq2[s]; const a = s === 'pet' ? ['pet', 'nest'] : s === 'plant' ? ['plant'] : []; a.forEach(k => { const q = p.room.pos[k + '2']; if (q) p.room.pos[k] = q; delete p.room.pos[k + '2']; }); }
+    } else if (p.eq2[s] === x.id) delete p.eq2[s];
+    else {
+      const r = placeDecor(p, x);
+      if (r !== true) { toast(t(r === 'space' ? 'spaceFull' : r === 'wall' ? 'wallFull' : 'twoMax'), r === 'space' ? '📐' : '✋'); sfx.err(); return; }
+    }
     sfx.pop(); await saveP(); sheet(decorHtml()); render();
   },
-  async roomPick(d) {            // wallpaper, floor, wall things (bought once), paint and door colours (free)
+  async homeToggle(d) {
+    const p = S.cur;
+    if (p.homes[d.id] === false) {
+      if (spaceUsed(p) + SPACE.home > 100) { toast(t('spaceFull'), '📐'); sfx.err(); return; }
+      delete p.homes[d.id];
+    } else p.homes[d.id] = false;
+    sfx.pop(); await saveP(); sheet(decorHtml()); render();
+  },
+  async roomPick(d) {            // wallpaper, floor, rug, wall things (bought once), paint, rug and door colours (free)
     const p = S.cur, r = p.room, k = d.k, v = d.v;
     if (k === 'paint') r.wc = v; else if (k === 'door') r.door = v;
-    else {
+    else if (k === 'rug') {
+      r.own = r.own || [];
+      if (v && !r.own.includes('f_carpet') && !r.own.includes('rug')) {
+        if (level(p) < RUG[1]) { toast(t('lockedLevel', { n: RUG[1] }), '🔒'); sfx.err(); return; }
+        const price = lp(RUG[0]);
+        if (p.cash < price) { toast(t('notEnough'), '⚠️'); sfx.err(); return; }
+        pay(p, price, 'decor'); r.own.push('rug'); p.st.decor++; sfx.cha(); checkBadges();
+      } else sfx.pop();
+      r.rug = v;
+    } else {
       const list = k === 'wall' ? ROOM_WALLS : k === 'floor' ? ROOM_FLOORS : ROOM_ITEMS.map(x => [x[0], x[2], x[3]]);
       const it = list.find(x => x[0] === v); if (!it) return;
       if (level(p) < it[2]) { toast(t('lockedLevel', { n: it[2] }), '🔒'); sfx.err(); return; }
+      if (k === 'item' && !r.items.includes(v) && wallFull(p)) { toast(t('wallFull'), '✋'); sfx.err(); return; }
       const key = k[0] + '_' + v; r.own = r.own || [];
       if (it[1] && !r.own.includes(key)) {
         const price = lp(it[1]);
@@ -476,6 +523,32 @@ const ACT = {
       else r.items = r.items.includes(v) ? r.items.filter(x => x !== v) : r.items.concat(v);
     }
     await saveP(); sheet(decorHtml()); render();
+  },
+  shelves() { sheet(shelvesHtml()); },
+  vip() { const v = vipNow(S.cur); if (v) { sfx.bell(); sheet(vipHtml(v)); } },
+  vipServe() { return vipServe(S.cur); },
+  async vipNo() { const v = vipNow(S.cur); if (v) v.st = 'gone'; await saveP(); closeSheet(); sfx.whoosh(); render(); },
+  chest() { return openChest(S.cur); },
+  pageClaim(d) { return pageClaim(S.cur, d.id); },
+  feed(d) { return feedPet(S.cur, d.id); },
+  async shelfMove(d) {           // the kid decides where each item stands; the current places are kept so nothing else jumps
+    const x = S.products.find(y => y.id === d.id); if (!x) return;
+    const L = shelves(), at = whereOf(x), to = d.v;
+    if (at === to) return;
+    const cap = { w: WALL_CAP, m: MID_CAP }[to];
+    if (cap && L[to].length >= cap) { toast(t('shelfFull'), '✋'); sfx.err(); return; }
+    const ch = [];
+    ['w', 'm', 's'].forEach(k => L[k].forEach(y => { if (y.shelf !== k) { y.shelf = k; ch.push(y); } }));
+    x.shelf = to; if (!ch.includes(x)) ch.push(x);
+    normStock(); if (to !== 's') shelfFill(x);                 // into the warehouse: its shelf units go too; onto a shelf: up to 10 come out
+    try { await commit(['products'], os => ch.forEach(y => os.products.put(y))); } catch (e) { failToast(e); }
+    sfx.pop(); if ($('#ov') && $('.shrow')) sheet(shelvesHtml()); else ACT.prod({ id: x.id }); render();
+  },
+  async petTap(d, el) {
+    if (ROOM.edit) return;
+    const p = S.cur, id = d.k === 'pet2' ? p.eq2.pet : p.eq.pet;
+    petTapFx(el); sfx.pet(id);
+    if (id) await petPat(p, id);
   },
   roomEdit() { closeSheet(); ROOM.edit = true; render(); const el = $('#room'); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); },
   roomEditDone() { ROOM.edit = false; sfx.pop(); render(); },

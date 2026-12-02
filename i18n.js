@@ -159,7 +159,7 @@ const I18N = {
     ft_ledger: 'Cash book', ft_quests: 'Quests', ft_discdec: 'Discount decisions', ft_dplan: 'Daily plan', ft_room: 'Walk-in shop (3D room)', ft_idel: 'Item deals',
     itemDeals: 'Item deals', itemDealsHint: 'Pick a deal for each item. Deals bring more customers, but you earn less on each one.', dealNone: 'None', dealB2g1: 'Buy 2, get 1 free',
     freeDel: 'Free delivery', freeDelHint: 'When is delivery free?', fd_items3: '3 or more items', fd_loyal: 'Loyal customers', coupons: 'Coupon codes', dealGave: 'Deals gave away {n}',
-    roomT: 'Your room', roomMove: 'Move things around', roomDrag: 'Drag things to move them', roomWall: 'Wallpaper', roomPaint: 'Wall colour', roomFloor: 'Floor', roomDoor: 'Door colour', roomItems: 'Wall things',
+    roomT: 'Your room', roomMove: 'Move things', roomDrag: 'Drag things to move them', roomWall: 'Wallpaper', roomPaint: 'Wall colour', roomFloor: 'Floor', roomDoor: 'Door colour', roomItems: 'Wall things',
     rw_paint: 'Paint', rw_stripes: 'Stripes', rw_dots: 'Dots', rw_bricks: 'Bricks', rw_panels: 'Wood panels', rw_tiles: 'Tiles',
     rf_wood: 'Wood', rf_checker: 'Checker', rf_carpet: 'Carpet', rf_stone: 'Stone',
     ri_clock: 'Clock', ri_frame: 'Picture', ri_lights: 'Lantern', ri_lamp: 'Lamp', ri_books: 'Books', ri_globe: 'Globe'
@@ -328,3 +328,95 @@ const I18N = {
     ri_clock: 'ساعة', ri_frame: 'لوحة', ri_lights: 'فانوس', ri_lamp: 'مصباح', ri_books: 'كتب', ri_globe: 'كرة أرضية'
   }
 };
+
+// v12: shelves, stockroom, wall slots, two of each decoration, space meter, pets, rugs and floors
+Object.assign(I18N.en, {
+  shelvesT: 'Shelves', shelvesHint: 'Choose where each item stands. Customers only see items on a shelf.',
+  sh_w: 'Wall shelf', sh_m: 'Middle shelf', sh_s: 'Stockroom', shEmpty: 'Nothing here.', standsOn: 'Where it stands',
+  stockHint: 'Customers cannot see these items. Put them on a shelf to sell them.', stockN: '{n} in the stockroom', arrange: 'Arrange',
+  shelfFull: 'This shelf is full. Move one item off first.', inStockroom: 'This item is in the stockroom. Put it on a shelf first.',
+  wentStock: 'The shelves are full, so the new item went to the stockroom.',
+  spaceT: 'Space used', spaceFull: 'The shop is too full! Put something away first.', twoMax: 'Two is the most. Put one away first.',
+  wallFull: 'The wall is full. Take something down first.', boughtKept: 'Bought! It waits in your bag until there is room.', onWall: '(on the wall)',
+  rugT: 'Carpet', rugHint: 'pick a colour', rf_tiles: 'Tiles', rf_marble: 'Marble', ri_mirror: 'Mirror',
+  d_counter_gift: 'Gift box', d_counter_flowers: 'Flowers', d_pet_bunny: 'Bunny', d_plant_tulip: 'Tulips'
+});
+Object.assign(I18N.ar, {
+  shelvesT: 'الرفوف', shelvesHint: 'اختر مكان كل غرض. الزبائن يرون فقط ما على الرفوف.',
+  sh_w: 'رف الجدار', sh_m: 'الرف الأوسط', sh_s: 'المخزن', shEmpty: 'لا شيء هنا.', standsOn: 'مكانه',
+  stockHint: 'الزبائن لا يرون هذه الأغراض. ضعها على رف لتبيعها.', stockN: '{n} في المخزن', arrange: 'رتّب',
+  shelfFull: 'هذا الرف ممتلئ. أنزل غرضًا أولًا.', inStockroom: 'هذا الغرض في المخزن. ضعه على رف أولًا.',
+  wentStock: 'الرفوف ممتلئة، فذهب الغرض الجديد إلى المخزن.',
+  spaceT: 'المساحة المستخدمة', spaceFull: 'المتجر ممتلئ جدًا! أبعد شيئًا أولًا.', twoMax: 'اثنان هو الحد. أبعد واحدًا أولًا.',
+  wallFull: 'الجدار ممتلئ. أنزل شيئًا أولًا.', boughtKept: 'تم الشراء! سينتظر في حقيبتك حتى يتوفر مكان.', onWall: '(على الجدار)',
+  rugT: 'سجادة', rugHint: 'اختر لونًا', rf_tiles: 'بلاط', rf_marble: 'رخام', ri_mirror: 'مرآة',
+  d_counter_gift: 'علبة هدية', d_counter_flowers: 'باقة ورد', d_pet_bunny: 'أرنب', d_plant_tulip: 'توليب'
+});
+
+// v12: shop levels, daily chest, special and seasonal customers, sticker album, pet care
+Object.assign(I18N.en, {
+  ft_vips: 'Special customers', ft_pets: 'Pet care', lk_pet: 'Pet food', tab_album: 'Album',
+  tier_corner: 'Corner shop', tier_little: 'Little shop', tier_big: 'Big shop', tier_super: 'Super shop', tier_mega: 'Mega store',
+  tierUp: 'Your shop grew! It is now a {n}', tierNext: '{n} at Lv {l}', tierTop: 'The biggest shop!',
+  tu_little: 'Next: 5 places for wall things', tu_big: 'Next: 6 wall places and 4 shoppers at once', tu_super: 'Next: 2 special customers a day', tu_mega: 'Next: a golden sign and 5 shoppers at once',
+  chestT: 'Daily chest', chestHint: 'Claim all of today\'s missions to open it ({d}/{n})', chestDone: 'Opened today. Come back tomorrow!', chestOpen: 'Open',
+  chestGot: 'Chest opened!', streak: '{n} days in a row', streakHint: 'Open the chest every day for a bigger prize.', dailyT: 'Daily goals',
+  se_winter: 'Winter season', se_spring: 'Spring season', se_summer: 'Summer season', se_autumn: 'Autumn season', se_ramadan: 'Ramadan',
+  seasonHint: '{c} sell better, and there are new decorations!', seasonOver: 'This decoration comes back next season.',
+  vip_chef: 'Chef Bruno', vip_teacher: 'Teacher Hana', vip_artist: 'Artist Luna', vip_gamer: 'Gamer Rex', vip_star: 'Movie star Mia', vip_collector: 'Collector Max', vip_picky: 'Picky Pip',
+  'vip_s_winter': 'Snowy Sam', 'vip_s_spring': 'Blossom Bea', 'vip_s_summer': 'Beach Ben', 'vip_s_autumn': 'School Sara', 'vip_s_ramadan': 'Lantern Laila',
+  vipHere: '{n} is here!', vipSee: 'See', vipWants: 'I would like {n} {c}, please!', vipPicky: 'I only buy from shops with 4 stars or more. Show me your best!',
+  vipBonus: 'Pays {n}% extra for great service', vipServe: 'Serve', vipLater: 'Not today', vipNone: 'You have none on your shelves. Put some on a shelf!',
+  vipLow: 'Picky Pip looked at your stars and left. Get 4 stars to win them back!', vipThanks: 'Thank you! Bonus {n}. Deliver the order from Orders.',
+  pg_pets: 'Pets', pg_posters: 'Posters', pg_visitors: 'Special customers', pg_seasons: 'Seasons', pg_lucky: 'Lucky stickers',
+  albumHint: 'Collect stickers by playing. A full page gives {n}', stkNew: 'New sticker in your album!', pageDone: 'Page complete!',
+  petHungry: '{n} is hungry', petYum: 'Yum! Thank you!',
+  d_poster_snow: 'Snowflake', d_counter_cocoa: 'Hot cocoa', d_plant_pine: 'Pine tree', d_poster_butterfly: 'Butterfly', d_plant_blossom: 'Blossom',
+  d_poster_sun: 'Beach', d_counter_ice: 'Ice cream', d_plant_palm: 'Palm tree', d_poster_leaf: 'Maple leaf', d_counter_apple: 'Apples',
+  d_poster_moon: 'Crescent moon', d_counter_lantern: 'Lantern'
+});
+Object.assign(I18N.ar, {
+  ft_vips: 'زبائن مميزون', ft_pets: 'رعاية الحيوانات', lk_pet: 'طعام الحيوان', tab_album: 'الألبوم',
+  tier_corner: 'دكان الزاوية', tier_little: 'متجر صغير', tier_big: 'متجر كبير', tier_super: 'متجر رائع', tier_mega: 'متجر ضخم',
+  tierUp: 'كبر متجرك! أصبح الآن {n}', tierNext: '{n} في المستوى {l}', tierTop: 'أكبر متجر!',
+  tu_little: 'التالي: 5 أماكن لأشياء الجدار', tu_big: 'التالي: 6 أماكن على الجدار و4 زبائن معًا', tu_super: 'التالي: زبونان مميزان كل يوم', tu_mega: 'التالي: لافتة ذهبية و5 زبائن معًا',
+  chestT: 'صندوق اليوم', chestHint: 'استلم كل مهام اليوم لتفتحه ({d}/{n})', chestDone: 'فُتح اليوم. عُد غدًا!', chestOpen: 'افتح',
+  chestGot: 'فُتح الصندوق!', streak: '{n} أيام متتالية', streakHint: 'افتح الصندوق كل يوم لجائزة أكبر.', dailyT: 'أهداف اليوم',
+  se_winter: 'موسم الشتاء', se_spring: 'موسم الربيع', se_summer: 'موسم الصيف', se_autumn: 'موسم الخريف', se_ramadan: 'رمضان',
+  seasonHint: '{c} تُباع أكثر. زينة جديدة في متجر الديكور!', seasonOver: 'تعود هذه الزينة في موسمها القادم.',
+  vip_chef: 'الطاهي برونو', vip_teacher: 'المعلمة هناء', vip_artist: 'الفنانة لونا', vip_gamer: 'اللاعب ريكس', vip_star: 'النجمة ميا', vip_collector: 'الجامع ماكس', vip_picky: 'بيب الصعب',
+  'vip_s_winter': 'سامي الثلج', 'vip_s_spring': 'بيا الزهور', 'vip_s_summer': 'بن الشاطئ', 'vip_s_autumn': 'سارة المدرسة', 'vip_s_ramadan': 'ليلى الفانوس',
+  vipHere: '{n} هنا!', vipSee: 'شاهد', vipWants: 'أريد {n} {c} من فضلك!', vipPicky: 'أشتري فقط من متجر تقييمه 4 نجوم أو أكثر. أرني أفضل ما لديك!',
+  vipBonus: 'يدفع {n}% زيادة على الخدمة الممتازة', vipServe: 'اخدمه', vipLater: 'ليس اليوم', vipNone: 'لا يوجد منها على رفوفك. ضع بعضها على رف!',
+  vipLow: 'نظر بيب إلى نجومك وغادر. احصل على 4 نجوم ليعود!', vipThanks: 'شكرًا! مكافأة {n}. وصّل الطلب من الطلبات.',
+  pg_pets: 'الحيوانات', pg_posters: 'الملصقات', pg_visitors: 'زبائن مميزون', pg_seasons: 'المواسم', pg_lucky: 'ملصقات الحظ',
+  albumHint: 'اجمع الملصقات وأنت تلعب. الصفحة الكاملة تعطي {n}', stkNew: 'ملصق جديد في ألبومك!', pageDone: 'اكتملت الصفحة!',
+  petHungry: '{n} جائع', petYum: 'لذيذ! شكرًا!',
+  d_poster_snow: 'ندفة ثلج', d_counter_cocoa: 'كاكاو ساخن', d_plant_pine: 'شجرة صنوبر', d_poster_butterfly: 'فراشة', d_plant_blossom: 'زهرة',
+  d_poster_sun: 'شاطئ', d_counter_ice: 'آيس كريم', d_plant_palm: 'نخلة', d_poster_leaf: 'ورقة قيقب', d_counter_apple: 'تفاح',
+  d_poster_moon: 'هلال', d_counter_lantern: 'فانوس'
+});
+
+// v13: side shelf, warehouse, suppliers
+Object.assign(I18N.en, {
+  sh_m: 'Side shelf', sh_s: 'Warehouse', stockN: '{n} in the warehouse', stockHint: 'Customers cannot see these items. Put them on a shelf to sell them.',
+  inStockroom: 'This item is in the warehouse. Put it on a shelf first.', wentStock: 'The shelves are full, so the new item went to the warehouse.',
+  shelvesHint: 'Choose where each item stands. Customers only see items on a shelf, up to 10 of each.',
+  ft_autofill: 'Shelves refill by themselves', whT: 'Warehouse', whN: 'Warehouse: {n}', onShelf: 'On the shelf: {n}/{m}',
+  refillT: 'Refill', refillAllT: 'Refill all shelves', refilled: 'Refilled: {n}', nothingRefill: 'Nothing to refill.', buyMore: 'Buy more',
+  supT: 'Suppliers', sup_fast: 'Speedy Supplies', sup_normal: 'Neighbour Wholesale', sup_bulk: 'Big Depot',
+  supNow: 'right now', supTomorrow: 'tomorrow', supDays: 'in {n} days', supEach: '{n} each',
+  supQ: 'Which supplier is the cheapest for each item?', supRight: 'Right! That one is the cheapest for each item.', supWrong: 'Not quite. Divide each price by the number of items.', supShow: 'Here are the prices for each item.',
+  whFull: 'The warehouse is full ({n}). Sell or wait for space first.', supOrdered: 'Ordered {n}. It arrives {d}.', supArrived: '{n} × {i} are in the warehouse.', supCame: 'A delivery came: {n} items are in the warehouse.'
+});
+Object.assign(I18N.ar, {
+  sh_m: 'الرف الجانبي', sh_s: 'المستودع', stockN: '{n} في المستودع', stockHint: 'الزبائن لا يرون هذه الأغراض. ضعها على رف لتبيعها.',
+  inStockroom: 'هذا الغرض في المستودع. ضعه على رف أولًا.', wentStock: 'الرفوف ممتلئة، فذهب الغرض الجديد إلى المستودع.',
+  shelvesHint: 'اختر مكان كل غرض. الزبائن يرون فقط ما على الرفوف، حتى 10 من كل غرض.',
+  ft_autofill: 'الرفوف تمتلئ وحدها', whT: 'المستودع', whN: 'المستودع: {n}', onShelf: 'على الرف: {n}/{m}',
+  refillT: 'املأ', refillAllT: 'املأ كل الرفوف', refilled: 'تمّ الملء: {n}', nothingRefill: 'لا شيء للملء.', buyMore: 'اشترِ المزيد',
+  supT: 'المورّدون', sup_fast: 'المورّد السريع', sup_normal: 'تاجر الحيّ', sup_bulk: 'المخزن الكبير',
+  supNow: 'الآن', supTomorrow: 'غدًا', supDays: 'بعد {n} أيام', supEach: '{n} للقطعة',
+  supQ: 'أيّ مورّد أرخص للقطعة الواحدة؟', supRight: 'صحيح! هذا هو الأرخص للقطعة.', supWrong: 'ليس تمامًا. اقسم كل سعر على عدد القطع.', supShow: 'هذه أسعار القطعة الواحدة.',
+  whFull: 'المستودع ممتلئ ({n}). بِع أو انتظر مكانًا أولًا.', supOrdered: 'طلبت {n}. يصل {d}.', supArrived: '{n} × {i} في المستودع.', supCame: 'وصلت شحنة: {n} قطعة في المستودع.'
+});

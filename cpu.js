@@ -27,7 +27,7 @@ function cpuBudget(c, day) {                 // hidden daily budget of a robot c
   }
   return c.cb;
 }
-const decorCount = p => SLOTS.filter(s => p.eq[s]).length;
+const decorCount = p => Math.min(6, SLOTS.filter(s => p.eq[s]).length + DUO.filter(s => (p.eq2 || {})[s]).length);
 
 /* ---------- catch-up ---------- */
 async function cpuCatchUp(p) {
@@ -37,7 +37,8 @@ async function cpuCatchUp(p) {
   if (cpu.last > now + 48 * 36e5) { cpu.last = now; await saveP(); return res; }   // restored backup or wrong clock: start again from now
   if (now <= cpu.last) return res;                              // clock moved back: nothing, and last is never lowered
   const from = Math.max(cpu.last, now - 864e5), cs = cpuCusts(), L = cpuLv(p);
-  if (!feat(p, 'cpu') || !cs.length || !S.products.length) { cpu.last = now; await saveP(); res.empty = feat(p, 'cpu') && cs.length > 0; return res; }
+  const SHOW = feat(p, 'room') ? onShow() : S.products;          // v12: robots only buy what is on a shelf, not in the stockroom
+  if (!feat(p, 'cpu') || !cs.length || !SHOW.length) { cpu.last = now; await saveP(); res.empty = feat(p, 'cpu') && cs.length > 0; return res; }
   const visits = [];
   for (let d = dkey(new Date(from)); d <= dkey(new Date(now)); d = addDays(d, 1)) {
     for (const c of cs) {
@@ -60,11 +61,12 @@ async function cpuCatchUp(p) {
     if (!shopOpenAt(p, v.t)) { lose(v, 'closed'); continue; }
     if (L.busy && pending >= L.busy) { lose(v, 'busy'); continue; }
     // 1. what the customer wants
-    const cats = Array.from(new Set(S.products.map(x => x.cat || 'other'))), favs = c.favs.filter(k => cats.includes(k));
+    const cats = Array.from(new Set(SHOW.map(x => x.cat || 'other'))), favs = c.favs.filter(k => cats.includes(k));
     const cat = favs.length && rng() < 0.6 ? pickR(favs, rng) : pickR(cats, rng);
-    const inCat = S.products.filter(x => (x.cat || 'other') === cat), w = inCat.map(x => (c.hunt && x.disc ? 1.5 : 1) * (itemDeal(x) ? 2 : 1));
+    const inCat = SHOW.filter(x => (x.cat || 'other') === cat), w = inCat.map(x => (c.hunt && x.disc ? 1.5 : 1) * (itemDeal(x) ? 2 : 1));
     let r = rng() * w.reduce((a, b) => a + b, 0), x = inCat[0];
     for (let j = 0; j < inCat.length; j++) { r -= w[j]; if (r <= 0) { x = inCat[j]; break; } }
+    if (x.qty < 1 && feat(p, 'autofill') && shelfFill(x)) touchedP.add(x);      // Starter: the shelf refills by itself
     if (x.qty < 1) { lose(v, 'stock', x); continue; }
     // 2. is the price right?
     const ratio = unitLocal(x) / mktFor(p, cat, v.d), ev = v.d === today() ? todayEvent(p) : null;
@@ -72,12 +74,13 @@ async function cpuCatchUp(p) {
     P = Math.min(0.95, Math.max(0.05, P));
     if (c.pers === 'picky' && (p.rr || 4) < 3.5) P *= 0.5;
     if (p.lvl === 'starter' && ratio <= 2) P = Math.max(P, 0.6);
+    P = Math.min(0.95, (P + (feat(p, 'pets') ? petBonus(p, v.d) : 0)) * seasonBoost(cat, v.d));      // v12: happy pets and the season's category
     if (ev) P = Math.min(0.95, P * ev.m);
     if (rng() > P) { lose(v, 'price', x); continue; }
     // 3. how many, within the hidden budget
     const lines = [{ x, q: itemDeal(x) && x.qty >= 3 && rng() < 0.5 ? 3 : x.qty >= 2 && rng() < 0.25 ? 2 : 1 }];
     if (L.v[1] >= 3 && rng() < 0.2) {
-      const others = S.products.filter(y => y !== x && y.qty > 0);
+      const others = SHOW.filter(y => y !== x && y.qty > 0);
       if (others.length) lines.push({ x: pickR(others, rng), q: 1 });
     }
     const B = cpuBudget(c, v.d), sum = () => rnd(lines.reduce((a, l) => a + unitLocal(l.x) * l.q - freeOf(l.x, l.q, unitLocal(l.x)), 0));
@@ -114,6 +117,7 @@ async function cpuCatchUp(p) {
   return res;
 }
 async function cpuRun(show) {            // called when a profile opens and when the app comes back to the screen
+  if (S.cur) await arrivals(S.cur);
   const r = await cpuCatchUp(S.cur);
   if (!r) return;
   if (show && (r.orders.length || r.lost.length)) { if (r.orders.length) sfx.cha(); sheet(awayHtml(r)); }

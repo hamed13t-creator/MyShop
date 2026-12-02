@@ -3,13 +3,13 @@
 const LEVELS = ['starter', 'explorer', 'merchant', 'tycoon'];
 const FEATS = ['coupons', 'sum', 'change', 'pct', 'profit', 'profitQ', 'fee', 'exch', 'goal', 'event', 'pic',
   'cpu', 'late', 'invoice', 'report', 'lowstock', 'plan',
-  'jars', 'split', 'interest', 'honest', 'complain', 'ledger', 'quests', 'discdec', 'dplan', 'room', 'idel'];
+  'jars', 'split', 'interest', 'honest', 'complain', 'ledger', 'quests', 'discdec', 'dplan', 'room', 'idel', 'vips', 'pets', 'autofill'];
 const PRESET = {
-  starter: ['pic', 'cpu', 'report', 'jars', 'quests', 'room'],
-  explorer: ['coupons', 'sum', 'change', 'cpu', 'late', 'report', 'lowstock', 'jars', 'split', 'honest', 'quests', 'room', 'idel'],
-  merchant: ['coupons', 'sum', 'change', 'pct', 'profit', 'cpu', 'late', 'report', 'lowstock', 'plan', 'jars', 'split', 'honest', 'complain', 'ledger', 'quests', 'discdec', 'dplan', 'room', 'idel'],
+  starter: ['pic', 'cpu', 'report', 'jars', 'quests', 'autofill', 'room', 'vips', 'pets'],
+  explorer: ['coupons', 'sum', 'change', 'cpu', 'late', 'report', 'lowstock', 'jars', 'split', 'honest', 'quests', 'room', 'vips', 'pets', 'idel'],
+  merchant: ['coupons', 'sum', 'change', 'pct', 'profit', 'cpu', 'late', 'report', 'lowstock', 'plan', 'jars', 'split', 'honest', 'complain', 'ledger', 'quests', 'discdec', 'dplan', 'room', 'vips', 'pets', 'idel'],
   tycoon: ['coupons', 'sum', 'change', 'pct', 'profit', 'profitQ', 'fee', 'exch', 'goal', 'event', 'cpu', 'late', 'invoice', 'report', 'lowstock', 'plan',
-    'jars', 'split', 'interest', 'honest', 'complain', 'ledger', 'quests', 'discdec', 'dplan', 'room', 'idel']
+    'jars', 'split', 'interest', 'honest', 'complain', 'ledger', 'quests', 'discdec', 'dplan', 'room', 'idel', 'vips', 'pets']
 };
 // Robot (CPU) customers: balance per profile level. v = visits per customer per day [min, max], cap = robot orders
 // per shop per day, k = price sensitivity, drift = daily market change, busy = waiting robot orders before new ones leave,
@@ -44,16 +44,24 @@ const SKINS = [['default', 1, '🏪'], ['ocean', 2, '🌊'], ['candy', 3, '🍭'
 const SLOTS = ['sign', 'poster', 'counter', 'pet', 'plant'];
 // walk-in room: [id, price in USD, level needed]
 const ROOM_WALLS = [['paint', 0, 1], ['stripes', 4, 1], ['dots', 4, 2], ['bricks', 6, 3], ['panels', 6, 3], ['tiles', 8, 4]];
-const ROOM_FLOORS = [['wood', 0, 1], ['checker', 4, 1], ['carpet', 5, 2], ['stone', 7, 4]];
+const ROOM_FLOORS = [['wood', 0, 1], ['checker', 4, 1], ['tiles', 5, 2], ['stone', 7, 3], ['marble', 10, 4]];
+// v12: the carpet is a rug laid on any floor; bought once (old 'carpet' floor owners keep it), then any colour is free
+const RUG = [5, 2], ROOM_RUGS = ['#C0392B', '#2563EB', '#16A34A', '#7C3AED', '#F59E0B', '#DB2777', '#0F766E', '#7C4A1E'];
 const ROOM_PAINT = ['#F6E9D6', '#FDE2E4', '#DDF1FB', '#E3F3D8', '#FFF3C4', '#ECE6FB', '#FFE6CF', '#E2E8F0'];
-const ROOM_ITEMS = [['clock', '🕰️', 5, 1], ['frame', '🖼️', 5, 1], ['lights', '🏮', 8, 2], ['lamp', '🪔', 6, 2], ['books', '📚', 6, 3], ['globe', '🌍', 9, 4]];   // wall items
+const ROOM_ITEMS = [['clock', '🕰️', 5, 1], ['frame', '🖼️', 5, 1], ['mirror', '🪞', 6, 1], ['lights', '🏮', 8, 2], ['lamp', '🪔', 6, 2], ['books', '📚', 6, 3], ['globe', '🌍', 9, 4]];   // wall items
 
 const DECOR = [
   { id: 'sign_wood', slot: 'sign', e: '🪵', p: 8 }, { id: 'sign_neon', slot: 'sign', e: '💡', p: 20 },
   { id: 'poster_star', slot: 'poster', e: '🌟', p: 6 }, { id: 'poster_rocket', slot: 'poster', e: '🚀', p: 10 }, { id: 'poster_rainbow', slot: 'poster', e: '🌈', p: 12 },
-  { id: 'counter_bag', slot: 'counter', e: '🛍️', p: 12 }, { id: 'counter_candy', slot: 'counter', e: '🍭', p: 18 },
-  { id: 'pet_cat', slot: 'pet', e: '🐱', p: 30 }, { id: 'pet_dog', slot: 'pet', e: '🐶', p: 35 }, { id: 'pet_parrot', slot: 'pet', e: '🦜', p: 40 }, { id: 'pet_turtle', slot: 'pet', e: '🐢', p: 25 },
-  { id: 'plant_pot', slot: 'plant', e: '🪴', p: 10 }, { id: 'plant_cactus', slot: 'plant', e: '🌵', p: 8 }, { id: 'plant_sun', slot: 'plant', e: '🌻', p: 9 }
+  { id: 'counter_bag', slot: 'counter', e: '🛍️', p: 12 }, { id: 'counter_candy', slot: 'counter', e: '🍭', p: 18 }, { id: 'counter_gift', slot: 'counter', e: '🎁', p: 14 }, { id: 'counter_flowers', slot: 'counter', e: '💐', p: 10 },
+  { id: 'pet_cat', slot: 'pet', e: '🐱', p: 30 }, { id: 'pet_dog', slot: 'pet', e: '🐶', p: 35 }, { id: 'pet_parrot', slot: 'pet', e: '🦜', p: 40 }, { id: 'pet_turtle', slot: 'pet', e: '🐢', p: 25 }, { id: 'pet_bunny', slot: 'pet', e: '🐰', p: 28 },
+  // seasonal decorations: sold only in their season, kept forever once bought
+  { id: 'poster_snow', slot: 'poster', e: '❄️', p: 8, season: 'winter' }, { id: 'counter_cocoa', slot: 'counter', e: '☕', p: 8, season: 'winter' }, { id: 'plant_pine', slot: 'plant', e: '🌲', p: 10, season: 'winter' },
+  { id: 'poster_butterfly', slot: 'poster', e: '🦋', p: 8, season: 'spring' }, { id: 'plant_blossom', slot: 'plant', e: '🌸', p: 10, season: 'spring' },
+  { id: 'poster_sun', slot: 'poster', e: '🏖️', p: 8, season: 'summer' }, { id: 'counter_ice', slot: 'counter', e: '🍦', p: 8, season: 'summer' }, { id: 'plant_palm', slot: 'plant', e: '🌴', p: 10, season: 'summer' },
+  { id: 'poster_leaf', slot: 'poster', e: '🍁', p: 8, season: 'autumn' }, { id: 'counter_apple', slot: 'counter', e: '🍎', p: 8, season: 'autumn' },
+  { id: 'poster_moon', slot: 'poster', e: '🌙', p: 8, season: 'ramadan' }, { id: 'counter_lantern', slot: 'counter', e: '🏮', p: 10, season: 'ramadan' },
+  { id: 'plant_pot', slot: 'plant', e: '🪴', p: 10 }, { id: 'plant_cactus', slot: 'plant', e: '🌵', p: 8 }, { id: 'plant_sun', slot: 'plant', e: '🌻', p: 9 }, { id: 'plant_tulip', slot: 'plant', e: '🌷', p: 9 }
 ];
 
 // Daily missions: type = the event that advances it, goal = how many, r = reward in USD (converted to a nice local amount).
