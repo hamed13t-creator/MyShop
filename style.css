@@ -2,6 +2,8 @@
 html[data-theme=dark]{--bg:#1B1F3B;--surface:#2A2F57;--surface2:#343A6B;--line:#3B4170;--text:#fff;--muted:#A5ABD6;color-scheme:dark}
 html[data-theme=cream]{--bg:#FFF6E5;--surface:#FFFDF7;--surface2:#F6EAD2;--line:#E7D8B8;--text:#3B2A1A;--muted:#8A7458;color-scheme:light}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+/* v15: no double-tap zoom on iPhone when buttons are pressed quickly (pinch zoom still works) */
+html,body,button,a,input,select,label,[data-act]{touch-action:manipulation}
 html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,'Segoe UI',Roboto,'Noto Sans Arabic',sans-serif;font-weight:600;transition:background .25s,color .25s}
 button,input,select{font:inherit;color:inherit}
 h1,h2,h3{margin:0;font-weight:800}
@@ -575,7 +577,7 @@ html[data-theme=pastel] .quick:nth-child(4n+3){background:#E6EDFF}html[data-them
 .rprod.side{width:4%;aspect-ratio:15/19;border-radius:4px;z-index:5;transform-origin:50% 100%;transform:translate(-50%,-100%) skewY(var(--sk,0deg))}
 .rprod.side:active{transform:translate(-50%,-100%) skewY(var(--sk,0deg)) scale(.94)}
 .rprod.side .rq{font-size:7px;padding:0 2px;top:1px;inset-inline-end:1px}
-.rprod.side .rdeal{display:none}
+.rprod.side .rdeal{left:50%;bottom:1px;transform:translateX(-50%);font-size:7px;padding:0 3px;white-space:nowrap;z-index:1}
 .rprod.refill{filter:none;opacity:.85}
 .rprod.refill::after{content:'↻';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.45);color:#fff;font-weight:900;font-size:16px}
 .whq{position:absolute;bottom:6px;inset-inline-start:6px;padding:1px 6px;border-radius:8px;background:rgba(0,0,0,.55);color:#fff;font-size:11px;font-weight:800}
@@ -702,3 +704,27 @@ body.portrait #fullbar .fturn{display:block;animation:turnme 2s ease-in-out infi
 @keyframes turnme{0%,100%{opacity:1}50%{opacity:.6}}
 body.fullv .redit,body.fullv .stockline{display:none}
 @media (prefers-reduced-motion:reduce){.pinesvg .tw,.pinesvg .tstar,.fish,.bubl,.pswing,.rdec.pet.nap::before{animation:none}.rw-leaf,.dsign,.signhit{transition:none}}
+
+/* ---------- v15: furniture materials, event garlands, deals corner, shop signs ---------- */
+.rw-plank{fill:var(--w1,#B9773D)}
+.rw-gbase{fill:var(--w2,#8A5527)}
+.rw-brk{stroke:var(--w2,#8A5527)}
+.rcounter{background:linear-gradient(var(--w4,#D69A5A) 0 18%,var(--w1,#B67638) 18% 24%,var(--w3,#A86A31) 24%)}
+.rgar{pointer-events:none}
+.rgar .tw{animation:twk 1.6s ease-in-out infinite alternate}
+.sale{z-index:5;pointer-events:none}
+.rw-sale{fill:#EF4444;stroke:#fff;stroke-width:1}
+.rw-saletxt{font-size:9px;font-weight:900;fill:#fff;letter-spacing:1.5px}
+.rw-salec{fill:#FACC15;stroke:#B45309;stroke-width:1}
+.rw-pct{font-size:10px;font-weight:900;fill:#B91C1C}
+.rdec.wall.sgn{filter:drop-shadow(0 2px 2px rgba(0,0,0,.25))}
+.tsign{display:inline-block;padding:2px 6px;border-radius:5px;border:2px solid #fff;color:#fff;font-size:clamp(8px,2.5vw,13px);font-weight:900;font-style:normal;letter-spacing:.5px;line-height:1.2;white-space:nowrap;box-shadow:0 0 0 1px rgba(0,0,0,.15)}
+.tsign.sg_sale{background:#EF4444}.tsign.sg_disc{background:#F97316}.tsign.sg_new{background:#22C55E}
+.tsign.sg_half{background:#FACC15;color:#B91C1C;border-color:#B91C1C;border-radius:50%;padding:6px 4px;transform:rotate(-12deg)}
+.rcard .tsign{font-size:11px}
+.dcsw{display:flex;align-items:center;gap:10px;width:100%;margin:10px 0 0;padding:10px 12px;border-radius:14px;border:2px solid var(--line);background:var(--surface);text-align:start;cursor:pointer}
+.dcsw.on{border-color:#EF4444}
+.dcsw .tgl{flex:none;position:relative;width:42px;height:24px;border-radius:12px;background:var(--line);transition:background .2s}
+.dcsw .tgl::after{content:'';position:absolute;top:3px;inset-inline-start:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:inset-inline-start .2s}
+.dcsw.on .tgl{background:#EF4444}.dcsw.on .tgl::after{inset-inline-start:21px}
+@media (prefers-reduced-motion:reduce){.rgar .tw{animation:none}}

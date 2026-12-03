@@ -48,7 +48,12 @@ const ROOM_FLOORS = [['wood', 0, 1], ['checker', 4, 1], ['tiles', 5, 2], ['stone
 // v12: the carpet is a rug laid on any floor; bought once (old 'carpet' floor owners keep it), then any colour is free
 const RUG = [5, 2], ROOM_RUGS = ['#C0392B', '#2563EB', '#16A34A', '#7C3AED', '#F59E0B', '#DB2777', '#0F766E', '#7C4A1E'];
 const ROOM_PAINT = ['#F6E9D6', '#FDE2E4', '#DDF1FB', '#E3F3D8', '#FFF3C4', '#ECE6FB', '#FFE6CF', '#E2E8F0'];
-const ROOM_ITEMS = [['clock', '🕰️', 5, 1], ['frame', '🖼️', 5, 1], ['mirror', '🪞', 6, 1], ['lights', '🏮', 8, 2], ['lamp', '🪔', 6, 2], ['books', '📚', 6, 3], ['globe', '🌍', 9, 4]];   // wall items
+const ROOM_ITEMS = [['clock', '🕰️', 5, 1], ['frame', '🖼️', 5, 1], ['mirror', '🪞', 6, 1], ['lights', '🏮', 8, 2], ['lamp', '🪔', 6, 2], ['books', '📚', 6, 3], ['globe', '🌍', 9, 4],
+  ['sg_sale', '🔖', 3, 2], ['sg_disc', '🏷️', 3, 2], ['sg_new', '✨', 3, 2], ['sg_half', '💥', 4, 2]];   // wall items (v15: shop signs, drawn as signs with words)
+/* v15: furniture materials for the shelves, the cabinet, the desk and the aquarium stand: [id, light top, dark front, middle, highlight, price, level] */
+const WOODS = [['oak', '#B9773D', '#8A5527', '#A86A31', '#D69A5A', 0, 1], ['walnut', '#7A4A2A', '#4E2E18', '#5E3920', '#9A6640', 6, 2], ['white', '#F1EEE8', '#C8C1B5', '#E0DBD2', '#FFFFFF', 6, 2],
+  ['pink', '#F9A8D4', '#DB2777', '#EC4899', '#FBCFE8', 8, 3], ['mint', '#86EFAC', '#15803D', '#22C55E', '#BBF7D0', 8, 3], ['sky', '#93C5FD', '#1D4ED8', '#3B82F6', '#DBEAFE', 8, 3],
+  ['shop', '', '', '', '', 10, 4], ['marble', '#F4F4F5', '#A1A1AA', '#D4D4D8', '#FFFFFF', 12, 5]];
 
 const DECOR = [
   { id: 'sign_wood', slot: 'sign', e: '🪵', p: 8 }, { id: 'sign_neon', slot: 'sign', e: '💡', p: 20 },

@@ -509,7 +509,7 @@ const ACT = {
       } else sfx.pop();
       r.rug = v;
     } else {
-      const list = k === 'wall' ? ROOM_WALLS : k === 'floor' ? ROOM_FLOORS : ROOM_ITEMS.map(x => [x[0], x[2], x[3]]);
+      const list = k === 'wall' ? ROOM_WALLS : k === 'floor' ? ROOM_FLOORS : k === 'mat' ? WOODS.map(x => [x[0], x[5], x[6]]) : ROOM_ITEMS.map(x => [x[0], x[2], x[3]]);
       const it = list.find(x => x[0] === v); if (!it) return;
       if (level(p) < it[2]) { toast(t('lockedLevel', { n: it[2] }), '🔒'); sfx.err(); return; }
       if (k === 'item' && !r.items.includes(v) && wallFull(p)) { toast(t('wallFull'), '✋'); sfx.err(); return; }
@@ -519,12 +519,19 @@ const ACT = {
         if (p.cash < price) { toast(t('notEnough'), '⚠️'); sfx.err(); return; }
         pay(p, price, 'decor'); r.own.push(key); p.st.decor++; sfx.cha(); checkBadges();
       } else sfx.pop();
-      if (k === 'wall') r.wall = v; else if (k === 'floor') r.floor = v;
+      if (k === 'wall') r.wall = v; else if (k === 'floor') r.floor = v; else if (k === 'mat') r.wood = v;
       else r.items = r.items.includes(v) ? r.items.filter(x => x !== v) : r.items.concat(v);
     }
     await saveP(); sheet(decorHtml()); render();
   },
   shelves() { sheet(shelvesHtml()); },
+  /* v15: the deals corner, and one choice of event decorations for the tree and the furniture */
+  async dealCorner() {
+    const p = S.cur; p.room.dealc = !p.room.dealc;
+    const ch = normStock(); S.products.forEach(x => { if (x.qty < SHELF_MAX && displayed(x) && feat(p, 'autofill') && shelfFill(x)) ch.push(x); });
+    await saveStock(ch, true); sfx.star(); if ($('#ov')) sheet($('.shrow') ? shelvesHtml() : dealsHtml()); render();
+    toast(t(p.room.dealc ? 'dcOn' : 'dcOff'), '🏷️');
+  },
   vip() { const v = vipNow(S.cur); if (v) { sfx.bell(); sheet(vipHtml(v)); } },
   vipServe() { return vipServe(S.cur); },
   async vipNo() { const v = vipNow(S.cur); if (v) v.st = 'gone'; await saveP(); closeSheet(); sfx.whoosh(); render(); },
@@ -536,6 +543,7 @@ const ACT = {
     const x = S.products.find(y => y.id === d.id); if (!x) return;
     const L = shelves(), at = whereOf(x), to = d.v;
     if (at === to) return;
+    if (to === 'w' && at === 'm' && dealCorner(S.cur) && dealBadge(x)) { toast(t('dcKeep'), '🏷️'); sfx.err(); return; }   // v15: deals stay in the deals corner
     const cap = { w: WALL_CAP, m: MID_CAP }[to];
     if (cap && L[to].length >= cap) { toast(t('shelfFull'), '✋'); sfx.err(); return; }
     const ch = [];
@@ -566,6 +574,7 @@ const ACT = {
   },
   treeTap(d, el) { if (ROOM.edit) return; treeFx(el); sfx.star(); },
   aquaClean() { return aquaClean(S.cur); },
+  async evtPick(d) { return ACT.treePick(d); },
   async treePick(d) { S.cur.room.tree = d.v; sfx.star(); await saveP(); sheet(decorHtml()); render(); },
   roomEdit() { closeSheet(); ROOM.edit = true; render(); const el = $('#room'); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); },
   roomEditDone() { ROOM.edit = false; sfx.pop(); render(); },
@@ -582,6 +591,7 @@ const ACT = {
     x.deal = d.v === 'b2g1' ? 'b2g1' : ''; x.disc = d.v === 'd10' ? 10 : d.v === 'd20' ? 20 : 0;
     x.dd = x.deal || x.disc ? { day: today(), pct: x.disc || 0, deal: x.deal } : null;
     try { await commit(['products'], os => os.products.put(x)); } catch (e) { failToast(e); }
+    if (dealCorner(S.cur)) await saveStock(normStock().concat(autoFill()));      // deals corner: items change places, the warehouse rule still holds
     await rebudget(); sfx.coin(); sheet(dealsHtml()); render();
   },
   async freeDel(d) { S.cur.freeDel = d.v || ''; sfx.pop(); await saveP(); sheet(dealsHtml()); render(); },

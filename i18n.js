@@ -438,3 +438,19 @@ Object.assign(I18N.ar, {
   treeT: 'زينة الشجرة', tree_auto: 'الموسم', tree_winter: 'الشتاء', tree_ramadan: 'رمضان', tree_eid: 'العيد', tree_spring: 'الربيع',
   tree_summer: 'الصيف', tree_autumn: 'الخريف', tree_party: 'حفلة', tree_none: 'بدون زينة'
 });
+
+/* v15: deals corner, shop signs, furniture materials, event decorations */
+Object.assign(I18N.en, {
+  saleT: 'SALE', sgt_sale: 'SALE', sgt_disc: 'DISCOUNT', sgt_new: 'NEW', sgt_half: '-50%',
+  ri_sg_sale: 'Sale sign', ri_sg_disc: 'Discount sign', ri_sg_new: 'New sign', ri_sg_half: 'Half price sign',
+  roomMat: 'Shelves, desk and aquarium stand', rm_oak: 'Oak', rm_walnut: 'Walnut', rm_white: 'White', rm_pink: 'Pink', rm_mint: 'Mint', rm_sky: 'Sky blue', rm_shop: 'Shop colour', rm_marble: 'Marble',
+  evtT: 'Event decorations (tree, shelves, desk)',
+  dcT: 'Deals corner', dcHint: 'Items with a deal go on the side shelf, under a SALE banner.', dcOn: 'Deals corner is open', dcOff: 'Deals corner is closed', dcKeep: 'Items with a deal stay in the deals corner. Close the corner or remove the deal first.'
+});
+Object.assign(I18N.ar, {
+  saleT: 'تخفيضات', sgt_sale: 'تخفيضات', sgt_disc: 'خصم', sgt_new: 'جديد', sgt_half: '-50%',
+  ri_sg_sale: 'لافتة تخفيضات', ri_sg_disc: 'لافتة خصم', ri_sg_new: 'لافتة جديد', ri_sg_half: 'لافتة نصف السعر',
+  roomMat: 'الرفوف والطاولة وقاعدة الحوض', rm_oak: 'بلوط', rm_walnut: 'جوز', rm_white: 'أبيض', rm_pink: 'وردي', rm_mint: 'نعناعي', rm_sky: 'أزرق سماوي', rm_shop: 'لون المتجر', rm_marble: 'رخام',
+  evtT: 'زينة المناسبات (الشجرة، الرفوف، الطاولة)',
+  dcT: 'ركن العروض', dcHint: 'المنتجات التي عليها عرض توضع على الرف الجانبي تحت لافتة التخفيضات.', dcOn: 'تم فتح ركن العروض', dcOff: 'تم إغلاق ركن العروض', dcKeep: 'المنتجات التي عليها عرض تبقى في ركن العروض. أغلق الركن أو ألغِ العرض أولاً.'
+});

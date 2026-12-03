@@ -27,8 +27,12 @@ const ROOM = { walkers: [], timer: 0, n: 0, edit: false, at: {} };          // a
 /* which products stand where: kids choose a shelf (x.shelf = 'w' wall, 'm' middle, 's' stockroom);
    items without a choice fill the free places in order. Nothing is ever hidden: extra items are listed in the stockroom. */
 function shelves() {
-  const w = [], m = [], s = [], auto = [];
+  const w = [], m = [], s = [], auto = [], p = S.cur;
+  /* v15 deals corner: items with a deal stand on the side cabinet first (unless the kid keeps them in the warehouse) */
+  const dc = dealCorner(p), first = dc ? S.products.filter(x => x.shelf !== 's' && dealBadge(x)).slice(0, MID_CAP) : [];
+  first.forEach(x => m.push(x));
   for (const x of S.products) {
+    if (first.includes(x)) continue;
     if (x.shelf === 'w' && w.length < WALL_CAP) w.push(x);
     else if (x.shelf === 'm' && m.length < MID_CAP) m.push(x);
     else if (x.shelf === 's') s.push(x);
@@ -37,6 +41,7 @@ function shelves() {
   for (const x of auto) (w.length < WALL_CAP ? w : m.length < MID_CAP ? m : s).push(x);
   return { w, m, s };
 }
+const dealCorner = p => !!(p && p.room && p.room.dealc && feat(p, 'idel') && feat(p, 'room'));
 const onShow = () => { const L = shelves(); return L.w.concat(L.m); };
 const whereOf = x => { const L = shelves(); return L.w.includes(x) ? 'w' : L.m.includes(x) ? 'm' : 's'; };
 
@@ -64,12 +69,10 @@ function floorThings(p) {
   return out;
 }
 /* the space meter: the counter and the middle shelf take some room; each plant, pet, home and counter thing takes more */
-const SPACE = { base: 44, plant: 10, pet: 12, home: 8, counter: 4, cage: 4, aqua: 8 };
+const SPACE = { base: 44, plant: 10, pet: 12, home: 8, counter: 0, cage: 4, aqua: 8 };   // v15: things on the desk take no floor space
 function spaceUsed(p) {
   let n = SPACE.base;
   floorThings(p).forEach(f => { n += f.home ? SPACE.home : SPACE[f.d.slot]; });
-  if (p.eq.counter) n += SPACE.counter;
-  if ((p.eq2 || {}).counter) n += SPACE.counter;
   if (p.eq.cage) n += SPACE.cage;
   if (p.eq.aqua) n += SPACE.aqua;
   return n;
@@ -224,7 +227,7 @@ function aquaHtml(p) {
   if (!p.eq.aqua) return '';
   const { x0, x1, top, mid, bot } = AQ, dirty = aquaDirty(p);
   return '<svg class="rsvg aq" viewBox="0 0 400 280" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="aqw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7DD3FC"/><stop offset="1" stop-color="#0EA5E9"/></linearGradient></defs>' +
-    '<rect x="' + (x0 + 2) + '" y="' + mid + '" width="' + (x1 - x0 - 4) + '" height="' + (bot - mid) + '" rx="2" fill="#8A5527"/><rect x="' + (x0 + 6) + '" y="' + (mid + 6) + '" width="' + (x1 - x0 - 12) + '" height="' + (bot - mid - 12) + '" rx="1.5" fill="#A86A31"/>' +
+    '<rect x="' + (x0 + 2) + '" y="' + mid + '" width="' + (x1 - x0 - 4) + '" height="' + (bot - mid) + '" rx="2" style="fill:var(--w2,#8A5527)"/><rect x="' + (x0 + 6) + '" y="' + (mid + 6) + '" width="' + (x1 - x0 - 12) + '" height="' + (bot - mid - 12) + '" rx="1.5" style="fill:var(--w3,#A86A31)"/>' +
     '<rect x="' + x0 + '" y="' + top + '" width="' + (x1 - x0) + '" height="' + (mid - top) + '" rx="3" fill="url(#aqw)" stroke="#E0F2FE" stroke-width="1.6"/>' +
     '<rect x="' + x0 + '" y="' + top + '" width="' + (x1 - x0) + '" height="5" rx="2" fill="#334155"/>' +
     '<path d="M' + (x0 + 1) + ' ' + (mid - 6) + 'q22 -6 43 0t43 0V' + (mid - 1) + 'H' + (x0 + 1) + 'z" fill="#FDE68A"/>' +
@@ -262,19 +265,19 @@ function roomHtml(p, open) {
       '<span class="rq">' + (out ? '0' : bdi('×' + x.qty)) + '</span>' + (typeof dealBadge === 'function' && dealBadge(x) ? '<span class="rdeal">' + bdi(dealBadge(x)) + '</span>' : '') + '</button>'; };
   const wl = wallLayout(p), wall = Object.keys(wl).map(i => { const k = wl[i], [x, y] = WSLOTS[i];
     const e = k === 'poster' ? (eqOf(p, 'poster') || {}).e : (ROOM_ITEMS.find(q => q[0] === k) || [])[1];
-    return e ? (STANDS.includes(k) ? '<b class="ledge" style="left:' + rx(x) + ';top:' + ry(y) + '"></b>' : '<b class="nail" style="left:' + rx(x) + ';top:' + ry(y - 20) + '"></b>') + '<i class="rdec wall" data-k="' + k + '" style="left:' + rx(x) + ';top:' + ry(y) + '">' + e + '</i>' : ''; }).join('');
+    return e ? (STANDS.includes(k) ? '<b class="ledge" style="left:' + rx(x) + ';top:' + ry(y) + '"></b>' : '<b class="nail" style="left:' + rx(x) + ';top:' + ry(y - 20) + '"></b>') + '<i class="rdec wall' + (SIGN_K(k) ? ' sgn' : '') + '" data-k="' + k + '" style="left:' + rx(x) + ';top:' + ry(y) + '">' + (SIGN_K(k) ? signHtml(k) : e) + '</i>' : ''; }).join('');
   const floor = floorThings(p).map(f => f.home ? thing(f.k, nestSvg(f.d.id), 30, 'nest') :
     f.d.slot === 'pet' ? thing(f.k, '<span class="pb">' + f.d.e + '</span>' + petMood(p, f.d.id), 32, 'pet', 'petTap') :
     f.d.id === 'plant_pine' ? thing(f.k, pineSvg(treeTheme(p)), 15, 'pine', 'treeTap') : thing(f.k, f.d.e, 36)).join('');
   const ctr = [eqOf(p, 'counter'), eqOf(p, 'counter', 1)].filter(Boolean).map(d => '<span>' + d.e + '</span>').join('');
-  const style = [p.awn ? '--a1:' + p.awn : '', r.wc ? '--wall:' + r.wc : '', r.door ? '--door:' + r.door : ''].filter(Boolean).join(';');
+  const style = [p.awn ? '--a1:' + p.awn : '', r.wc ? '--wall:' + r.wc : '', r.door ? '--door:' + r.door : '', woodVars(p)].filter(Boolean).join(';');
   return '<div class="room' + (open ? '' : ' closed') + (ROOM.edit ? ' edit' : '') + (isEve() ? ' eve' : '') + '" id="room" data-skin="' + p.skin + '" data-wall="' + r.wall + '"' + (style ? ' style="' + style + '"' : '') + '>' + roomSvg(p) +
     '<div class="rsign ' + (p.eq.sign || (tierOf(p).id === 'mega' ? 'gold' : '')) + '" style="left:50%;top:' + ry(14) + '">' + (tierIx(p) ? tierOf(p).e + ' ' : '') + esc(p.shopName) + '</div>' + wall +
     (ROOM.edit ? WSLOTS.slice(0, wallCap(p)).map(([x, y]) => '<b class="wslot" style="left:' + rx(x) + ';top:' + ry(y) + '"></b>').join('') : '') +
-    L.w.map((x, i) => spot(x, SPOTS[i])).join('') + sideHtml(L.m, spot) +
+    L.w.map((x, i) => spot(x, SPOTS[i])).join('') + sideHtml(L.m, spot) + dealBanner(p) + evtLayer(p, 'shelf', 3) +
     '<div class="rkeeper" style="left:' + rx(COUNTER[0] - 6) + ';top:' + ry(COUNTER[1] - 16) + '">' + mas(p.mascot, 54) + '</div>' +
-    '<div class="rcounter" style="left:' + rx(COUNTER[0] - 6) + ';top:' + ry(COUNTER[1]) + '"><span class="creg"><svg viewBox="0 0 40 30"><rect x="4" y="12" width="32" height="16" rx="3" fill="#475569"/><rect x="8" y="2" width="24" height="11" rx="2" fill="#334155"/><rect x="11" y="4.5" width="18" height="6" rx="1" fill="#86EFAC"/><path d="M9 17h4M16 17h4M23 17h4M9 21h4M16 21h4M23 21h4" stroke="#E2E8F0" stroke-width="2"/><rect x="2" y="26" width="36" height="3" rx="1" fill="#1E293B"/></svg></span>' + ctr + '<b class="cname">' + esc(p.shopName) + '</b></div>' + floor +
-    aquaHtml(p) + parrotHtml(p) + vipRoomHtml(p) + '<div id="walkers"></div>' + (ROOM.edit ? '' : '<button class="fullb" data-act="fullView" aria-label="' + t(S.full ? 'fullOff' : 'fullOn') + '">' + (S.full ? '✕' : '⛶') + '</button>') +
+    '<div class="rcounter" style="left:' + rx(COUNTER[0] - 6) + ';top:' + ry(COUNTER[1]) + '"><span class="creg"><svg viewBox="0 0 40 30"><rect x="4" y="12" width="32" height="16" rx="3" fill="#475569"/><rect x="8" y="2" width="24" height="11" rx="2" fill="#334155"/><rect x="11" y="4.5" width="18" height="6" rx="1" fill="#86EFAC"/><path d="M9 17h4M16 17h4M23 17h4M9 21h4M16 21h4M23 21h4" stroke="#E2E8F0" stroke-width="2"/><rect x="2" y="26" width="36" height="3" rx="1" fill="#1E293B"/></svg></span>' + ctr + '<b class="cname">' + esc(p.shopName) + '</b></div>' + evtLayer(p, 'desk', 6) + floor +
+    aquaHtml(p) + evtLayer(p, 'aqua', 7) + parrotHtml(p) + vipRoomHtml(p) + '<div id="walkers"></div>' + (ROOM.edit ? '' : '<button class="fullb" data-act="fullView" aria-label="' + t(S.full ? 'fullOff' : 'fullOn') + '">' + (S.full ? '✕' : '⛶') + '</button>') +
     doorSign(open) +
     (S.products.length ? '' : '<p class="rempty">' + t('emptyShop') + '</p>') + '</div>' +
     (ROOM.edit ? '<div class="redit"><span>✋ ' + t('roomDrag') + '</span><button class="btn sm" data-act="roomEditDone">' + t('done') + '</button></div>' : '') +
@@ -509,3 +512,70 @@ function placeDecor(p, x) {
   if (p.eq[s]) p.eq2[s] = x.id; else p.eq[s] = x.id;
   return true;
 }
+
+/* ---------- v15: furniture materials (p.room.wood) ---------- */
+function woodVars(p) {
+  const id = (p.room || {}).wood || 'oak', w = WOODS.find(q => q[0] === id) || WOODS[0];
+  if (id === 'shop') return '--w1:color-mix(in srgb,var(--a1) 75%,#fff);--w2:color-mix(in srgb,var(--a1) 70%,#000);--w3:var(--a1);--w4:color-mix(in srgb,var(--a1) 45%,#fff)';
+  return id === 'oak' ? '' : '--w1:' + w[1] + ';--w2:' + w[2] + ';--w3:' + w[3] + ';--w4:' + w[4];
+}
+
+/* ---------- v15: event garlands on the shelves, the cabinet, the desk and the aquarium stand (same choice as the tree) ---------- */
+const EVT = {
+  winter: { cord: '#166534', w: 2.6, drops: ['#DC2626', '#FBBF24', '#2563EB'], lights: ['#FEF08A', '#FCA5A5'] },
+  ramadan: { cord: '#B45309', w: 1, drops: 'lantern', lights: ['#FDE68A'] },
+  eid: { cord: '#7C3AED', w: 1, drops: 'flag', cols: ['#A78BFA', '#FBBF24', '#34D399', '#F472B6'], lights: ['#FDE68A'] },
+  spring: { cord: '#16A34A', w: 1.4, drops: 'flower', cols: ['#F9A8D4', '#FBCFE8', '#FDE68A'] },
+  summer: { cord: '#0EA5E9', w: .8, drops: 'flag', cols: ['#EF4444', '#FBBF24', '#22C55E', '#3B82F6', '#EC4899'] },
+  autumn: { cord: '#78350F', w: 1, drops: 'leaf', cols: ['#EA580C', '#DC2626', '#F59E0B', '#92400E'] },
+  party: { cord: '#F472B6', w: .8, drops: 'flag', cols: ['#EF4444', '#3B82F6', '#22C55E', '#FBBF24', '#A855F7'], lights: ['#fff'] },
+  none: null
+};
+function garland(a, b, th, n, sag) {
+  const E = EVT[th]; if (!E) return '';
+  const pts = [], dy = sag || 4;
+  let d = 'M' + a[0] + ' ' + a[1];
+  for (let i = 0; i < n; i++) {
+    const p0 = [a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n], p1 = [a[0] + (b[0] - a[0]) * (i + 1) / n, a[1] + (b[1] - a[1]) * (i + 1) / n];
+    const m = [(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2 + dy];
+    d += 'Q' + m[0].toFixed(1) + ' ' + (m[1] + dy).toFixed(1) + ' ' + p1[0].toFixed(1) + ' ' + p1[1].toFixed(1);
+    pts.push(m, [p1[0], p1[1]]);
+  }
+  let s = '<path d="' + d + '" stroke="' + E.cord + '" stroke-width="' + E.w + '" fill="none" stroke-linecap="round"/>';
+  pts.forEach(([x, y], i) => {
+    const low = i % 2 === 0, c = (E.cols || E.drops)[i % (E.cols || E.drops).length];
+    if (E.drops === 'lantern' && low) s += '<path d="M' + (x - 1.6) + ' ' + (y + 1) + 'h3.2l.8 2.6-.8 2.6h-3.2l-.8-2.6z" fill="' + ['#F59E0B', '#DC2626', '#16A34A'][i / 2 % 3] + '" stroke="#78350F" stroke-width=".4"/><rect x="' + (x - .5) + '" y="' + (y + 2.6) + '" width="1" height="1.8" fill="#FEF3C7" class="tw"/>';
+    else if (E.drops === 'flag' && low) s += '<path d="M' + (x - 2.4) + ' ' + (y - 1.2) + 'h4.8l-2.4 4.4z" fill="' + c + '"/>';
+    else if (E.drops === 'flower' && low) s += '<circle cx="' + x + '" cy="' + (y + 1) + '" r="1.9" fill="' + c + '"/><circle cx="' + x + '" cy="' + (y + 1) + '" r=".7" fill="#FACC15"/>';
+    else if (E.drops === 'leaf' && low) s += '<ellipse cx="' + x + '" cy="' + (y + 1.5) + '" rx="2.2" ry="1.2" fill="' + c + '" transform="rotate(' + (i * 37 % 120 - 60) + ' ' + x + ' ' + (y + 1.5) + ')"/>';
+    else if (Array.isArray(E.drops) && low) s += '<circle cx="' + x + '" cy="' + (y + 1.6) + '" r="1.7" fill="' + c + '"/><circle cx="' + (x - .5) + '" cy="' + (y + 1.1) + '" r=".5" fill="#fff" opacity=".7"/>';
+    if (E.lights && !low) s += '<circle cx="' + x + '" cy="' + (y + .6) + '" r="1" fill="' + E.lights[i % E.lights.length] + '" class="tw" style="animation-delay:-' + (i * .41 % 1.6).toFixed(2) + 's"/>';
+  });
+  return s;
+}
+const evtTheme = p => treeTheme(p);
+function evtLayer(p, part, z) {
+  const th = evtTheme(p); if (!EVT[th] || !feat(p, 'room')) return '';
+  let s = '';
+  if (part === 'shelf') {
+    s += garland([88, 104], [274, 104], th, 7) + garland([88, 140], [274, 140], th, 7);
+    const F = (x, h) => [x + SIDE_D, wy(x, h) + 2];
+    s += garland(F(4, .40), F(58, .40), th, 3, 3);
+  } else if (part === 'desk') s += garland([72, 217], [196, 217], th, 6, 3);
+  else if (part === 'aqua' && p.eq.aqua) s += garland([AQ.x0 + 3, AQ.mid + 2], [AQ.x1 - 3, AQ.mid + 2], th, 4, 3);
+  return s ? '<svg class="rsvg rgar" style="z-index:' + z + '" viewBox="0 0 400 280" preserveAspectRatio="none" aria-hidden="true">' + s + '</svg>' : '';
+}
+
+/* ---------- v15: the deals corner banner on top of the side cabinet, and shop signs with words ---------- */
+function dealBanner(p) {               // a tall red SALE banner on the end of the cabinet that faces the shop, and a % badge on top
+  if (!dealCorner(p)) return '';
+  const P = q => q.map(v => v[0].toFixed(1) + ',' + v[1].toFixed(1)).join(' ');
+  const E = (u, h) => [58 + SIDE_D * u, wy(58, h) + 2 * u];          // u: 0 at the wall .. 1 at the front edge
+  const a = E(.08, .46), b = E(.92, .46), c = E(.92, .93), d = E(.08, .93), m = E(.5, .695), top = E(.5, .40);
+  return '<svg class="rsvg sale" viewBox="0 0 400 280" preserveAspectRatio="none" aria-hidden="true">' +
+    '<polygon points="' + P([a, b, c, d]) + '" class="rw-sale"/>' +
+    '<text transform="translate(' + (m[0] + 3).toFixed(1) + ' ' + m[1].toFixed(1) + ') rotate(-90)" text-anchor="middle" class="rw-saletxt">' + esc(t('saleT')) + '</text>' +
+    '<circle cx="' + top[0].toFixed(1) + '" cy="' + (top[1] - 7).toFixed(1) + '" r="7" class="rw-salec"/><text x="' + top[0].toFixed(1) + '" y="' + (top[1] - 3.6).toFixed(1) + '" text-anchor="middle" class="rw-pct">%</text></svg>';
+}
+const SIGN_K = k => k.startsWith('sg_');
+const signHtml = k => '<b class="tsign ' + k + '"' + (k === 'sg_half' ? ' dir="ltr"' : '') + '>' + esc(t('sgt_' + k.slice(3))) + '</b>';

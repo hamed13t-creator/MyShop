@@ -390,7 +390,9 @@ function roomDecorHtml(p) {          // the walk-in room: wallpaper, paint, floo
     '<div class="muted small" style="margin-top:10px">' + t('roomFloor') + '</div><div class="rcards">' + ROOM_FLOORS.map(([id, pr, nd]) => card('floor', id, sw('f', id), pr, nd, r.floor === id, own('f_' + id))).join('') + '</div>' +
     '<div class="muted small" style="margin-top:10px">🟥 ' + t('rugT') + (rugOwn ? ' · ' + t('rugHint') : '') + '</div>' + rug +
     '<div class="muted small" style="margin-top:10px">' + t('roomDoor') + '</div><div class="swr"><button class="auto ' + (r.door ? '' : 'sel') + '" data-act="roomPick" data-k="door" data-v="">' + t('auto') + '</button>' + BGS.concat(ACCENTS).map(c => '<button class="' + (r.door === c ? 'sel' : '') + '" style="background:' + c + '" data-act="roomPick" data-k="door" data-v="' + c + '" aria-label="' + c + '"></button>').join('') + '</div>' +
-    '<div class="muted small" style="margin-top:10px">' + t('roomItems') + ' · ' + bdi(wallThings(p).length + '/' + wallCap(p)) + '</div><div class="rcards">' + ROOM_ITEMS.map(([id, e, pr, nd]) => card('item', id, '<i>' + e + '</i>', pr, nd, r.items.includes(id), own('i_' + id))).join('') + '</div>';
+    '<div class="muted small" style="margin-top:10px">🪵 ' + t('roomMat') + '</div><div class="rcards">' + WOODS.map(([id, a, b, c, d, pr, nd]) => card('mat', id, '<svg viewBox="0 0 40 28" class="rsw"><rect width="40" height="28" rx="6" fill="' + (b || 'var(--accent)') + '"/><rect x="4" y="5" width="32" height="7" rx="2" fill="' + (a || 'var(--accent)') + '" opacity="' + (a ? 1 : .6) + '"/><rect x="4" y="15" width="32" height="7" rx="2" fill="' + (c || 'var(--accent)') + '"/></svg>', pr, nd, (r.wood || 'oak') === id, own('m_' + id))).join('') + '</div>' +
+    '<div class="muted small" style="margin-top:10px">🎉 ' + t('evtT') + '</div><div class="chips wrap">' + TREES.map(k => '<button class="chip ' + ((r.tree || 'auto') === k ? 'sel' : '') + '" data-act="evtPick" data-v="' + k + '">' + TREE_E[k] + ' ' + t('tree_' + k) + '</button>').join('') + '</div>' +
+    '<div class="muted small" style="margin-top:10px">' + t('roomItems') + ' · ' + bdi(wallThings(p).length + '/' + wallCap(p)) + '</div><div class="rcards">' + ROOM_ITEMS.map(([id, e, pr, nd]) => card('item', id, SIGN_K(id) ? signHtml(id) : '<i>' + e + '</i>', pr, nd, r.items.includes(id), own('i_' + id))).join('') + '</div>';
 }
 function decorHtml() {
   const p = S.cur, room = feat(p, 'room');
@@ -401,8 +403,7 @@ function decorHtml() {
       const own = p.owned.includes(d.id), eq = p.eq[s] === d.id || p.eq2[s] === d.id;
       const home = room && s === 'pet' && eq ? '<button class="btn sm ghost nestb" data-act="homeToggle" data-id="' + d.id + '">' + (p.homes[d.id] !== false ? '🏠 ✓' : '🏠 ' + t('off')) + '</button>' : '';
       return '<div class="dcard ' + (eq ? 'eq' : '') + '"><i>' + d.e + (d.season ? '<sup>' + SEASONS[d.season].e + '</sup>' : '') + '</i><b>' + t('d_' + d.id) + '</b>' + (own ? '<button class="btn sm ' + (eq ? 'ghost' : '') + '" data-act="equip" data-id="' + d.id + '">' + (eq ? t('unequip') : t('equip')) + '</button>' + home : '<button class="btn sm blue" data-act="buyDecor" data-id="' + d.id + '">' + money(lp(d.p)) + '</button>') + '</div>';
-    }).join('') + '</div>' + (s === 'plant' && room && (p.eq.plant === 'plant_pine' || p.eq2.plant === 'plant_pine') ?
-      '<h3 class="sech">🌲 ' + t('treeT') + '</h3><div class="chips wrap">' + TREES.map(k => '<button class="chip ' + ((p.room.tree || 'auto') === k ? 'sel' : '') + '" data-act="treePick" data-v="' + k + '">' + TREE_E[k] + ' ' + t('tree_' + k) + '</button>').join('') + '</div>' : '');
+    }).join('') + '</div>';
   }).join('');
   return '<div class="oh"><h2 style="margin:0">' + t('decor') + '</h2><span class="pill gold">' + ic('coin', 14) + ' ' + money(p.cash) + '</span></div>' + (room ? roomDecorHtml(p) : '') + sec +
     '<h3 class="sech">' + t('shopTheme') + '</h3><div class="chips wrap">' + skins + '</div>' +
@@ -419,9 +420,11 @@ function shelvesHtml() {
     (k === 's' ? '<p class="muted small">' + t('stockHint') + '</p>' : '') + (list.length ? list.map(x => row(x, k)).join('') : '<p class="muted small">' + t('shEmpty') + '</p>');
   return '<h2>🧺 ' + t('shelvesT') + '</h2><p class="muted small">' + t('shelvesHint') + '</p>' +
     '<div class="space"><span>🏬 ' + t('whT') + '</span><div class="xp"><i style="width:' + Math.min(100, Math.round(whUsed(S.cur) / whCap(S.cur) * 100)) + '%"></i></div><b>' + bdi(whUsed(S.cur) + '/' + whCap(S.cur)) + '</b></div>' +
-    (feat(S.cur, 'autofill') ? '' : '<button class="btn ghost" style="width:100%;margin-top:8px" data-act="refillAll">↻ ' + t('refillAllT') + '</button>') + part('w', L.w, WALL_CAP) + part('m', L.m, MID_CAP) + part('s', L.s) +
+    (feat(S.cur, 'autofill') ? '' : '<button class="btn ghost" style="width:100%;margin-top:8px" data-act="refillAll">↻ ' + t('refillAllT') + '</button>') + dcHtml(S.cur) + part('w', L.w, WALL_CAP) + part('m', L.m, MID_CAP) + part('s', L.s) +
     '<button class="btn big" data-act="closeSheet">' + t('done') + '</button>';
 }
+/* v15: the deals corner switch (in the Shelves and Deals sheets) */
+const dcHtml = p => feat(p, 'idel') && feat(p, 'room') ? '<button class="dcsw' + (p.room.dealc ? ' on' : '') + '" data-act="dealCorner"><span class="te2">🏷️</span><span class="gr"><b>' + t('dcT') + '</b><small class="muted"> ' + t('dcHint') + '</small></span><i class="tgl"></i></button>' : '';
 function dealsHtml() {
   const p = S.cur;
   const items = feat(p, 'idel') ? '<h3 class="sech">🎁 ' + t('itemDeals') + '</h3><p class="muted small">' + t('itemDealsHint') + '</p>' + S.products.map(x =>
@@ -431,7 +434,7 @@ function dealsHtml() {
       return '<button class="' + (on ? 'sel' : '') + '" data-act="itemDeal" data-id="' + x.id + '" data-v="' + k + '">' + l + '</button>'; }).join('') + '</div></div>').join('') : '';
   const fd = feat(p, 'fee') ? '<h3 class="sech">🚚 ' + t('freeDel') + '</h3><p class="muted small">' + t('freeDelHint') + '</p><div class="seg wrap">' +
     [['', t('dealNone')], ['items3', t('fd_items3')], ['loyal', '⭐ ' + t('fd_loyal')]].map(([k, l]) => '<button class="' + ((p.freeDel || '') === k ? 'sel' : '') + '" data-act="freeDel" data-v="' + k + '">' + l + '</button>').join('') + '</div>' : '';
-  return '<h2>' + t('deals') + '</h2>' + items + fd + '<h3 class="sech">🎟️ ' + t('coupons') + '</h3><p class="muted small">' + t('dealsHint') + '</p>' +
+  return '<h2>' + t('deals') + '</h2>' + dcHtml(p) + items + fd + '<h3 class="sech">🎟️ ' + t('coupons') + '</h3><p class="muted small">' + t('dealsHint') + '</p>' +
     (p.coupons.length ? p.coupons.map(c => '<div class="prow"><b class="gr">' + esc(c.code) + '</b><span class="pill gold">' + bdi('-' + c.pct + '%') + '</span><button class="ibtn red" data-act="delCoupon" data-code="' + esc(c.code) + '" aria-label="' + t('delete') + '">' + ic('trash') + '</button></div>').join('') : '<p class="muted small">' + t('noCoupons') + '</p>') +
     '<label>' + t('couponCode') + '<input id="ncode" class="inp" maxlength="12" autocapitalize="characters" style="text-transform:uppercase" value="' + esc(S.ncode) + '"></label>' +
     '<div class="seg wrap">' + [5, 10, 15, 20, 30, 50].map(n => '<button class="' + (S.npct === n ? 'sel' : '') + '" data-act="npct" data-v="' + n + '">' + bdi('-' + n + '%') + '</button>').join('') + '</div>' +
