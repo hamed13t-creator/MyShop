@@ -8,6 +8,7 @@ function normProfile(p) {
   if (!p.lvl) p.lvl = { off: 'starter', easy: 'explorer', normal: 'merchant' }[p.mathLvl] || 'explorer';
   delete p.mathLvl; p.ft = p.ft || {}; p.hist = p.hist || [];
   p.owned = p.owned || []; p.eq = p.eq || {}; p.skin = p.skin || 'default';
+  if (p.keeper != null && !(isObj(p.keeper) && (p.keeper.look == null || isObj(p.keeper.look)))) delete p.keeper;   // v17: { look, uni } the shopkeeper's 3D look
   p.room = Object.assign({ wall: 'paint', wc: '', floor: 'wood', door: '', items: [], pos: {}, own: [], rug: '', ws: {} }, p.room || {});
   if (p.room.floor === 'carpet') { p.room.floor = 'wood'; p.room.rug = p.room.rug || ROOM_RUGS[0]; }   // v12: carpet is now a rug on top of a floor
   p.eq2 = p.eq2 || {}; p.homes = p.homes || {}; p.pets = p.pets || {}; p.stk = p.stk || []; p.stkPg = p.stkPg || [];
@@ -28,7 +29,8 @@ function normProfile(p) {
   p.split = Object.assign({ save: 20, share: 10 }, p.split || {});
   return p;
 }
-function normCust(c) { if (c.mode !== 'cpu') c.mode = 'manual'; c.favs = Array.isArray(c.favs) ? c.favs.slice(0, 2) : []; c.hunt = !!c.hunt; return c; }
+const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
+function normCust(c) { if (c.mode !== 'cpu') c.mode = 'manual'; c.favs = Array.isArray(c.favs) ? c.favs.slice(0, 2) : []; c.hunt = !!c.hunt; if (c.look != null && !isObj(c.look)) delete c.look; return c; }   // v17: c.look, the customer's 3D look
 /* Every change of the shop's cash goes through earn() / pay(), so the jars and the cash book see it.
    Earned money is split into the Spend / Save / Share jars (p.cash is the Spend jar); spending always comes from Spend. */
 const SPLIT_KINDS = ['sale', 'tip', 'mission', 'quest', 'exch', 'keep'];
@@ -248,7 +250,7 @@ async function finishOrder(ok, asked, res, chg) {      // ok = correct math answ
     const xp = 10 + ok * 4;
     p.seq = (p.seq || 0) + 1;
     const o = {
-      id: uid(), pid: p.id, n: p.seq, cid: c.id, cname: c.name, cmas: c.mascot, chat: c.hat, ccol: c.color, pers: c.pers,
+      id: uid(), pid: p.id, n: p.seq, cid: c.id, cname: c.name, cmas: c.mascot, chat: c.hat, ccol: c.color, clook: custLook(c), pers: c.pers,
       items: T.ls.map(l => ({ id: l.x.id, name: l.x.name, qty: l.qty, unit: l.unit })),
       sub: T.sub, free: T.free, freeDel: T.freeDel, disc: T.disc, pct: T.pct, code: S.coupon ? S.coupon.code : '', total: T.total, cur, xp, cost: T.cost, fee: T.fee,
       status: 'ordered', day: today(), ts: Date.now(), review: null, tip: 0, tipc: 1

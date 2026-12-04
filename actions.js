@@ -1,6 +1,14 @@
 'use strict';
 /* MyShop actions: every data-act click handler. Async handlers return their promise (busy lock). */
 /* ---------- actions ---------- */
+/* put a decoration away (v19: also from the Arrange screen's storage tray); the second one moves up into the first place */
+function decorOff(p, x) {
+  const s = x.slot;
+  if (p.eq[s] === x.id) {
+      delete p.eq[s];
+      if (p.eq2[s]) { p.eq[s] = p.eq2[s]; delete p.eq2[s]; const a = s === 'pet' ? ['pet', 'nest'] : s === 'plant' ? ['plant'] : []; a.forEach(k => { const q = p.room.pos[k + '2']; if (q) p.room.pos[k] = q; delete p.room.pos[k + '2']; const l = p.room.lay; if (l) { if (l[k + '2']) l[k] = l[k + '2']; else delete l[k]; delete l[k + '2']; } }); }
+  } else if (p.eq2[s] === x.id) { delete p.eq2[s]; const l = p.room.lay; if (l) (s === 'pet' ? ['nest2'] : s === 'plant' ? ['plant2'] : []).forEach(k => delete l[k]); }
+}
 const ACT = {
   closeSheet,
   back() { handleBack(); },
@@ -231,9 +239,11 @@ const ACT = {
   async custs() { await refill(); setView('custs'); },
   newCust() {
     if (S.customers.length >= MAX_CUST) { toast(t('maxCust'), '✋'); return; }
-    S.cdraft = { id: null, name: '', mascot: pick(MASCOTS), hat: '', color: pick(BGS), pers: 'regular', mode: 'manual', favs: [], hunt: false }; setView('cform');
+    S.cdraft = { id: null, name: '', mascot: pick(MASCOTS), hat: '', color: pick(BGS), pers: 'regular', mode: 'manual', favs: [], hunt: false, look: null };
+    if (peopleOk()) { S.cdraft.look = PEOPLE.randomLook((Math.random() * 4294967295) >>> 0); S.cdraft.color = S.cdraft.look.tc; }
+    setView('cform');
   },
-  editCust(d) { closeSheet(); const c = S.customers.find(x => x.id === d.id); S.cdraft = { id: c.id, name: c.name, mascot: c.mascot, hat: c.hat, color: c.color, pers: c.pers, mode: c.mode, favs: c.favs.slice(), hunt: c.hunt }; setView('cform'); },
+  editCust(d) { closeSheet(); const c = S.customers.find(x => x.id === d.id); S.cdraft = { id: c.id, name: c.name, mascot: c.mascot, hat: c.hat, color: c.color, pers: c.pers, mode: c.mode, favs: c.favs.slice(), hunt: c.hunt, look: custLook(c) }; setView('cform'); },
   pickMode(d) { syncCust(); S.cdraft.mode = d.v === 'cpu' ? 'cpu' : 'manual'; render(); },
   pickFav(d) { syncCust(); const f = S.cdraft.favs; if (f.includes(d.v)) f.splice(f.indexOf(d.v), 1); else { f.push(d.v); if (f.length > 2) f.shift(); } render(); },
   pickHunt() { syncCust(); S.cdraft.hunt = !S.cdraft.hunt; render(); },
@@ -247,13 +257,38 @@ const ACT = {
     syncCust();
     const d = S.cdraft, name = d.name.trim();
     if (!name) { toast(t('nameReq'), '⚠️'); sfx.err(); return; }
+    if (!d.id && !d.look && peopleOk()) d.look = PEOPLE.lookFor(d);   // the look the form showed
     const old = d.id ? S.customers.find(x => x.id === d.id) : null;
     if (d.mode === 'cpu' && !(old && old.mode === 'cpu') && cpuCusts().length >= cpuLv().max) { toast(t('cpuMax', { n: cpuLv().max }), '✋'); sfx.err(); return; }
-    const rec = Object.assign(old || { id: uid(), pid: S.cur.id, budget: null, day: '', orders: 0, spent: 0, created: Date.now() }, { name, mascot: d.mascot, hat: d.hat, color: d.color, pers: d.pers, mode: d.mode === 'cpu' ? 'cpu' : 'manual', favs: (d.favs || []).slice(0, 2), hunt: !!d.hunt });
+    const rec = Object.assign(old || { id: uid(), pid: S.cur.id, budget: null, day: '', orders: 0, spent: 0, created: Date.now() }, { name, mascot: d.mascot, hat: d.hat, color: d.color, look: d.look ? Object.assign({}, d.look) : (old && old.look) || undefined, pers: d.pers, mode: d.mode === 'cpu' ? 'cpu' : 'manual', favs: (d.favs || []).slice(0, 2), hunt: !!d.hunt });
     if (old && old.pers !== d.pers) rec.day = '';   // refill with the new personality's wallet
     await DB.put('customers', rec);
     if (!old) { S.customers.push(rec); S.cur.st.custs++; checkBadges(); await saveP(); }
     await refill(); sfx.coin(); setView('custs'); toast(t('saved'), '✅');
+  },
+  /* v17: the avatar maker */
+  avOpen(d) {
+    if (!peopleOk()) return;
+    if (d.w === 'cust') {
+      syncCust(); const c = S.cdraft;
+      S.av = { who: 'cust', name: c.name.trim(), look: PEOPLE.lookFor(c), tab: 0, ry: .35 };
+    } else {
+      const p = S.cur, k = p.keeper || {}, el = document.querySelector('#room') || document.querySelector('.shopwrap') || document.documentElement;
+      S.av = { who: 'keeper', look: PEOPLE.normLook(k.look || PEOPLE.KEEPER0), uni: k.uni !== false, tab: 0, ry: .35, acc: PEOPLE.hexOf(p.awn || getComputedStyle(el).getPropertyValue('--a1') || getComputedStyle(document.documentElement).getPropertyValue('--accent')) };
+    }
+    sfx.pop(); sheet(avHtml());
+  },
+  avTab(d) { if (!S.av) return; S.av.tab = Math.max(0, Math.min(5, +d.v || 0)); sheet(avHtml()); },
+  avSet(d) { if (!S.av || !PEOPLE.LOOKS[d.k]) return; S.av.look = PEOPLE.normLook(Object.assign({}, S.av.look, { [d.k]: d.v })); sfx.pop(); sheet(avHtml()); },
+  avTurn(d) { if (!S.av) return; S.av.ry += (+d.v < 0 ? -1 : 1) * .7; sheet(avHtml()); },
+  avUni() { if (!S.av) return; S.av.uni = !S.av.uni; sfx.pop(); sheet(avHtml()); },
+  avRnd() { if (!S.av) return; S.av.look = PEOPLE.randomLook((Math.random() * 4294967295) >>> 0); sfx.cha(); sheet(avHtml()); },
+  async avSave() {
+    const A = S.av; if (!A) return;
+    S.av = null; closeSheet();
+    if (A.who === 'keeper') { S.cur.keeper = { look: PEOPLE.normLook(A.look), uni: !!A.uni }; await saveP(); render(); sfx.coin(); toast(t('avSaved'), '✅'); return; }
+    if (!S.cdraft) return;
+    S.cdraft.look = PEOPLE.normLook(A.look); S.cdraft.color = S.cdraft.look.tc; render();
   },
   delCust() {
     const id = S.cdraft.id;
@@ -314,7 +349,7 @@ const ACT = {
     S.cartOpen = false;
     if (T.total > c.budget) {                    // the customer's budget is hidden: they just say it is too much
       sfx.err();
-      sheet('<div class="center">' + avatar(c.mascot, 80, c.hat, c.color) + '<h2>' + t('cantAfford', { n: esc(c.name) }) + '</h2><p class="muted">' + t('cantHint') + '</p><button class="btn big" data-act="cart">' + ic('cart') + ' ' + t('yourCart') + '</button></div>');
+      sheet('<div class="center">' + cface(c, 80) + '<h2>' + t('cantAfford', { n: esc(c.name) }) + '</h2><p class="muted">' + t('cantHint') + '</p><button class="btn big" data-act="cart">' + ic('cart') + ' ' + t('yourCart') + '</button></div>');
       return;
     }
     const trivial = T.ls.length === 1 && T.count === 1 && !T.pct && !T.fee && !T.free;
@@ -478,10 +513,7 @@ const ACT = {
   },
   async equip(d) {
     const x = DECOR.find(q => q.id === d.id), p = S.cur, s = x.slot;
-    if (p.eq[s] === x.id) {                              // put away; the second one moves up into the first place
-      delete p.eq[s];
-      if (p.eq2[s]) { p.eq[s] = p.eq2[s]; delete p.eq2[s]; const a = s === 'pet' ? ['pet', 'nest'] : s === 'plant' ? ['plant'] : []; a.forEach(k => { const q = p.room.pos[k + '2']; if (q) p.room.pos[k] = q; delete p.room.pos[k + '2']; }); }
-    } else if (p.eq2[s] === x.id) delete p.eq2[s];
+    if (p.eq[s] === x.id || p.eq2[s] === x.id) decorOff(p, x);   // put away; the second one moves up into the first place
     else {
       const r = placeDecor(p, x);
       if (r !== true) { toast(t(r === 'space' ? 'spaceFull' : r === 'wall' ? 'wallFull' : 'twoMax'), r === 'space' ? '📐' : '✋'); sfx.err(); return; }
@@ -491,7 +523,7 @@ const ACT = {
   async homeToggle(d) {
     const p = S.cur;
     if (p.homes[d.id] === false) {
-      if (spaceUsed(p) + SPACE.home > 100) { toast(t('spaceFull'), '📐'); sfx.err(); return; }
+      if (!fitsWith(p, () => { delete p.homes[d.id]; })) { toast(t('spaceFull'), '📐'); sfx.err(); return; }
       delete p.homes[d.id];
     } else p.homes[d.id] = false;
     sfx.pop(); await saveP(); sheet(decorHtml()); render();
@@ -512,7 +544,7 @@ const ACT = {
       const list = k === 'wall' ? ROOM_WALLS : k === 'floor' ? ROOM_FLOORS : k === 'mat' ? WOODS.map(x => [x[0], x[5], x[6]]) : ROOM_ITEMS.map(x => [x[0], x[2], x[3]]);
       const it = list.find(x => x[0] === v); if (!it) return;
       if (level(p) < it[2]) { toast(t('lockedLevel', { n: it[2] }), '🔒'); sfx.err(); return; }
-      if (k === 'item' && !r.items.includes(v) && wallFull(p)) { toast(t('wallFull'), '✋'); sfx.err(); return; }
+      if (k === 'item' && !r.items.includes(v) && (wallFull(p) || !fitsWith(p, () => { r.items = r.items.concat(v); }))) { toast(t('wallFull'), '✋'); sfx.err(); return; }
       const key = k[0] + '_' + v; r.own = r.own || [];
       if (it[1] && !r.own.includes(key)) {
         const price = lp(it[1]);
@@ -575,9 +607,51 @@ const ACT = {
   treeTap(d, el) { if (ROOM.edit) return; treeFx(el); sfx.star(); },
   aquaClean() { return aquaClean(S.cur); },
   async evtPick(d) { return ACT.treePick(d); },
+  lookPick(d) {                     // v16: 3D, 3D light or the classic room, kept on this device only
+    if (!R3D_LOOKS.includes(d.v)) return;
+    try { localStorage.setItem(R3D_KEY, d.v); } catch (e) { /* private mode: only for this visit */ }
+    if (window.ROOM3D && ROOM3D.restart) ROOM3D.restart();
+    G3D = d.v !== 'flat' && !!(window.ROOM3D && ROOM3D.ready);
+    sfx.pop(); sheet(decorHtml()); render();
+  },
   async treePick(d) { S.cur.room.tree = d.v; sfx.star(); await saveP(); sheet(decorHtml()); render(); },
-  roomEdit() { closeSheet(); ROOM.edit = true; render(); const el = $('#room'); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); },
+  roomEdit() {
+    closeSheet();
+    if (window.ROOM3D && ROOM3D.on && ROOM3D.edStart && feat(S.cur, 'room')) {    // v18: the 3D room opens the Arrange screen; the shop closes while the kid arranges
+      if (S.full) fullOff(); ROOM3D.edStart(); ROOM.edit = true; ROOM.walkers = []; setView('arrange'); return;
+    }
+    ROOM.edit = true; render(); const el = $('#room'); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); },
   roomEditDone() { ROOM.edit = false; sfx.pop(); render(); },
+  /* v19: the storage tray, Put away and ready-made layouts (Arrange screen) */
+  async trayPut(d) {
+    const p = S.cur, before = Object.keys(layItems(p));
+    if (d.k === 'rug') { p.room.rug = p.room.rug0 || ROOM_RUGS[0]; }
+    else if (d.k === 'item') { if (wallFull(p) || !fitsWith(p, () => { p.room.items = p.room.items.concat(d.id); })) { toast(t('wallFull'), '✋'); sfx.err(); return; } p.room.items = p.room.items.concat(d.id); }
+    else if (d.k === 'home') { if (!fitsWith(p, () => { delete p.homes[d.id]; })) { toast(t('spaceFull'), '📐'); sfx.err(); return; } delete p.homes[d.id]; }
+    else { const x = DECOR.find(q => q.id === d.id); if (!x) return; const r = placeDecor(p, x);
+      if (r !== true) { toast(t(r === 'space' ? 'spaceFull' : r === 'wall' ? 'wallFull' : 'twoMax'), r === 'space' ? '📐' : '✋'); sfx.err(); return; } }
+    const add = Object.keys(layItems(p)).find(k => !before.includes(k));
+    if (window.ROOM3D && ROOM3D.edReload) ROOM3D.edReload(add || null); sfx.pop(); await saveP(); render();
+  },
+  async trayAway() {
+    const p = S.cur, k = window.ROOM3D && ROOM3D.edState().sel; if (!k || !layAwayOk(k)) return;
+    const two = k.endsWith('2');
+    if (k === 'rug') { p.room.rug0 = p.room.rug; p.room.rug = ''; }
+    else if (k === 'w:poster') delete p.eq.poster;
+    else if (k.startsWith('w:')) p.room.items = p.room.items.filter(q => q !== k.slice(2));
+    else if (k.startsWith('nest')) { const d = eqOf(p, 'pet', two); if (d) p.homes[d.id] = false; }
+    else if (k.startsWith('plant')) { const d = eqOf(p, 'plant', two); if (d) decorOff(p, d); }
+    else if (k === 'aqua' || k === 'cage') delete p.eq[k];
+    if (p.room.lay) delete p.room.lay[k];
+    if (window.ROOM3D && ROOM3D.edReload) ROOM3D.edReload(null); sfx.pop(); await saveP(); render();
+    toast(t('lay_awayDone'), '🧺');
+  },
+  layouts() { sheet(layoutsHtml()); },
+  async layPick(d) { closeSheet(); if (window.ROOM3D && ROOM3D.edPreset) { ROOM3D.edPreset(d.v); sfx.star(); toast(t('lp_done'), LPRESET_E[d.v] || '✨'); } },
+  edDone() { if (window.ROOM3D && ROOM3D.edStop) ROOM3D.edStop(); ROOM.edit = false; sfx.star(); setView('shop'); },
+  edUndo() { if (window.ROOM3D && ROOM3D.edUndo) ROOM3D.edUndo(); },
+  edTurn(d) { if (window.ROOM3D && ROOM3D.edTurn) ROOM3D.edTurn(+d.v || 1); },
+  edView() { if (window.ROOM3D && ROOM3D.edView) { ROOM3D.edView(); sfx.pop(); } },
   async wall() { S.cur.wall = S.cur.wall === false; applySkin(); sfx.pop(); await saveP(); sheet(decorHtml()); render(); },
   async awn(d) { S.cur.awn = d.v || ''; sfx.pop(); await saveP(); sheet(decorHtml()); render(); },
   async skin(d) {

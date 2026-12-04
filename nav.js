@@ -12,6 +12,7 @@ function rearm() {                       // on every tap: make sure the guard en
   history.pushState({ g: 1 }, '');
 }
 function bounce() {                      // back on the guard after a handled back press
+  if (window.ROOM3D && ROOM3D.hold) ROOM3D.hold(450);    // v16: the 3D room waits a moment, so the step forward is handled at once on slow phones
   history.forward();
   clearTimeout(fwdT);
   fwdT = setTimeout(() => { if (!onGuard() && !S.exiting) history.pushState({ g: 1 }, ''); }, 400);   // no forward entry (rare): add a new guard
@@ -42,7 +43,7 @@ function handleBack() {
   if (v === 'shop') { leaveShopBox(); return; }
   if (v === 'picker' || v === 'setup') { toast(t('pressAgain'), '👋'); return; }
   if (v === 'store') { ACT.leaveStore(); return; }
-  const m = { item: 'cancelItem', pform: 'cancelForm', cform: 'cancelCust', custs: 'toShop', orders: 'toShop', goals: 'toShop', parent: 'parentDone' }[v];
+  const m = { arrange: 'edDone', item: 'cancelItem', pform: 'cancelForm', cform: 'cancelCust', custs: 'toShop', orders: 'toShop', goals: 'toShop', parent: 'parentDone' }[v];
   if (m) ACT[m]();
 }
 window.addEventListener('popstate', () => {

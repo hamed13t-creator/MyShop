@@ -69,7 +69,7 @@ const onShowAll = p => feat(p, 'room') ? onShow() : S.products;
 const vipNow = p => (ensureVip(p).list.find(v => !v.st) || null);
 function vipHtml(v) {
   const V = vipDef(v.id), want = V.cat ? t('vipWants', { n: V.n, c: catEmoji(V.cat) + ' ' + t('cat_' + V.cat) }) : t('vipPicky');
-  return '<div class="vipbig">' + avatar(V.m, 84, '👑', '#FBBF24') + '</div><h2 class="center" style="margin:6px 0 0">' + (V.season ? SEASONS[V.season].e + ' ' : '👑 ') + t('vip_' + V.id) + '</h2>' +
+  return '<div class="vipbig">' + vface(V, 84) + '</div><h2 class="center" style="margin:6px 0 0">' + (V.season ? SEASONS[V.season].e + ' ' : '👑 ') + t('vip_' + V.id) + '</h2>' +
     '<p class="center">' + want + '</p><p class="center muted small">💰 ' + t('vipBonus', { n: VIP_BONUS }) + '</p>' +
     '<div class="row"><button class="btn ghost" data-act="vipNo">' + t('vipLater') + '</button><button class="btn" data-act="vipServe">🛍️ ' + t('vipServe') + '</button></div>';
 }
@@ -129,7 +129,7 @@ const LUCKY = ['🦄', '🐉', '🌈', '🍀', '🎈', '🚀', '🍩', '🎸'];
 const PAGES = [
   { id: 'pets', e: '🐾', items: () => DECOR.filter(d => PET_SLOTS.includes(d.slot)).map(d => [d.id, d.e]) },
   { id: 'posters', e: '🖼️', items: () => DECOR.filter(d => d.slot === 'poster').map(d => [d.id, d.e]) },
-  { id: 'visitors', e: '👑', items: () => VIPS.map(v => ['v_' + v.id, avatar(v.m, 34, '👑', '#FBBF24')]).concat(Object.keys(SEASONS).map(s => ['v_s_' + s, avatar(SEASONS[s].m, 34, SEASONS[s].e, '#BAE6FD')])) },
+  { id: 'visitors', e: '👑', items: () => VIPS.map(v => ['v_' + v.id, vface(v, 34)]).concat(Object.keys(SEASONS).map(s => ['v_s_' + s, vface(vipDef('s_' + s), 34, '#BAE6FD')])) },
   { id: 'seasons', e: '🗓️', items: () => Object.keys(SEASONS).map(s => ['s_' + s, SEASONS[s].e]) },
   { id: 'lucky', e: '🍀', items: () => LUCKY.map((e, i) => ['l_' + i, e]) }
 ];
@@ -207,7 +207,7 @@ function growCards(p) {
   const se = seasonNow();
   h += '<div class="evt season">' + SEASONS[se].e + ' ' + t('se_' + se) + ' · ' + t('seasonHint', { c: catEmoji(SEASONS[se].cat) + ' ' + t('cat_' + SEASONS[se].cat) }) + '</div>';
   const v = p.open !== false && feat(p, 'vips') ? vipNow(p) : null;
-  if (v) { const V = vipDef(v.id); h += '<button class="card2 vipc" data-act="vip">' + avatar(V.m, 40, '👑', '#FBBF24') + '<span class="gr"><b>' + t('vipHere', { n: t('vip_' + V.id) }) + '</b><small class="muted"> ' + (V.cat ? catEmoji(V.cat) + ' ×' + V.n : '⭐ 4+') + '</small></span><u>' + t('vipSee') + '</u></button>'; }
+  if (v) { const V = vipDef(v.id); h += '<button class="card2 vipc" data-act="vip">' + vface(V, 40) + '<span class="gr"><b>' + t('vipHere', { n: t('vip_' + V.id) }) + '</b><small class="muted"> ' + (V.cat ? catEmoji(V.cat) + ' ×' + V.n : '⭐ 4+') + '</small></span><u>' + t('vipSee') + '</u></button>'; }
   const hungry = feat(p, 'pets') && feat(p, 'room') ? petsOut(p).filter(id => !petFed(p, id)) : [];
   if (hungry.length > 1) h += '<div class="card2 petc"><span class="te2">' + hungry.map(id => (DECOR.find(x => x.id === id) || {}).e).join('') + '</span><span class="gr"><b>' + t('petsHungry', { n: hungry.length }) + '</b></span><button class="btn sm" style="width:auto;margin:0" data-act="feedAll">🍖 ' + money(rnd(lp(PET_FOOD) * hungry.length)) + '</button></div>';
   else hungry.forEach(id => {
@@ -223,5 +223,5 @@ function growCards(p) {
 function vipRoomHtml(p) {
   const v = p.open !== false && feat(p, 'vips') ? vipNow(p) : null; if (!v) return '';
   const V = vipDef(v.id);
-  return '<button class="rvip" data-act="vip" style="left:' + rx(214) + ';top:' + ry(240) + '" aria-label="' + t('vip_' + V.id) + '">' + avatar(V.m, 40, '👑', '#FBBF24') + '<i class="bub">' + (V.cat ? catEmoji(V.cat) : '⭐') + '</i></button>';
+  return '<button class="rvip" data-act="vip" style="left:' + rx(214) + ';top:' + ry(240) + '" aria-label="' + t('vip_' + V.id) + '">' + vface(V, 40) + '<i class="bub">' + (V.cat ? catEmoji(V.cat) : '⭐') + '</i></button>';
 }

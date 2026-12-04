@@ -23,6 +23,13 @@ const isEve = () => { const h = new Date().getHours(); return h >= 18 || h < 7; 
 const FLOORK = ['plant', 'plant2', 'pet', 'pet2', 'nest', 'nest2'];
 const ONWALL = k => !FLOORK.includes(k);
 const ROOM = { walkers: [], timer: 0, n: 0, edit: false, at: {} };          // at: where each pet is now (kept across renders)
+/* v16: the room is drawn in 3D by room3d.js when the device can (WebGL) and the kid did not choose the classic look.
+   G3D is known at once, so the first screen does not flash the old room; if room3d.js is not ready in 4 seconds, the classic room is drawn. */
+const R3D_KEY = 'myshop.r3d', R3D_LOOKS = ['auto', 'full', 'light', 'flat'];
+const r3dPref = () => { try { return localStorage.getItem(R3D_KEY) || 'auto'; } catch (e) { return 'auto'; } };
+let G3D = (() => { if (r3dPref() === 'flat') return false; try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } })();
+const r3on = () => !!(window.ROOM3D && ROOM3D.on);
+setTimeout(() => { if (G3D && !(window.ROOM3D && ROOM3D.ready)) { G3D = false; if ($('#room')) render(); } }, 4000);
 
 /* which products stand where: kids choose a shelf (x.shelf = 'w' wall, 'm' middle, 's' stockroom);
    items without a choice fill the free places in order. Nothing is ever hidden: extra items are listed in the stockroom. */
@@ -68,19 +75,7 @@ function floorThings(p) {
   });
   return out;
 }
-/* the space meter: the counter and the middle shelf take some room; each plant, pet, home and counter thing takes more */
-const SPACE = { base: 44, plant: 10, pet: 12, home: 8, counter: 0, cage: 4, aqua: 8 };   // v15: things on the desk take no floor space
-function spaceUsed(p) {
-  let n = SPACE.base;
-  floorThings(p).forEach(f => { n += f.home ? SPACE.home : SPACE[f.d.slot]; });
-  if (p.eq.cage) n += SPACE.cage;
-  if (p.eq.aqua) n += SPACE.aqua;
-  return n;
-}
-function spaceHtml(p, extra) {
-  const n = Math.min(100, spaceUsed(p) + (extra || 0)), c = n >= 95 ? '#F87171' : n >= 80 ? '#FBBF24' : '#22C55E';
-  return '<div class="space"><span>📐 ' + t('spaceT') + '</span><div class="xp"><i style="width:' + n + '%;background:' + c + '"></i></div><b>' + bdi(n + '%') + '</b></div>';
-}
+/* v18: the space meter is gone: the floor grid of layout.js says whether a new thing fits (fitsWith, below) */
 
 /* pet homes, drawn small so they read as furniture */
 const NESTS = {
@@ -256,7 +251,7 @@ function parrotSay(key, force) {
   if (force || now - parrotV > 30000) { parrotV = now; sfx.say(txt); }     // it talks out loud now and then, not for every customer
 }
 function roomHtml(p, open) {
-  const r = p.room, L = shelves();
+  const r = p.room, L = shelves(), arr = S.view === 'arrange';         // v18: the Arrange screen (3D room only)
   const thing = (k, e, size, cls, act) => { const [x, y] = (cls === 'pet' && !ROOM.edit && ROOM.at[k]) || r.pos[k] || (cls === 'pine' ? PINE_AT[k] : 0) || RPOS[k]; const fl = !ONWALL(k), z = cls === 'pet' ? petZ(x, y) : fl ? (y > COUNTER[1] + 6 ? 7 : 4) : 3;
     return '<i class="rdec ' + (cls || '') + '" data-k="' + k + '"' + (act ? ' data-act="' + act + '"' : '') + ' style="left:' + rx(x) + ';top:' + ry(y) + ';' +
       (cls === 'pine' ? 'width:' + (size * depth(y)).toFixed(1) + '%' : 'font-size:' + Math.round(size * (fl ? depth(y) : 1)) + 'px') + ';z-index:' + z + '">' + e + '</i>'; };
@@ -271,16 +266,16 @@ function roomHtml(p, open) {
     f.d.id === 'plant_pine' ? thing(f.k, pineSvg(treeTheme(p)), 15, 'pine', 'treeTap') : thing(f.k, f.d.e, 36)).join('');
   const ctr = [eqOf(p, 'counter'), eqOf(p, 'counter', 1)].filter(Boolean).map(d => '<span>' + d.e + '</span>').join('');
   const style = [p.awn ? '--a1:' + p.awn : '', r.wc ? '--wall:' + r.wc : '', r.door ? '--door:' + r.door : '', woodVars(p)].filter(Boolean).join(';');
-  return '<div class="room' + (open ? '' : ' closed') + (ROOM.edit ? ' edit' : '') + (isEve() ? ' eve' : '') + '" id="room" data-skin="' + p.skin + '" data-wall="' + r.wall + '"' + (style ? ' style="' + style + '"' : '') + '>' + roomSvg(p) +
+  return '<div class="room' + (open ? '' : ' closed') + (ROOM.edit ? ' edit' : '') + (arr ? ' arr' : '') + (isEve() ? ' eve' : '') + (G3D && !(window.ROOM3D && ROOM3D.fail) ? ' r3wait' : '') + '" id="room" data-skin="' + p.skin + '" data-wall="' + r.wall + '"' + (style ? ' style="' + style + '"' : '') + '>' + roomSvg(p) +
     '<div class="rsign ' + (p.eq.sign || (tierOf(p).id === 'mega' ? 'gold' : '')) + '" style="left:50%;top:' + ry(14) + '">' + (tierIx(p) ? tierOf(p).e + ' ' : '') + esc(p.shopName) + '</div>' + wall +
-    (ROOM.edit ? WSLOTS.slice(0, wallCap(p)).map(([x, y]) => '<b class="wslot" style="left:' + rx(x) + ';top:' + ry(y) + '"></b>').join('') : '') +
+    (ROOM.edit && !arr ? WSLOTS.slice(0, wallCap(p)).map(([x, y]) => '<b class="wslot" style="left:' + rx(x) + ';top:' + ry(y) + '"></b>').join('') : '') +
     L.w.map((x, i) => spot(x, SPOTS[i])).join('') + sideHtml(L.m, spot) + dealBanner(p) + evtLayer(p, 'shelf', 3) +
-    '<div class="rkeeper" style="left:' + rx(COUNTER[0] - 6) + ';top:' + ry(COUNTER[1] - 16) + '">' + mas(p.mascot, 54) + '</div>' +
+    '<button class="rkeeper" data-act="avOpen" data-w="keeper" aria-label="' + t('avKeeper') + '" style="left:' + rx(COUNTER[0] - 6) + ';top:' + ry(COUNTER[1] - 16) + '">' + mas(p.mascot, 54) + '</button>' +
     '<div class="rcounter" style="left:' + rx(COUNTER[0] - 6) + ';top:' + ry(COUNTER[1]) + '"><span class="creg"><svg viewBox="0 0 40 30"><rect x="4" y="12" width="32" height="16" rx="3" fill="#475569"/><rect x="8" y="2" width="24" height="11" rx="2" fill="#334155"/><rect x="11" y="4.5" width="18" height="6" rx="1" fill="#86EFAC"/><path d="M9 17h4M16 17h4M23 17h4M9 21h4M16 21h4M23 21h4" stroke="#E2E8F0" stroke-width="2"/><rect x="2" y="26" width="36" height="3" rx="1" fill="#1E293B"/></svg></span>' + ctr + '<b class="cname">' + esc(p.shopName) + '</b></div>' + evtLayer(p, 'desk', 6) + floor +
-    aquaHtml(p) + evtLayer(p, 'aqua', 7) + parrotHtml(p) + vipRoomHtml(p) + '<div id="walkers"></div>' + (ROOM.edit ? '' : '<button class="fullb" data-act="fullView" aria-label="' + t(S.full ? 'fullOff' : 'fullOn') + '">' + (S.full ? '✕' : '⛶') + '</button>') +
+    aquaHtml(p) + evtLayer(p, 'aqua', 7) + parrotHtml(p) + vipRoomHtml(p) + '<div id="walkers"></div>' + (ROOM.edit ? (arr ? '<div class="edtag" hidden></div><div class="edhint"></div>' : '') : '<button class="fullb" data-act="fullView" aria-label="' + t(S.full ? 'fullOff' : 'fullOn') + '">' + (S.full ? '✕' : '⛶') + '</button>') +
     doorSign(open) +
     (S.products.length ? '' : '<p class="rempty">' + t('emptyShop') + '</p>') + '</div>' +
-    (ROOM.edit ? '<div class="redit"><span>✋ ' + t('roomDrag') + '</span><button class="btn sm" data-act="roomEditDone">' + t('done') + '</button></div>' : '') +
+    (ROOM.edit && !arr ? '<div class="redit"><span>✋ ' + t('roomDrag') + '</span><button class="btn sm" data-act="roomEditDone">' + t('done') + '</button></div>' : '') +
     (L.s.length && !ROOM.edit ? '<button class="stockline" data-act="shelves">📦 ' + t('stockN', { n: L.s.length }) + ' · <u>' + t('arrange') + '</u></button>' : '');
 }
 
@@ -288,16 +283,16 @@ function roomHtml(p, open) {
 function roomDrag(room) {
   let el = null, k = '', box = null;
   const raw = e => [(e.clientX - box.left) / box.width * RW, (e.clientY - box.top) / box.height * RH];
-  const pos = e => { const [x, y] = raw(e);
+  const pos = e => { if (r3on()) { const q = ROOM3D.pick(e, ONWALL(k)); if (q) return q; } const [x, y] = raw(e);
     return ONWALL(k) ? [Math.round(Math.max(14, Math.min(334, x))), Math.round(Math.max(24, Math.min(200, y)))] : [Math.round(Math.max(14, Math.min(386, x))), Math.round(Math.max(150, Math.min(276, y)))]; };
   room.addEventListener('pointerdown', e => {
-    const t0 = e.target.closest('.rdec'); if (!t0 || !ROOM.edit) return;
+    const t0 = e.target.closest('.rdec'); if (!t0 || !ROOM.edit || room.classList.contains('arr')) return;
     el = t0; k = el.dataset.k; box = room.getBoundingClientRect();
     try { el.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
     el.getAnimations().forEach(a => a.cancel());
     el.classList.add('drag'); e.preventDefault();
   });
-  room.addEventListener('pointermove', e => { if (!el) return; const [x, y] = pos(e); el.style.left = rx(x); el.style.top = ry(y); });
+  room.addEventListener('pointermove', e => { if (!el) return; const [x, y] = pos(e); if (r3on()) ROOM3D.dragMove(k, [x, y], ONWALL(k)); else { el.style.left = rx(x); el.style.top = ry(y); } });
   const up = async e => {
     if (!el) return; const [x, y] = pos(e); el.classList.remove('drag'); el = null;
     const p = S.cur, r = p.room;
@@ -352,6 +347,7 @@ function petWander(el, gen) {
   el._go = go; el._nt = setTimeout(go, 800 + Math.random() * 2500);
 }
 function petTapFx(el) {
+  if (r3on()) ROOM3D.petTap(el);
   const pb = el.querySelector('.pb'); if (!pb) return;
   if (el.classList.contains('nap') && el._go) { clearTimeout(el._nt); el._nt = setTimeout(el._go, 1200); }      // a tap wakes a napping pet up
   el.classList.remove('nap');
@@ -372,7 +368,7 @@ function treeFx(el) {
 function walkerEl(w) {
   const c = w.c, d = document.createElement('button');
   d.className = 'walker'; d.dataset.act = 'shopAs'; d.dataset.id = c.id;
-  d.innerHTML = '<span class="wb" style="background:' + (c.color || '#94A3B8') + '"></span>' + avatar(c.mascot, 40, c.hat, c.color) + '<i class="bub">' + w.want + '</i>';
+  d.innerHTML = '<span class="wb" style="background:' + (c.color || '#94A3B8') + '"></span>' + cface(c, 40) + '<i class="bub">' + w.want + '</i>';
   return d;
 }
 function walkPath(i) {          // door -> the wall shelf or the middle shelf -> the counter -> door, with pauses (offsets add up to 1)
@@ -397,17 +393,27 @@ function roomMount() {            // after every render: (re)draw the walkers wh
   const room = $('#room'), box = $('#walkers');
   if (!room || !box) { ROOM.edit = false; ROOM.at = {}; if (S.full) fullOff(); return; }
   fullBar();
+  const d3 = G3D && window.ROOM3D && ROOM3D.ready ? ROOM3D.mount(room) : false;     // v16: the 3D room (false: the classic room is drawn)
+  if (!d3) room.classList.remove('r3wait');
   roomDrag(room);
   coinFly();
   if (ROOM.edit) return;
   const reduce0 = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (!reduce0) room.querySelectorAll('.rdec.pet').forEach(el => petWander(el, gen));
+  if (!reduce0 && !d3) room.querySelectorAll('.rdec.pet').forEach(el => petWander(el, gen));
   const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const now = performance.now();
   ROOM.walkers = ROOM.walkers.filter(w => now - w.t0 < w.dur && S.customers.some(c => c.id === w.c.id));
   const draw = w => {
     const bx = $('#walkers'); if (!bx || gen !== ROOM.gen) return;
     const el = walkerEl(w); bx.appendChild(el);
+    const age0 = Math.max(0, performance.now() - w.t0);
+    if (d3) {                                                                  // v16: the 3D room moves the person; the button follows it
+      ROOM3D.walker(w, el); w.fx = w.fx || {};
+      const at = (k, fn) => { const ms = w.dur * k - age0; if (ms > -500 && !w.fx[k]) setTimeout(() => { if (el.isConnected && gen === ROOM.gen && !w.fx[k]) { w.fx[k] = 1; fn(); } }, Math.max(0, ms)); };
+      at(0, () => { doorOpen(true); parrotSay('pWelcome'); }); at(.62, () => sfx.beep()); at(.8, () => { const b = el.querySelector('.bub'); if (b) b.textContent = '👋'; parrotSay('pThanks'); }); at(.9, () => doorOpen(false));
+      setTimeout(() => { if (gen === ROOM.gen || !el.isConnected) { el.remove(); ROOM.walkers = ROOM.walkers.filter(x => x !== w); } }, Math.max(0, w.dur - age0));
+      return;
+    }
     if (reduce) { const k = walkPath(w.k)[4]; Object.assign(el.style, { left: k.left, top: k.top, transform: k.transform }); return; }
     const a = el.animate(walkPath(w.k), { duration: w.dur, easing: 'linear', fill: 'forwards' });
     const age = Math.max(0, performance.now() - w.t0); a.currentTime = age;
@@ -480,6 +486,7 @@ function coinFly() {
   if (from == null || !p || !(p.cash > from)) return;
   const cash = S.full ? $('#fcash') : $('#cash'), b = cash && cash.querySelector('b'), src = $('.rcounter') || $('.scene');
   if (!cash || !b || !src) return;
+  if (r3on()) ROOM3D.coins();
   if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const a = src.getBoundingClientRect(), z = cash.getBoundingClientRect();
   for (let i = 0; i < 6; i++) {
@@ -495,21 +502,40 @@ function coinFly() {
 }
 
 /* put a decoration out: true, or why not ('two' = already two of this kind, 'space' = the shop would be too full, 'wall' = no free wall slot) */
+/* v19: what the Arrange screen's storage tray holds: things the shop owns that are not out now */
+const layAwayOk = k => /^(plant2?|nest2?|aqua|cage|rug)$/.test(k) || k.startsWith('w:');
+function trayList(p) {
+  const out = [], r = p.room, own = r.own || [], room = feat(p, 'room');
+  if (!room) return out;
+  DECOR.filter(x => ['plant', 'pet', 'aqua', 'cage', 'poster'].includes(x.slot) && (p.owned || []).includes(x.id) && p.eq[x.slot] !== x.id && (p.eq2 || {})[x.slot] !== x.id)
+    .forEach(x => out.push({ k: 'decor', id: x.id, e: x.e, name: t('d_' + x.id) }));
+  ['pet', 'pet2'].forEach((s, i) => { const d = eqOf(p, 'pet', i === 1); if (d && p.homes[d.id] === false) out.push({ k: 'home', id: d.id, e: '🏠', name: t('d_' + d.id) }); });
+  ROOM_ITEMS.forEach(([id, e]) => { if (own.includes('i_' + id) && !r.items.includes(id)) out.push({ k: 'item', id, e, name: t('ri_' + id) }); });
+  if (!r.rug && (own.includes('rug') || own.includes('f_carpet'))) out.push({ k: 'rug', id: 'rug', e: '🧶', name: t('rugT') });
+  return out;
+}
+/* v18: the floor grid replaces the space meter: a new thing fits when the layout still finds a free spot for everything */
+function fitsWith(p, change) {
+  const keep = JSON.stringify([p.eq, p.eq2, p.homes, p.room.items]); change();
+  const ok = typeof layRoomFor !== 'function' || layRoomFor(p);
+  const [a, b, c, d] = JSON.parse(keep); p.eq = a; p.eq2 = b; p.homes = c; p.room.items = d;
+  return ok;
+}
 function placeDecor(p, x) {
   const s = x.slot, room = feat(p, 'room');
   if (!room || !DUO.includes(s)) {
     if (s === 'poster' && room && !p.eq.poster && wallFull(p)) return 'wall';
-    if (room && SPACE[s] && !p.eq[s] && spaceUsed(p) + SPACE[s] > 100) return 'space';
+    if (room && (s === 'aqua' || s === 'cage' || s === 'poster') && !p.eq[s] && !fitsWith(p, () => { p.eq[s] = x.id; })) return s === 'poster' ? 'wall' : 'space';
     if (s === 'aqua') { p.pets = p.pets || {}; p.pets.pet_fish = Object.assign({ days: 0 }, p.pets.pet_fish); if (!p.pets.pet_fish.cl) p.pets.pet_fish.cl = today(); }
     p.eq[s] = x.id; return true;
   }
   if (p.eq[s] && p.eq2[s]) return 'two';
-  const home = s === 'pet' && p.homes[x.id] !== false;
-  if (spaceUsed(p) + SPACE[s] + (home ? SPACE.home : 0) > 100) {
-    if (home && spaceUsed(p) + SPACE.pet <= 100) p.homes[x.id] = false;      // no room for the home: the pet comes without it
+  const home = s === 'pet' && p.homes[x.id] !== false, put = () => { if (p.eq[s]) p.eq2[s] = x.id; else p.eq[s] = x.id; };
+  if (!fitsWith(p, put)) {
+    if (home) p.homes[x.id] = false;                    // no room for the home: the pet comes without it (pets walk; they need no spot)
     else return 'space';
   }
-  if (p.eq[s]) p.eq2[s] = x.id; else p.eq[s] = x.id;
+  put();
   return true;
 }
 

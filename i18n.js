@@ -427,6 +427,7 @@ Object.assign(I18N.en, {
   aquaDirty: 'The aquarium water is cloudy', aquaCleanB: 'Clean', aquaClean: 'Sparkling clean! The fish are happy',
   pHello: 'Hello!', pWelcome: 'Welcome!', pThanks: 'Thank you!', pBye: 'Bye bye!', pShop: 'Welcome to {n}!',
   fullOn: 'Full view', fullOff: 'Close full view', fullTurn: 'Turn your phone',
+  lookT: 'Shop look on this device', look_auto: 'Auto', look_full: '3D', look_light: '3D light', look_flat: 'Classic', lookHint: '3D light is smoother on older phones.',
   treeT: 'Tree decorations', tree_auto: 'Season', tree_winter: 'Winter', tree_ramadan: 'Ramadan', tree_eid: 'Eid', tree_spring: 'Spring',
   tree_summer: 'Summer', tree_autumn: 'Autumn', tree_party: 'Party', tree_none: 'Plain'
 });
@@ -435,6 +436,7 @@ Object.assign(I18N.ar, {
   aquaDirty: 'ماء الحوض أصبح عكراً', aquaCleanB: 'نظّف', aquaClean: 'نظيف ولامع! الأسماك سعيدة',
   pHello: 'مرحباً!', pWelcome: 'أهلاً وسهلاً!', pThanks: 'شكراً!', pBye: 'مع السلامة!', pShop: 'أهلاً بكم في {n}!',
   fullOn: 'عرض كامل', fullOff: 'إغلاق العرض الكامل', fullTurn: 'أدِر هاتفك',
+  lookT: 'شكل المتجر على هذا الجهاز', look_auto: 'تلقائي', look_full: 'ثلاثي الأبعاد', look_light: 'ثلاثي الأبعاد خفيف', look_flat: 'كلاسيكي', lookHint: 'الشكل الخفيف أسلس على الهواتف القديمة.',
   treeT: 'زينة الشجرة', tree_auto: 'الموسم', tree_winter: 'الشتاء', tree_ramadan: 'رمضان', tree_eid: 'العيد', tree_spring: 'الربيع',
   tree_summer: 'الصيف', tree_autumn: 'الخريف', tree_party: 'حفلة', tree_none: 'بدون زينة'
 });
@@ -453,4 +455,64 @@ Object.assign(I18N.ar, {
   roomMat: 'الرفوف والطاولة وقاعدة الحوض', rm_oak: 'بلوط', rm_walnut: 'جوز', rm_white: 'أبيض', rm_pink: 'وردي', rm_mint: 'نعناعي', rm_sky: 'أزرق سماوي', rm_shop: 'لون المتجر', rm_marble: 'رخام',
   evtT: 'زينة المناسبات (الشجرة، الرفوف، الطاولة)',
   dcT: 'ركن العروض', dcHint: 'المنتجات التي عليها عرض توضع على الرف الجانبي تحت لافتة التخفيضات.', dcOn: 'تم فتح ركن العروض', dcOff: 'تم إغلاق ركن العروض', dcKeep: 'المنتجات التي عليها عرض تبقى في ركن العروض. أغلق الركن أو ألغِ العرض أولاً.'
+});
+
+/* v17: people. The avatar maker for the shopkeeper and the customers */
+Object.assign(I18N.en, {
+  avKeeper: 'My shopkeeper', avCust: 'Look of {n}', avNew: 'New look', avEdit: 'Change look', avKeeperB: 'My shopkeeper',
+  av_t0: 'Face', av_t1: 'Hair', av_t2: 'Clothes', av_t3: 'Shoes', av_t4: 'Hats', av_t5: 'Extras',
+  avSkin: 'Skin', avGlasses: 'Glasses', avHair: 'Hair style', avHc: 'Hair colour', avTop: 'Top', avTc: 'Top colour', avBottom: 'Bottom', avBc: 'Bottom colour',
+  avShoes: 'Shoe colour', avHat: 'Hat', avHatc: 'Hat colour', avExtra: 'Extra', avXc: 'Extra colour',
+  avRnd: 'Surprise me', avUni: 'Shop cap and apron', avUniHint: 'The shop cap shows your mascot badge.', avUniOn: 'The shop cap is on. Turn it off to wear your own hat.',
+  avTurnL: 'Turn left', avTurnR: 'Turn right', avSaved: 'New look saved',
+  hair_short: 'Short', hair_buzz: 'Buzz', hair_spiky: 'Spiky', hair_bob: 'Bob', hair_long: 'Long', hair_pony: 'Ponytail', hair_buns: 'Buns', hair_braids: 'Braids', hair_curly: 'Curly', hair_afro: 'Big curls',
+  top_tee: 'T-shirt', top_stripes: 'Stripes', top_hoodie: 'Hoodie', top_jacket: 'Jacket', top_dress: 'Dress', top_abaya: 'Long dress',
+  bot_pants: 'Trousers', bot_shorts: 'Shorts', bot_skirt: 'Skirt',
+  hat_none: 'None', hat_cap: 'Cap', hat_beanie: 'Beanie', hat_hijab: 'Hijab', hat_bow: 'Bow', hat_band: 'Headband', hat_headphones: 'Headphones',
+  gl_none: 'None', gl_round: 'Round', gl_square: 'Square', gl_sun: 'Sunglasses',
+  ex_none: 'None', ex_scarf: 'Scarf', ex_backpack: 'Backpack', ex_bag: 'Bag'
+});
+Object.assign(I18N.ar, {
+  avKeeper: 'صاحب المتجر', avCust: 'مظهر {n}', avNew: 'مظهر جديد', avEdit: 'غيّر المظهر', avKeeperB: 'صاحب المتجر',
+  av_t0: 'الوجه', av_t1: 'الشعر', av_t2: 'الملابس', av_t3: 'الحذاء', av_t4: 'القبعات', av_t5: 'إضافات',
+  avSkin: 'لون البشرة', avGlasses: 'النظارات', avHair: 'تسريحة الشعر', avHc: 'لون الشعر', avTop: 'القطعة العلوية', avTc: 'لون القطعة العلوية', avBottom: 'القطعة السفلية', avBc: 'لون القطعة السفلية',
+  avShoes: 'لون الحذاء', avHat: 'القبعة', avHatc: 'لون القبعة', avExtra: 'إضافة', avXc: 'لون الإضافة',
+  avRnd: 'فاجئني', avUni: 'قبعة المتجر والمريلة', avUniHint: 'على قبعة المتجر شارة رفيقك.', avUniOn: 'قبعة المتجر مفعّلة. أوقفها لتلبس قبعتك الخاصة.',
+  avTurnL: 'أدِر لليسار', avTurnR: 'أدِر لليمين', avSaved: 'تم حفظ المظهر الجديد',
+  hair_short: 'قصير', hair_buzz: 'محلوق', hair_spiky: 'مدبب', hair_bob: 'بوب', hair_long: 'طويل', hair_pony: 'ذيل حصان', hair_buns: 'كعكتان', hair_braids: 'ضفائر', hair_curly: 'مجعد', hair_afro: 'تجاعيد كبيرة',
+  top_tee: 'قميص', top_stripes: 'مخطط', top_hoodie: 'هودي', top_jacket: 'سترة', top_dress: 'فستان', top_abaya: 'فستان طويل',
+  bot_pants: 'بنطال', bot_shorts: 'شورت', bot_skirt: 'تنورة',
+  hat_none: 'بدون', hat_cap: 'قبعة رياضية', hat_beanie: 'قبعة صوف', hat_hijab: 'حجاب', hat_bow: 'فيونكة', hat_band: 'طوق شعر', hat_headphones: 'سماعات',
+  gl_none: 'بدون', gl_round: 'دائرية', gl_square: 'مربعة', gl_sun: 'نظارة شمسية',
+  ex_none: 'بدون', ex_scarf: 'وشاح', ex_backpack: 'حقيبة ظهر', ex_bag: 'حقيبة يد'
+});
+/* v18: the Arrange screen (move and turn every piece of furniture) */
+Object.assign(I18N.en, {
+  arrT: 'Arrange your shop', arrClosed: 'Shop closed while you arrange', arrHint: 'Tap something to move it', arrDrag: 'Drag to move · turn with the buttons',
+  arrWall: 'Slides along the walls', arrView: 'View', arrUndo: 'Undo', arrTurn: 'Turn',
+  lay_side: 'Side cabinet', lay_counter: 'Counter', lay_shelf: 'Wall shelf',
+  lay_door: 'Blocks the door!', lay_keeper: 'The keeper needs space here', lay_counterR: "Customers can't reach the counter", lay_shelfR: "Customers can't reach the shelf",
+  lay_over: 'Something is already here', lay_wall: "It can't go here", lay_moved: 'Moved to the nearest free spot', lay_full: 'No free spot. It went back.',
+  spaceFull: 'No free spot on the floor! Put something away or move things first.'
+});
+Object.assign(I18N.ar, {
+  arrT: 'رتّب متجرك', arrClosed: 'المتجر مغلق أثناء الترتيب', arrHint: 'اضغط على شيء لتحريكه', arrDrag: 'اسحب للتحريك · أدِر بالأزرار',
+  arrWall: 'يتحرك على الجدران', arrView: 'المنظر', arrUndo: 'تراجع', arrTurn: 'أدِر',
+  lay_side: 'الخزانة الجانبية', lay_counter: 'الطاولة', lay_shelf: 'رف الحائط',
+  lay_door: 'يسدّ الباب!', lay_keeper: 'يحتاج البائع إلى مكان هنا', lay_counterR: 'الزبائن لا يصلون إلى الطاولة', lay_shelfR: 'الزبائن لا يصلون إلى الرف',
+  lay_over: 'يوجد شيء هنا', lay_wall: 'لا يمكن وضعه هنا', lay_moved: 'انتقل إلى أقرب مكان فارغ', lay_full: 'لا يوجد مكان فارغ. عاد إلى مكانه.',
+  spaceFull: 'لا يوجد مكان فارغ على الأرض! أبعد شيئًا أو حرّك الأشياء أولًا.'
+});
+/* v19: the storage tray, ready-made layouts, a room that grows with the shop */
+Object.assign(I18N.en, {
+  arrTray: 'Storage', arrTrayEmpty: 'Everything you own is out in your shop.', arrAway: 'Put away', arrLayouts: 'Layouts',
+  lay_awayDone: 'Put away in your storage', layT: 'Ready-made layouts', layHint: 'Pick one to try it. Undo brings yours back.',
+  lp_reset: 'Start again', lp_walk: 'Big walkway', lp_cosy: 'Cosy corner', lp_market: 'Market', lp_done: 'New layout! Move things to make it yours.',
+  roomGrew: 'Your shop grew! The room is bigger now.'
+});
+Object.assign(I18N.ar, {
+  arrTray: 'المخزن', arrTrayEmpty: 'كل ما تملكه موجود في متجرك.', arrAway: 'أبعِده', arrLayouts: 'ترتيبات',
+  lay_awayDone: 'وُضع في مخزنك', layT: 'ترتيبات جاهزة', layHint: 'اختر واحدًا لتجربته. زر التراجع يعيد ترتيبك.',
+  lp_reset: 'من جديد', lp_walk: 'ممر واسع', lp_cosy: 'ركن مريح', lp_market: 'سوق', lp_done: 'ترتيب جديد! حرّك الأشياء لتجعله خاصًا بك.',
+  roomGrew: 'كبر متجرك! أصبحت الغرفة أكبر.'
 });

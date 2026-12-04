@@ -62,7 +62,7 @@ function honestyCheck(o) {
   return true;
 }
 function honestyHtml(o) {
-  return '<div class="center">' + avatar(o.cmas, 80, o.chat, o.ccol) + '<h2>🤔 ' + t('honQ', { n: esc(o.cname), a: fmt(o.hon.amt) }) + '</h2><p class="muted">' + t('honHint') + '</p></div>' +
+  return '<div class="center">' + oface(o, 80) + '<h2>🤔 ' + t('honQ', { n: esc(o.cname), a: fmt(o.hon.amt) }) + '</h2><p class="muted">' + t('honHint') + '</p></div>' +
     '<div class="stack"><button class="btn" data-act="honBack" data-id="' + o.id + '">🤝 ' + t('honBack') + '</button><button class="btn ghost" data-act="honKeep" data-id="' + o.id + '">🙈 ' + t('honKeep') + '</button></div>';
 }
 

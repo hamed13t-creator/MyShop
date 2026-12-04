@@ -150,7 +150,7 @@ function itemView() {
 
 /* ----- customers ----- */
 function custsView() {
-  const cards = S.customers.map(c => '<div class="ccard"><button class="pcard" data-act="shopAs" data-id="' + c.id + '">' + avatar(c.mascot, 72, c.hat, c.color) + '<b>' + (loyal(c) ? '⭐ ' : '') + esc(c.name) + '</b>' +
+  const cards = S.customers.map(c => '<div class="ccard"><button class="pcard" data-act="shopAs" data-id="' + c.id + '">' + cface(c, 72) + '<b>' + (loyal(c) ? '⭐ ' : '') + esc(c.name) + '</b>' +
     (isCpu(c) ? '<span class="pill mood">🤖 ' + t('mode_cpu') + '</span>' : '<span class="pill mood">' + mood(c) + ' ' + t(canShop(c) ? 'moodOk' : 'moodNo') + '</span>') + '<small>' + t('pers_' + c.pers) + '</small></button>' +
     '<button class="ibtn ed" data-act="editCust" data-id="' + c.id + '" aria-label="' + t('edit') + '">' + ic('edit', 16) + '</button></div>').join('');
   return head(t('customers'), null, 'toShop') + '<p class="muted small" style="margin-top:0">' + t('custHint') + '</p><div class="cgrid">' + cards +
@@ -167,11 +167,13 @@ function modeHtml(d) {             // manual or robot: chosen when the customer 
 function cformView() {
   const d = S.cdraft;
   return head(d.id ? t('editCustomer') : t('newCustomer'), null, 'cancelCust') +
+    (peopleOk() ? '<div class="hero">' + cface(d, 110) + '</div><button class="btn ghost avedit" data-act="avOpen" data-w="cust">👕 ' + t('avEdit') + '</button>' +
+      '<label>' + t('name') + '<input id="c_name" class="inp" maxlength="16" value="' + esc(d.name) + '"></label>' + modeHtml(d) :
     '<div class="hero">' + avatar(d.mascot, 100, d.hat, d.color) + '</div>' +
     '<label>' + t('name') + '<input id="c_name" class="inp" maxlength="16" value="' + esc(d.name) + '"></label>' + modeHtml(d) +
     '<label>' + t('chooseBuddy') + '</label><div class="mgrid">' + MASCOTS.map(k => '<button class="mc ' + (d.mascot === k ? 'sel' : '') + '" data-act="pickCm" data-k="' + k + '">' + mas(k, 52) + '</button>').join('') + '</div>' +
     '<label>' + t('hat') + '</label><div class="hats">' + HATS.map(h => '<button class="' + (d.hat === h ? 'sel' : '') + '" data-act="pickHat" data-v="' + h + '">' + (h || '∅') + '</button>').join('') + '</div>' +
-    '<label>' + t('bgcolor') + '</label><div class="sw">' + BGS.map(c => '<button class="' + (d.color === c ? 'sel' : '') + '" style="background:' + c + '" data-act="pickBg" data-v="' + c + '" aria-label="' + c + '"></button>').join('') + '</div>' +
+    '<label>' + t('bgcolor') + '</label><div class="sw">' + BGS.map(c => '<button class="' + (d.color === c ? 'sel' : '') + '" style="background:' + c + '" data-act="pickBg" data-v="' + c + '" aria-label="' + c + '"></button>').join('') + '</div>') +
     '<label>' + t('personality') + '</label><div class="seg">' + PERS.map(x => '<button class="' + (d.pers === x ? 'sel' : '') + '" data-act="pickPers" data-v="' + x + '">' + t('pers_' + x) + '</button>').join('') + '</div>' +
     '<p class="muted small">' + t('persd_' + d.pers) + '</p>' +
     '<button class="btn big" data-act="saveCust">' + ic('check') + ' ' + t('save') + '</button>' +
@@ -202,7 +204,7 @@ function cartBar() {
 function storeView() {
   const c = S.shopper, p = S.cur, T = cartTotals();
   return '<header class="top"><button class="ibtn" data-act="back" aria-label="' + t('back') + '">' + back() + '</button>' +
-    '<div class="me">' + avatar(c.mascot, 36, c.hat, c.color) + '<b>' + esc(c.name) + '</b></div>' +
+    '<div class="me">' + cface(c, 36) + '<b>' + esc(c.name) + '</b></div>' +
     '<div class="row"><span class="pill mood" id="wallet">' + mood(c) + '</span><button class="ibtn" id="cbtn" data-act="cart" aria-label="' + t('yourCart') + '">' + ic('cart') + cartBadge(T.count) + '</button></div></header>' +
     '<h1 class="shoptitle" style="margin-top:0">' + esc(p.shopName) + '</h1>' +
     '<div class="search">' + ic('search', 18) + '<input id="q" class="inp" placeholder="' + t('search') + '" value="' + esc(S.q) + '"></div>' +
@@ -303,7 +305,7 @@ function doneHtml(o, math) {   // math = number of correct answers
 /* ----- orders and daily sales ----- */
 function orderRow(o) {
   const wait = o.status !== 'delivered' && Date.now() - o.ts > 864e5;
-  return '<button class="orow" data-act="order" data-id="' + o.id + '"><span class="muted">#' + o.n + '</span>' + avatar(o.cmas, 34, o.chat, o.ccol) + '<b class="gr">' + (o.vip ? '👑 ' : o.src === 'cpu' ? '🤖 ' : '') + esc(o.cname) +
+  return '<button class="orow" data-act="order" data-id="' + o.id + '"><span class="muted">#' + o.n + '</span>' + oface(o, 34) + '<b class="gr">' + (o.vip ? '👑 ' : o.src === 'cpu' ? '🤖 ' : '') + esc(o.cname) +
     (o.src === 'cpu' && !o.seen && o.status !== 'delivered' ? ' <i class="newtag">' + t('newTag') + '</i>' : '') + (wait ? ' <span title="' + t('waitLong') + '">⏰</span>' : '') + (o.cmp && !o.cmp.done ? ' ⚠️' : '') + '</b><span class="st ' + o.status + '">' + t('st_' + o.status) + '</span><b>' + fmt(o.total, o.cur) + '</b></button>';
 }
 function ordersView() {
@@ -327,7 +329,7 @@ function ordersView() {
 function orderHtml(o) {
   const idx = ST.indexOf(o.status), rv = o.review, inv = o.src === 'cpu' && o.status === 'ordered' && !o.chk && feat(S.cur, 'invoice');
   return '<div class="oh"><h2 style="margin:0">' + t('order') + ' #' + o.n + '</h2><span class="st ' + o.status + '">' + t('st_' + o.status) + '</span></div>' +
-    '<div class="who">' + avatar(o.cmas, 40, o.chat, o.ccol) + '<b>' + (o.vip ? '👑 ' : o.src === 'cpu' ? '🤖 ' : '') + esc(o.cname) + '</b>' + (o.chk ? '<span class="pill">' + (o.chk === 'ok' ? '🧾 ✓' : '🧾 🔎') + '</span>' : '') + '</div>' +
+    '<div class="who">' + oface(o, 40) + '<b>' + (o.vip ? '👑 ' : o.src === 'cpu' ? '🤖 ' : '') + esc(o.cname) + '</b>' + (o.chk ? '<span class="pill">' + (o.chk === 'ok' ? '🧾 ✓' : '🧾 🔎') + '</span>' : '') + '</div>' +
     '<div class="tl">' + ST.map((s, i) => '<div class="step ' + (i <= idx ? 'on' : '') + '"><span class="dot">' + ic(ST_ICON[s], 18) + '</span><small>' + t('st_' + s) + '</small></div>').join('') + '</div>' +
     o.items.map(i => '<div class="tot"><span>' + esc(i.name) + ' ' + bdi('×' + i.qty) + '</span><b>' + fmt(rnd(i.unit * i.qty, o.cur), o.cur) + '</b></div>').join('') +
     (o.free ? '<div class="tot"><span>🎁 ' + t('dealB2g1') + '</span><b>' + sgn('-', o.free, o.cur) + '</b></div>' : '') +
@@ -384,7 +386,9 @@ function roomDecorHtml(p) {          // the walk-in room: wallpaper, paint, floo
   const own = id => (r.own || []).includes(id), rugOwn = own('f_carpet') || own('rug');
   const rug = rugOwn ? '<div class="swr"><button class="auto ' + (r.rug ? '' : 'sel') + '" data-act="roomPick" data-k="rug" data-v="">' + t('none') + '</button>' + ROOM_RUGS.map(c => '<button class="' + (r.rug === c ? 'sel' : '') + '" style="background:' + c + '" data-act="roomPick" data-k="rug" data-v="' + c + '" aria-label="' + c + '"></button>').join('') + '</div>' :
     '<div class="rcards">' + '<button class="rcard" data-act="roomPick" data-k="rug" data-v="' + ROOM_RUGS[0] + '"' + (lv < RUG[1] ? ' disabled' : '') + '><svg viewBox="0 0 40 28" class="rsw"><rect width="40" height="28" rx="6" fill="#E2B887"/><rect x="5" y="4" width="30" height="20" rx="3" class="rw-rug" style="fill:' + ROOM_RUGS[0] + '"/><rect x="9" y="8" width="22" height="12" rx="2" class="rw-rug2"/></svg><b>' + t('rugT') + '</b><small>' + (lv < RUG[1] ? '🔒 ' + t('level', { n: RUG[1] }) : money(lp(RUG[0]))) + '</small></button></div>';
-  return '<h3 class="sech">🏠 ' + t('roomT') + '</h3>' + spaceHtml(p) + '<div class="row two" style="margin-top:8px"><button class="btn ghost" style="margin:0" data-act="roomEdit">✋ ' + t('roomMove') + '</button><button class="btn ghost" style="margin:0" data-act="shelves">🧺 ' + t('shelvesT') + '</button></div>' +
+  return '<h3 class="sech">🏠 ' + t('roomT') + '</h3>' + '<div class="row two" style="margin-top:8px"><button class="btn ghost" style="margin:0" data-act="roomEdit">✋ ' + t('roomMove') + '</button><button class="btn ghost" style="margin:0" data-act="shelves">🧺 ' + t('shelvesT') + '</button></div>' +
+    (peopleOk() ? '<button class="btn ghost avkb" data-act="avOpen" data-w="keeper">🧑‍💼 ' + t('avKeeperB') + '</button>' : '') +
+    '<div class="muted small" style="margin-top:10px">🧊 ' + t('lookT') + ' · ' + t('lookHint') + '</div><div class="chips wrap">' + R3D_LOOKS.map(k => '<button class="chip ' + (r3dPref() === k ? 'sel' : '') + '" data-act="lookPick" data-v="' + k + '">' + t('look_' + k) + '</button>').join('') + '</div>' +
     '<div class="muted small" style="margin-top:10px">' + t('roomWall') + '</div><div class="rcards">' + ROOM_WALLS.map(([id, pr, nd]) => card('wall', id, sw('w', id), pr, nd, r.wall === id, own('w_' + id))).join('') + '</div>' +
     '<div class="muted small" style="margin-top:10px">' + t('roomPaint') + '</div><div class="swr"><button class="auto ' + (r.wc ? '' : 'sel') + '" data-act="roomPick" data-k="paint" data-v="">' + t('auto') + '</button>' + ROOM_PAINT.map(c => '<button class="' + (r.wc === c ? 'sel' : '') + '" style="background:' + c + '" data-act="roomPick" data-k="paint" data-v="' + c + '" aria-label="' + c + '"></button>').join('') + '</div>' +
     '<div class="muted small" style="margin-top:10px">' + t('roomFloor') + '</div><div class="rcards">' + ROOM_FLOORS.map(([id, pr, nd]) => card('floor', id, sw('f', id), pr, nd, r.floor === id, own('f_' + id))).join('') + '</div>' +
@@ -491,7 +495,43 @@ function parentView() {
     '<button class="btn big" data-act="parentDone">' + ic('check') + ' ' + t('done') + '</button>';
 }
 
-const VIEWS = { setup: setupView, picker: pickerView, pform: pformView, shop: shopView, item: itemView, custs: custsView, cform: cformView, store: storeView, orders: ordersView, goals: goalsView, parent: parentView };
+/* v18: the Arrange screen: a taller room with a floor grid; tap a thing, drag it, turn it (room3d.js does the moving) */
+const ED_IC = {
+  undo: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>',
+  tl: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>',
+  tr: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>',
+  done: '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17 19 7"/></svg>',
+  lays: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
+  away: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h18l-1.5 12h-15z"/><path d="M8 8V5h8v3"/><path d="M12 11v6M9.5 14.5 12 17l2.5-2.5"/></svg>',
+  view: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4 4 8l8 4 8-4-8-4z"/><path d="M4 12l8 4 8-4"/><path d="M17 19.5a8 3 0 0 1-10 0"/><path d="m8.5 18-1.5 1.5 2 1"/></svg>'
+};
+function arrangeView() {
+  const p = S.cur, b = (ed, act, icn, label, extra) => '<button data-ed="' + ed + '" data-act="' + act + '"' + (extra || '') + '>' + ED_IC[icn] + '<b>' + label + '</b></button>';
+  const tray = trayList(p);
+  return '<div class="edtop"><span>✏️ ' + t('arrT') + '</span><small>🔒 ' + t('arrClosed') + '</small></div>' + roomHtml(p, false) +
+    '<div class="edbar">' + b('view', 'edView', 'view', t('arrView')) + b('lays', 'layouts', 'lays', t('arrLayouts')) + b('undo', 'edUndo', 'undo', t('arrUndo'), ' hidden') +
+    b('turn', 'edTurn', 'tl', t('arrTurn'), ' data-v="1" hidden aria-label="↺ ' + t('arrTurn') + '"') + b('turn', 'edTurn', 'tr', t('arrTurn'), ' data-v="-1" hidden aria-label="↻ ' + t('arrTurn') + '"') +
+    b('away', 'trayAway', 'away', t('arrAway'), ' hidden') +
+    '<button class="go" data-act="edDone">' + ED_IC.done + '<b>' + t('done') + '</b></button></div>' +
+    /* v19: the storage tray: tap a thing to put it out in the shop */
+    '<div class="edtray"><h3>🧺 ' + t('arrTray') + '</h3>' + (tray.length ? '<div class="trow">' + tray.map(x => '<button class="tcard" data-act="trayPut" data-k="' + x.k + '" data-id="' + x.id + '"><i>' + x.e + '</i><span>' + esc(x.name) + '</span></button>').join('') + '</div>' :
+      '<p class="muted small">' + t('arrTrayEmpty') + '</p>') + '</div>';
+}
+/* v19: ready-made layouts, each with a little map seen from above */
+function layMapSvg(L) {
+  const X0 = LAY.x0, Z0 = LAY.z0, W = LAY.x1 - X0, D = LAY.z1 - Z0, c = { counter: '#C98B4F', side: '#9A6640', shelf: '#7A4A2A', aqua: '#38BDF8', cage: '#E5B832', rug: '#93C5FD', pine: '#16A34A', plant: '#4ADE80', nest: '#F9A8D4' };
+  let o = '<svg viewBox="0 0 ' + W * 10 + ' ' + D * 10 + '" class="lmap"><rect width="' + W * 10 + '" height="' + D * 10 + '" rx="4" fill="#F3E3C7"/><rect x="' + (LDOOR[0] - X0) * 10 + '" y="0" width="' + (LDOOR[2] - LDOOR[0]) * 10 + '" height="3" fill="#0F9D8A"/>';
+  const ks = Object.keys(L.lay).filter(k => L.items[k] && L.items[k] !== 'wall').sort((a, b) => (L.items[a] === 'rug' ? -1 : 0) - (L.items[b] === 'rug' ? -1 : 0));
+  for (const k of ks) { const b = layBox(L.items[k], L.lay[k]); if (!b) continue; o += '<rect x="' + ((b[0] - X0) * 10).toFixed(1) + '" y="' + ((b[1] - Z0) * 10).toFixed(1) + '" width="' + ((b[2] - b[0]) * 10).toFixed(1) + '" height="' + ((b[3] - b[1]) * 10).toFixed(1) + '" rx="' + (L.items[k] === 'rug' ? 8 : 2) + '" fill="' + (c[L.items[k]] || '#CBD5E1') + '"' + (L.items[k] === 'rug' ? ' opacity=".7"' : '') + '/>'; }
+  return o + '</svg>';
+}
+function layoutsHtml() {
+  const p = S.cur, cur = window.ROOM3D && ROOM3D.edState().lay;
+  return '<h2>🗺️ ' + t('layT') + '</h2><p class="muted small">' + t('layHint') + '</p><div class="lgrid">' +
+    Object.keys(LPRESETS).map(id => '<button class="lcard" data-act="layPick" data-v="' + id + '">' + layMapSvg(layPreset(p, id, cur)) + '<b>' + LPRESET_E[id] + ' ' + t('lp_' + id) + '</b></button>').join('') +
+    '</div><button class="btn ghost" data-act="closeSheet">' + t('cancel') + '</button>';
+}
+const VIEWS = { arrange: arrangeView, setup: setupView, picker: pickerView, pform: pformView, shop: shopView, item: itemView, custs: custsView, cform: cformView, store: storeView, orders: ordersView, goals: goalsView, parent: parentView };
 
 function render() {
   const y = window.scrollY;
@@ -535,4 +575,38 @@ function shrink(file, max) {
     im.onerror = () => { URL.revokeObjectURL(u); rej(new Error('img')); };
     im.src = u;
   });
+}
+
+/* ----- v17: the avatar maker, for the shopkeeper and for a customer (pictures drawn by people3d.js) ----- */
+const peopleOk = () => !!(window.PEOPLE && PEOPLE.ok !== false);
+const AV_TABS = [['🙂', [['skin', 'sw'], ['glasses', 'tile', 'head']]], ['💇', [['hair', 'tile', 'head'], ['hc', 'sw']]], ['👕', [['top', 'tile', 'body'], ['tc', 'sw'], ['bottom', 'chip'], ['bc', 'sw']]],
+  ['👟', [['shoes', 'sw']]], ['🧢', [['hat', 'tile', 'head'], ['hatc', 'sw']]], ['🎒', [['extra', 'tile', 'body'], ['xc', 'sw']]]];
+const AV_LBL = { skin: 'avSkin', glasses: 'avGlasses', hair: 'avHair', hc: 'avHc', top: 'avTop', tc: 'avTc', bottom: 'avBottom', bc: 'avBc', shoes: 'avShoes', hat: 'avHat', hatc: 'avHatc', extra: 'avExtra', xc: 'avXc' };
+const AV_NAME = { hair: 'hair_', top: 'top_', bottom: 'bot_', hat: 'hat_', glasses: 'gl_', extra: 'ex_' };
+function avShown(look) {            // the look as it is drawn: the keeper's shop uniform puts the shop cap and apron on
+  const A = S.av;
+  if (A.who !== 'keeper') return [look, {}];
+  const k = PEOPLE.keeperLook({ keeper: { look, uni: A.uni } }, A.acc); return [k.look, k.opt];
+}
+function avHtml() {
+  const A = S.av, L = A.look, [show, opt] = avShown(L);
+  const big = PEOPLE.snap(show, Object.assign({ w: 300, h: 250, frame: 'full', ry: A.ry }, opt));
+  const title = A.who === 'keeper' ? '🧑‍💼 ' + t('avKeeper') : '🙂 ' + (A.name ? t('avCust', { n: esc(A.name) }) : t('avNew'));
+  const sec = ([k, kind, fr]) => {
+    let h = '<div class="avsec">' + t(AV_LBL[k]) + '</div>';
+    if (kind === 'sw') return h + '<div class="avsw">' + PEOPLE.LOOKS[k].map(c => '<button class="' + (L[k] === c ? 'sel' : '') + '" style="background:' + c + '" data-act="avSet" data-k="' + k + '" data-v="' + c + '" aria-label="' + t(AV_LBL[k]) + ' ' + c + '"></button>').join('') + '</div>';
+    if (kind === 'chip') return h + '<div class="chips wrap">' + PEOPLE.LOOKS[k].map(v => '<button class="chip' + (L[k] === v ? ' sel' : '') + '" data-act="avSet" data-k="' + k + '" data-v="' + v + '">' + t(AV_NAME[k] + v) + '</button>').join('') + '</div>';
+    if (k === 'hat' && A.who === 'keeper' && A.uni) h += '<p class="muted small" style="margin:0 0 6px">' + t('avUniOn') + '</p>';
+    return h + '<div class="avgrid">' + PEOPLE.LOOKS[k].map(v => {
+      const one = Object.assign({}, L, { [k]: v }); if (k === 'hair') { one.hat = 'none'; one.glasses = 'none'; } if (k === 'top') one.extra = 'none';
+      const u = PEOPLE.snap(one, { w: 120, h: fr === 'head' ? 110 : 130, frame: fr, ry: k === 'extra' ? .9 : .25 });
+      return '<button class="avtile' + (L[k] === v ? ' sel' : '') + '" data-act="avSet" data-k="' + k + '" data-v="' + v + '">' + (u ? '<img src="' + u + '" alt="">' : '') + '<span class="avl">' + t(AV_NAME[k] + v) + '</span></button>';
+    }).join('') + '</div>';
+  };
+  return '<h2>' + title + '</h2><div class="avprev">' + (big ? '<img src="' + big + '" alt="">' : '') +
+    '<button class="avturn l" data-act="avTurn" data-v="-1" aria-label="' + t('avTurnL') + '">↺</button><button class="avturn r" data-act="avTurn" data-v="1" aria-label="' + t('avTurnR') + '">↻</button></div>' +
+    (A.who === 'keeper' ? '<button class="chip avuni' + (A.uni ? ' sel' : '') + '" data-act="avUni">🧢 ' + t('avUni') + ' · ' + t(A.uni ? 'on' : 'off') + '</button>' + (A.uni ? '<p class="muted small" style="margin:4px 0 0">' + t('avUniHint') + '</p>' : '') : '') +
+    '<div class="avtabs">' + AV_TABS.map(([e], i) => '<button class="chip' + (i === A.tab ? ' sel' : '') + '" data-act="avTab" data-v="' + i + '">' + e + ' ' + t('av_t' + i) + '</button>').join('') + '</div>' +
+    AV_TABS[A.tab][1].map(sec).join('') +
+    '<div class="row two" style="margin-top:14px"><button class="btn ghost" style="margin:0" data-act="avRnd">🎲 ' + t('avRnd') + '</button><button class="btn" style="margin:0" data-act="avSave">' + ic('check') + ' ' + t(A.who === 'keeper' ? 'save' : 'done') + '</button></div>';
 }

@@ -29,6 +29,28 @@ function avatar(k, s, hat, bg) {
     (hat ? '<i class="hat" style="font-size:' + Math.round(s * 0.44) + 'px">' + hat + '</i>' : '') + '</span>';
 }
 
+/* v17: faces. A customer (or a special customer) is shown as a little 3D picture of their look, drawn by people3d.js
+   (window.PEOPLE). Until it is ready the circle waits (data-pf is filled in a moment later); a phone without WebGL keeps the mascots. */
+function tint(c) {
+  const m = /^#([0-9a-f]{6})$/i.exec(c || ''); if (!m) return '#E2E8F0';
+  const n = parseInt(m[1], 16); return 'rgb(' + [n >> 16, (n >> 8) & 255, n & 255].map(v => Math.round(v * .45 + 255 * .55)).join(',') + ')';
+}
+function cface(c, s) {
+  const P = window.PEOPLE;
+  if (!c || (P && P.ok === false)) return avatar(c && c.mascot, s, c && c.hat, c && c.color);
+  const st = 'width:' + s + 'px;height:' + s + 'px;background:' + tint(c.color), u = P && P.face(c);
+  if (u) return '<span class="avt pf" style="' + st + '"><img src="' + u + '" alt=""></span>';
+  const key = { id: c.id, name: c.name, look: c.look, color: c.color, vip: c.vip };
+  return '<span class="avt pf' + (P ? ' pfw' : '') + '" style="' + st + '" data-pf="' + esc(JSON.stringify(key)) + '">' + mas(c.mascot, Math.round(s * .82)) + '</span>';
+}
+// an order's customer: the customer as they look now; a customer who was deleted keeps the look saved with the order
+function oface(o, s) {
+  return cface(S.customers.find(c => c.id === o.cid) || { id: o.cid, name: o.cname, look: o.clook, color: o.ccol, mascot: o.cmas, hat: o.chat, vip: o.vip }, s);
+}
+const custLook = c => (c && c.look ? Object.assign({}, c.look) : null);
+// a special customer (VIP or the season's visitor): always the same look, with a crown
+const vface = (V, s, bg) => cface({ id: 'vip_' + V.id, vip: V.id, mascot: V.m, hat: '👑', color: bg || '#FBBF24' }, s);
+
 // App logo "Little shop" (same drawing as the app icons).
 const LOGO_SVG = '<rect width="100" height="100" rx="24" fill="#14B8A6"/><rect x="20" y="40" width="60" height="44" rx="6" fill="#FFF6E8"/>' +
   '<rect x="16" y="24" width="68" height="16" rx="4" fill="#fff"/><rect x="16" y="24" width="11.3" height="16" fill="#F97316"/><rect x="38.6" y="24" width="11.3" height="16" fill="#F97316"/><rect x="61.3" y="24" width="11.3" height="16" fill="#F97316"/>' +

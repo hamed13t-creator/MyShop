@@ -92,7 +92,7 @@ async function cpuCatchUp(p) {
     const free = rnd(lines.reduce((a, l) => a + freeOf(l.x, l.q, unitLocal(l.x)), 0));
     p.seq = (p.seq || 0) + 1;
     const o = {
-      id, pid: p.id, n: p.seq, cid: c.id, cname: c.name, cmas: c.mascot, chat: c.hat, ccol: c.color, pers: c.pers, src: 'cpu', seen: false,
+      id, pid: p.id, n: p.seq, cid: c.id, cname: c.name, cmas: c.mascot, chat: c.hat, ccol: c.color, clook: custLook(c), pers: c.pers, src: 'cpu', seen: false,
       items: lines.map(l => ({ id: l.x.id, name: l.x.name, qty: l.q, unit: unitLocal(l.x) })),
       sub, free, freeDel, disc, pct, code: cp ? cp.code : '', total, cur: curCode(), xp: 0, cost: rnd(lines.reduce((a, l) => a + costOf(l.x) * l.q, 0)), fee,
       status: 'ordered', day: v.d, ts: v.t, review: null, tip: 0, tipc: 1
@@ -117,6 +117,7 @@ async function cpuCatchUp(p) {
   return res;
 }
 async function cpuRun(show) {            // called when a profile opens and when the app comes back to the screen
+  if (S.view === 'arrange') return;      // v18: the shop is closed while the kid arranges it: the robots wait
   if (S.cur) await arrivals(S.cur);
   const r = await cpuCatchUp(S.cur);
   if (!r) return;
@@ -128,7 +129,7 @@ async function cpuRun(show) {            // called when a profile opens and when
 const lostLine = l => LOST_E[l.why] + ' ' + t('lost_' + l.why, { c: esc(l.cname), i: esc(l.item) });
 function awayHtml(r) {
   const p = S.cur, pic = feat(p, 'pic'), n = r.orders.length;
-  const ords = r.orders.slice(0, 8).map(o => '<span class="awo">' + avatar(o.cmas, 34, o.chat, o.ccol) + '<i>' + o.items.map(i => catEmoji((S.products.find(x => x.id === i.id) || {}).cat)).join('') + '</i></span>').join('');
+  const ords = r.orders.slice(0, 8).map(o => '<span class="awo">' + oface(o, 34) + '<i>' + o.items.map(i => catEmoji((S.products.find(x => x.id === i.id) || {}).cat)).join('') + '</i></span>').join('');
   let lost = '';
   if (r.lost.length) {
     if (pic) {                                    // Starter: a friendly tip, no blame
@@ -145,7 +146,7 @@ function awayHtml(r) {
 }
 function cpuInfoHtml(c) {
   const mine = S.orders.filter(o => o.cid === c.id), last = mine.length ? mine[mine.length - 1].ts : 0;
-  return '<div class="center">' + avatar(c.mascot, 90, c.hat, c.color) + '<h2>🤖 ' + esc(c.name) + '</h2><p class="muted">' + t('moded_cpu') + '</p></div>' +
+  return '<div class="center">' + cface(c, 90) + '<h2>🤖 ' + esc(c.name) + '</h2><p class="muted">' + t('moded_cpu') + '</p></div>' +
     '<div class="tot"><span>' + t('favCats') + '</span><b>' + (c.favs.length ? c.favs.map(k => catEmoji(k) + ' ' + t('cat_' + k)).join(' · ') : '–') + '</b></div>' +
     (c.hunt ? '<div class="tot"><span>' + t('hunt') + '</span><b>🏷️</b></div>' : '') +
     '<div class="tot"><span>' + t('personality') + '</span><b>' + t('pers_' + c.pers) + '</b></div>' +
