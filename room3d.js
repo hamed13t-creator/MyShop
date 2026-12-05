@@ -202,12 +202,21 @@ function buildFurniture(p, cs, L) {
   if (R3.light) [[sh, 0, .05, 2.6, .9], [side, .15, 0, .9, 2.8], [ct, 0, .25, 2.9, 1.3]].forEach(([o, x, z, w, d]) => { const b = new THREE.Mesh(BLOB, BLOBM); b.rotation.x = -Math.PI / 2; b.scale.set(w, d, 1); b.position.set(x, .011, z); o.add(b); });   // light look: soft shadows under the furniture
   // the door (fixed on the back wall) swings on its hinge
   const dc = col(cs.door || '#14B8A6');
-  add(RB(1.5, 2.75, .05, .04), M(shade(dc, .8)), 3.3, 1.36, -3.075, g);
-  const hinge = part(grp(2.65, 0, -2.99, g)), door = grp(.65, 0, 0, hinge); G.door = hinge;
+  // v20: the doorway shows the street outside (it used to show the lower wall band when the door opened); white posts and a top frame
+  const out = plane(1.3, 2.6, outsideTex(eve), g); own(out.material); out.material.userData.keep = true; out.position.set(3.3, 1.3, -3.02); out.renderOrder = 1;
+  [[2.6, 1.36, .1, 2.75], [4.0, 1.36, .1, 2.75], [3.3, 2.69, 1.5, .1]].forEach(([x, y, w, h]) => add(RB(w, h, .1, .03), M(shade(dc, 1.5)), x, y, -3.0, g));
+  const hinge = part(grp(3.95, 0, -2.97, g)), door = grp(-.65, 0, 0, hinge); G.door = hinge;   // v20: hinged on the right, it opens from left to right into the shop
   add(RB(1.3, 2.6, .12, .08), M(dc), 0, 1.3, 0, door); add(SPH(.07, 10, 8), M('#FFC300'), -.5, 1.25, .1, door);
   add(RB(.8, .6, .04, .04), M(eve ? '#2B3A75' : '#BFE8FF'), 0, 2.25, .08, door);
   G.doorSign = plane(.8, .32, null, door); G.doorSign.position.set(0, 1.9, .085);
   bake(g); return g;
+}
+function outsideTex(eve) {                             // v20: what you see through the open door: sky, a pavement, a little tree
+  return tex(128, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h * .7); gr.addColorStop(0, eve ? '#1E2A5E' : '#7CC8FF'); gr.addColorStop(1, eve ? '#4B4A8A' : '#D8F1FF'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    g.fillStyle = eve ? '#2F3B5C' : '#8FD08A'; g.fillRect(0, h * .62, w, h * .1); g.fillStyle = eve ? '#55607A' : '#CFC6B8'; g.fillRect(0, h * .72, w, h * .28);
+    g.strokeStyle = eve ? '#454F69' : '#B5AB9B'; g.lineWidth = 3; for (let y = h * .78; y < h; y += 22) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+    g.fillStyle = eve ? '#263850' : '#3FA34D'; g.beginPath(); g.arc(w * .75, h * .5, 26, 0, 7); g.fill(); g.fillStyle = '#7A4A2A'; g.fillRect(w * .75 - 4, h * .55, 8, h * .1);
+    if (eve) { g.fillStyle = '#FFF7C2'; [[20, 30], [90, 50], [50, 80]].forEach(([x, y]) => g.fillRect(x, y, 3, 3)); } });
 }
 function doorSignTex(open) {
   return tex(256, 102, (g, w, h) => { g.fillStyle = '#fff'; g.beginPath(); g.roundRect(4, 4, w - 8, h - 8, 14); g.fill(); g.fillStyle = open ? '#16A34A' : '#DC2626';
@@ -346,18 +355,14 @@ function nestModel(id, g) {
 const to3 = ([x, y]) => [-3.9 + (x - 14) / 372 * 8.1, -2.3 + (y - 150) / 126 * 5.6];
 const to2 = (x, z) => [Math.round(14 + (x + 3.9) / 8.1 * 372), Math.round(150 + (z + 2.3) / 5.6 * 126)];
 const DEF3 = { plant: [1.15, -.1], plant2: [-2.5, 3.0], pet: [.3, 2.6], pet2: [-1.4, 2.7], nest: [-3.4, 1.7], nest2: [-2.1, 2.85] };
-const WS3 = [[-3.3, 3.45, 'b'], [1.25, 3.45, 'b'], [-4.08, 2.75, 'l', 1.7], [2.35, 3.55, 'b'], [3.3, 3.65, 'b'], [-4.08, 3.2, 'l', .45]];   // wall slots: x, y, wall, z on the left wall
-const WSLOT_POS = i => { const s = WS3[i]; return s[2] === 'b' ? [s[0], s[1], -3.05, 0] : [-4.05, s[1], s[3], Math.PI / 2]; };
 const SHELF_X = i => -.85 + (-1.65 + (i % 4) * 1.1), SHELF_Y = i => i < 4 ? 2.67 : 1.57;
 const SIDE_P = j => [-3.65, .62 + (j >> 1) * .7, -.95 + (j & 1) * 1.2];
-const AQ3 = [3.15, 1.65], CAGE3 = [2.15, -2.35], KEEP3 = [-1.4, .35, -.15], VIP3 = [.9, 2.25];
 /* places customers walk to: the door, a shelf, the queue at the counter */
-const DOOR3 = [3.3, -2.75], IN3 = [3.1, -1.9], Q3 = [[-.75, 2.0], [.2, 2.2]];
+const DOOR3 = [3.3, -2.75];
 
 /* ---------- a walking grid (0.25 m): what blocks people and pets ---------- */
 const GS = .25, GX0 = -4.1, GZ0 = -3.1, NX = 42, NZ = 34;            // v19: the grid of the biggest room (layout.js LNX, LNZ)
 let BLOCK = new Uint8Array(NX * NZ);
-function blockBox(x0, z0, x1, z1) { for (let i = 0; i < NX; i++) for (let j = 0; j < NZ; j++) { const x = GX0 + (i + .5) * GS, z = GZ0 + (j + .5) * GS; if (x > x0 && x < x1 && z > z0 && z < z1) BLOCK[j * NX + i] = 1; } }
 function makeGrid(p) { const L = layout(p); BLOCK = layGrid(L.items, L.lay); }   // v18: from the layout (layout.js), the same 25 cm cells
 
 /* ---------- v18: the layout (layout.js keeps the rules; the Arrange screen changes ED.lay) ---------- */
@@ -548,7 +553,6 @@ function bindAnchors() {
     if (G.vip && G.vipId !== vid) { drop(G.vip); G.vip = null; }
     if (!G.vip) { G.vipId = vid; G.vip = person(lookFor({ id: 'vip_' + vid }), { crown: true }); scene.add(G.vip); } { const L = layout(S.cur), [x, z] = LP(L, 'counter', 2.0, 1.6); G.vip.position.set(x, 0, z); G.vip.rotation.y = poseOf(L, 'counter').ry - 2.6; } G.vip.visible = !ROOM.edit; A(vip, G.vip, .45, .9, 1.0); } else if (G.vip) G.vip.visible = false;
   roomEl.querySelectorAll('.ledge,.nail').forEach(el => el.classList.add('a3h'));
-  roomEl.querySelectorAll('.wslot').forEach((el, i) => { const [x, y, z, ry] = WSLOT_POS(i); const o = grp(x, y, z); o.rotation.y = ry; o.updateMatrixWorld(); A(el, o, .38, .3, 0); anchors[anchors.length - 1].big = true; });   // empty slots lie under the things
 }
 const _v = new THREE.Vector3(), _b = new THREE.Box2();
 function placeAnchors() {
@@ -639,7 +643,7 @@ function animWorld(now, T) {
   if (G.parrot) G.parrot.rotation.z = Math.sin(T * 1.6) * .25 * (roomEl.querySelector('.pswing.talk') ? 2 : 1);
   if (G.tree && G.tree.userData.bulbs) { const B = G.tree.userData.bulbs; B.cols.forEach((c, i) => B.im.setColorAt(i, ((T * 2 + i) | 0) % 3 ? c : B.dim)); B.im.instanceColor.needsUpdate = true; }
   if (G.lamps) G.lamps.forEach((l, i) => l.rotation.z = Math.sin(T * .8 + i) * .03);
-  const open = roomEl.classList.contains('dopen'); G.doorA = (G.doorA || 0) + ((open ? 1 : 0) - (G.doorA || 0)) * .15; G.door.rotation.y = -G.doorA * 1.25;
+  const open = roomEl.classList.contains('dopen'); G.doorA = (G.doorA || 0) + ((open ? 1 : 0) - (G.doorA || 0)) * .15; G.door.rotation.y = G.doorA * 1.25;
   if (G.coins) { const k = (now - G.coins.t0) / 1100; if (k > 1) { G.coins.g.visible = false; G.coins = null; } else G.coins.g.children.forEach((c, i) => { const q = Math.max(0, k - i * .08) / .8; c.visible = q > 0 && q < 1; c.position.set(.15 + q * (.45 + (i % 2 ? .15 : -.15)), .35 + Math.sin(q * Math.PI) * .6, .35 + q * 1.1); c.rotation.z = T * 6 + i; }); }
 }
 R3.coins = () => { if (!G.reg || reduce()) return; if (!G.coinG) { G.coinG = grp(0, 0, 0, G.reg); for (let i = 0; i < 5; i++) { const c = add(CYL(.11, .11, .03, 18), GLOW('#FFC86A'), 0, 0, 0, G.coinG); c.rotation.x = Math.PI / 2; } } G.coinG.visible = true; G.coins = { g: G.coinG, t0: performance.now() }; kick(); };
@@ -688,18 +692,6 @@ R3.mount = room => {
   sync(); anchors.length = 0; bindAnchors(); edMount(room); need = 3; kick();
   room.classList.add('r3d'); room.classList.remove('r3wait');
   return true;
-};
-R3.pick = (e, wall) => {                               // pointer -> 2D room coordinates, for the old "move decorations" mode
-  const r = roomEl.getBoundingClientRect(), ndc = new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), ray = new THREE.Raycaster(); ray.setFromCamera(ndc, cam);
-  if (!wall) { const p = new THREE.Vector3(); if (!ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), p)) return null; return to2(Math.max(-3.9, Math.min(4.2, p.x)), Math.max(-2.3, Math.min(3.3, p.z))); }
-  let best = 0, bd = 1e9; WS3.forEach((s, i) => { const [x, y, z] = WSLOT_POS(i), v = new THREE.Vector3(x, y, z).project(cam), d = Math.hypot(v.x - ndc.x, (v.y - ndc.y) * .7); if (d < bd) { bd = d; best = i; } });
-  return WSLOTS[best];
-};
-R3.dragMove = (k, xy, wall) => {                       // the old "move decorations" mode: the 3D thing follows the finger
-  const an = (G._decor && G._decor.userData.anchors) || {};
-  if (wall) { const o = an['w:' + k], i = WSLOTS.findIndex(q => q[0] === xy[0] && q[1] === xy[1]); if (o && i >= 0) { const [x, y, z, ry] = WSLOT_POS(i); o.position.set(x, y, z); o.rotation.y = ry; } }
-  else { const o = an['f:' + k] || (pets.get(k) || {}).o, [x, z] = to3(xy); if (o) { o.position.x = x; o.position.z = z; } }
-  RN.shadowMap.needsUpdate = true; need = 2; kick();
 };
 /* ---------- v18: the Arrange screen (Decor > Move): tap a thing, drag it on the floor or along the walls, turn it, undo ----------
    layout.js says where things may go; this part draws the grid, the green or red spot and the name tag, and moves the 3D parts. */
@@ -894,7 +886,7 @@ R3.edUndo = () => {
   if (typeof sfx !== 'undefined') sfx.pop(); edShow(); edSave();
 };
 R3.edReload = sel => {                                  // v19: a thing came out of the storage tray or went into it
-  const p = S.cur, L = layOf(p, null, ED.lay);
+  const p = S.cur, L = layOf(p, null, p.room.lay || ED.lay);     // v20: p.room.lay, where Put away has just moved the second plant up
   ED.items = L.items; ED.lay = JSON.parse(JSON.stringify(L.lay)); ED.undo = []; ED.sel = sel && ED.lay[sel] ? sel : null; ED.drag = null;
   p.room.lay = JSON.parse(JSON.stringify(ED.lay));
 };
@@ -925,6 +917,7 @@ R3.restart = () => {                                    // a new look was chosen
   GC.forEach(g => g.dispose()); GC.clear(); MC.forEach(m => m.dispose()); MC.clear(); R3.on = false; R3.fail = false;
 };
 R3.petsOk = () => [...pets.values()].every(q => { const [i, j] = cell(q.o.position.x, q.o.position.z); return q.path || q.nap || !BLOCK[j * NX + i]; });   // for the tests: a resting pet stands on open floor
+R3.doorState = () => G.door ? { ry: +G.door.rotation.y.toFixed(3), x: +G.door.position.x.toFixed(2) } : null;   // for the tests
 R3.sigs = () => Object.assign({}, built);
 R3.state = () => ({ frames: R3.frames || 0, on: R3.on, light: R3.light, calls: RN ? RN.info.render.calls : 0, tris: RN ? RN.info.render.triangles : 0, parts: Object.keys(built), people: people.size, pets: pets.size, anchors: anchors.length });
 R3.pref = pref;

@@ -3,7 +3,6 @@
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-const round2 = v => Math.round(v * 100) / 100;
 /* kids may type Arabic-Indic digits and Arabic separators: turn them into normal numbers */
 const normDigits = s => {
   let v = String(s == null ? '' : s).replace(/[\u0660-\u0669]/g, c => c.charCodeAt(0) - 0x660).replace(/[\u06F0-\u06F9]/g, c => c.charCodeAt(0) - 0x6F0).replace(/[\u2212\u2013]/g, '-').replace(/\s/g, '');

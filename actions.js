@@ -611,6 +611,7 @@ const ACT = {
     if (!R3D_LOOKS.includes(d.v)) return;
     try { localStorage.setItem(R3D_KEY, d.v); } catch (e) { /* private mode: only for this visit */ }
     if (window.ROOM3D && ROOM3D.restart) ROOM3D.restart();
+    ROOM.edit = false;                                     // v20: the old drag mode belongs to the classic room only
     G3D = d.v !== 'flat' && !!(window.ROOM3D && ROOM3D.ready);
     sfx.pop(); sheet(decorHtml()); render();
   },
@@ -624,7 +625,7 @@ const ACT = {
   roomEditDone() { ROOM.edit = false; sfx.pop(); render(); },
   /* v19: the storage tray, Put away and ready-made layouts (Arrange screen) */
   async trayPut(d) {
-    const p = S.cur, before = Object.keys(layItems(p));
+    const p = S.cur, before = Object.keys(layItems(p)), ed = window.ROOM3D && ROOM3D.edState && ROOM3D.edState().lay; if (ed) p.room.lay = ed;   // v20: start from the places on screen
     if (d.k === 'rug') { p.room.rug = p.room.rug0 || ROOM_RUGS[0]; }
     else if (d.k === 'item') { if (wallFull(p) || !fitsWith(p, () => { p.room.items = p.room.items.concat(d.id); })) { toast(t('wallFull'), '✋'); sfx.err(); return; } p.room.items = p.room.items.concat(d.id); }
     else if (d.k === 'home') { if (!fitsWith(p, () => { delete p.homes[d.id]; })) { toast(t('spaceFull'), '📐'); sfx.err(); return; } delete p.homes[d.id]; }
@@ -634,7 +635,8 @@ const ACT = {
     if (window.ROOM3D && ROOM3D.edReload) ROOM3D.edReload(add || null); sfx.pop(); await saveP(); render();
   },
   async trayAway() {
-    const p = S.cur, k = window.ROOM3D && ROOM3D.edState().sel; if (!k || !layAwayOk(k)) return;
+    const p = S.cur, st = window.ROOM3D && ROOM3D.edState(), k = st && st.sel; if (!k || !layAwayOk(k)) return;
+    if (st.lay) p.room.lay = st.lay;                       // v20: start from the places on screen
     const two = k.endsWith('2');
     if (k === 'rug') { p.room.rug0 = p.room.rug; p.room.rug = ''; }
     else if (k === 'w:poster') delete p.eq.poster;
@@ -642,7 +644,7 @@ const ACT = {
     else if (k.startsWith('nest')) { const d = eqOf(p, 'pet', two); if (d) p.homes[d.id] = false; }
     else if (k.startsWith('plant')) { const d = eqOf(p, 'plant', two); if (d) decorOff(p, d); }
     else if (k === 'aqua' || k === 'cage') delete p.eq[k];
-    if (p.room.lay) delete p.room.lay[k];
+    if (p.room.lay && !k.startsWith('plant')) delete p.room.lay[k];   // v20: decorOff already moved the second plant's place up (it must not jump)
     if (window.ROOM3D && ROOM3D.edReload) ROOM3D.edReload(null); sfx.pop(); await saveP(); render();
     toast(t('lay_awayDone'), '🧺');
   },

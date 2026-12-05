@@ -283,7 +283,7 @@ function roomHtml(p, open) {
 function roomDrag(room) {
   let el = null, k = '', box = null;
   const raw = e => [(e.clientX - box.left) / box.width * RW, (e.clientY - box.top) / box.height * RH];
-  const pos = e => { if (r3on()) { const q = ROOM3D.pick(e, ONWALL(k)); if (q) return q; } const [x, y] = raw(e);
+  const pos = e => { const [x, y] = raw(e);           // v20: only the classic room uses this mode (the 3D room has the Arrange screen)
     return ONWALL(k) ? [Math.round(Math.max(14, Math.min(334, x))), Math.round(Math.max(24, Math.min(200, y)))] : [Math.round(Math.max(14, Math.min(386, x))), Math.round(Math.max(150, Math.min(276, y)))]; };
   room.addEventListener('pointerdown', e => {
     const t0 = e.target.closest('.rdec'); if (!t0 || !ROOM.edit || room.classList.contains('arr')) return;
@@ -292,7 +292,7 @@ function roomDrag(room) {
     el.getAnimations().forEach(a => a.cancel());
     el.classList.add('drag'); e.preventDefault();
   });
-  room.addEventListener('pointermove', e => { if (!el) return; const [x, y] = pos(e); if (r3on()) ROOM3D.dragMove(k, [x, y], ONWALL(k)); else { el.style.left = rx(x); el.style.top = ry(y); } });
+  room.addEventListener('pointermove', e => { if (!el) return; const [x, y] = pos(e); el.style.left = rx(x); el.style.top = ry(y); });
   const up = async e => {
     if (!el) return; const [x, y] = pos(e); el.classList.remove('drag'); el = null;
     const p = S.cur, r = p.room;

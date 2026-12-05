@@ -745,8 +745,6 @@ body.fullv .redit,body.fullv .stockline{display:none}
 .room.r3d .walker.a3 .bub{top:-26px;font-size:16px}
 .room.r3d .pcage.a3 .pbub{font-size:12px;line-height:1.3;padding:2px 7px;background:#fff;color:#111;white-space:nowrap;top:auto;bottom:100%;left:50%;transform:translateX(-50%)}
 .room.r3d .rsign.a3{max-width:none}
-.room.r3d .wslot.a3{border:2px dashed rgba(255,255,255,.85)!important;background:rgba(0,0,0,.12)!important}
-.room.r3d.edit .rdec.a3{outline:2px dashed #fff;outline-offset:0;box-shadow:0 0 0 2px var(--accent)!important}
 .room.r3d .rdec.pet.a3{z-index:7}
 .room.r3d .rdec.a3[hidden],.room.r3d .a3[hidden]{display:none}
 .room.r3d.closed .a3{filter:none!important}
@@ -803,3 +801,5 @@ button.rkeeper{border:0;background:none;padding:0;cursor:pointer;font:inherit;co
 .lcard{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px;border:2px solid transparent;border-radius:16px;background:var(--surface2);color:inherit;font:inherit;cursor:pointer}
 .lcard:active{border-color:var(--accent)}.lcard b{font-size:13px}
 .lmap{width:100%;height:auto;display:block;border-radius:8px}
+.space{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:13px;font-weight:700}
+.space .xp{flex:1;margin:0}
