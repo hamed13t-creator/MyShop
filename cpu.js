@@ -36,7 +36,7 @@ async function cpuCatchUp(p) {
   const res = { orders: [], lost: [], cash: 0 };
   if (cpu.last > now + 48 * 36e5) { cpu.last = now; await saveP(); return res; }   // restored backup or wrong clock: start again from now
   if (now <= cpu.last) return res;                              // clock moved back: nothing, and last is never lowered
-  const from = Math.max(cpu.last, now - 864e5), cs = cpuCusts(), L = cpuLv(p);
+  const from = Math.max(cpu.last, now - 864e5), cs = cpuCusts(), L0 = cpuLv(p), h2 = helperWorks(p, 'h2'), L = h2 ? Object.assign({}, L0, { cap: L0.cap + 4, busy: L0.busy + 10 }) : L0;   // v24: helper 2 serves at the second counter
   const SHOW = feat(p, 'room') ? onShow() : S.products;          // v12: robots only buy what is on a shelf, not in the stockroom
   if (!feat(p, 'cpu') || !cs.length || !SHOW.length) { cpu.last = now; await saveP(); res.empty = feat(p, 'cpu') && cs.length > 0; return res; }
   const visits = [];
@@ -66,7 +66,7 @@ async function cpuCatchUp(p) {
     const inCat = SHOW.filter(x => (x.cat || 'other') === cat), w = inCat.map(x => (c.hunt && x.disc ? 1.5 : 1) * (itemDeal(x) ? 2 : 1));
     let r = rng() * w.reduce((a, b) => a + b, 0), x = inCat[0];
     for (let j = 0; j < inCat.length; j++) { r -= w[j]; if (r <= 0) { x = inCat[j]; break; } }
-    if (x.qty < 1 && feat(p, 'autofill') && shelfFill(x)) touchedP.add(x);      // Starter: the shelf refills by itself
+    if (x.qty < 1 && (feat(p, 'autofill') || helperWorks(p, 'h1')) && shelfFill(x)) touchedP.add(x);      // Starter: the shelf refills by itself (v24: or helper 1 does it)
     if (x.qty < 1) { lose(v, 'stock', x); continue; }
     // 2. is the price right?
     const ratio = unitLocal(x) / mktFor(p, cat, v.d), ev = v.d === today() ? todayEvent(p) : null;
@@ -98,6 +98,8 @@ async function cpuCatchUp(p) {
       status: 'ordered', day: v.d, ts: v.t, review: null, tip: 0, tipc: 1
     };
     lines.forEach(l => { l.x.qty -= l.q; touchedP.add(l.x); });
+    helperFill(p).forEach(x => touchedP.add(x));                    // v24: helper 1 fills shelves under 3
+    if (h2 && dayN[v.d] % 2 === 1) { o.h2 = 1; hlog(p, 'h2', 'o'); }   // v24: every second robot order is served at the second counter
     B.left = Math.max(0, rnd(B.left - total)); c.orders = (c.orders || 0) + 1; c.spent = rnd((c.spent || 0) + total); touchedC.add(c);
     res.cash = rnd(res.cash + earn(p, total, 'sale'));
     p.st.rev = rnd(p.st.rev + total); p.st.sold += count; p.st.orders++;
@@ -119,6 +121,7 @@ async function cpuCatchUp(p) {
 async function cpuRun(show) {            // called when a profile opens and when the app comes back to the screen
   if (S.view === 'arrange') return;      // v18: the shop is closed while the kid arranges it: the robots wait
   if (S.cur) await arrivals(S.cur);
+  if (S.cur) await billsRun(S.cur);                          // v24: wages and the weekly bills
   const r = await cpuCatchUp(S.cur);
   if (!r) return;
   if (show && (r.orders.length || r.lost.length)) { if (r.orders.length) sfx.cha(); sheet(awayHtml(r)); }
@@ -209,7 +212,24 @@ function reportTip(w) {
   if (!w.orders) return t('tip_none');
   return t('tip_good');
 }
-function reportHtml() {
+/* v24: the real profit: the profit on sales minus wages, rent and electricity (from the cash book), and the money per m2 of floor */
+function realWeek(p, led, end, w) {
+  const days = [0, 1, 2, 3, 4, 5, 6].map(i => addDays(end, -i)), c = { wage: 0, rent: 0, power: 0 };
+  (led || []).forEach(l => { if (days.includes(l.day) && l.k in c) c[l.k] = rnd(c[l.k] - l.a); });
+  const sz = LSIZE[Math.max(0, Math.min(2, p.room.sz | 0))], area = Math.round((sz[0] + 4.1) * (sz[1] + 3.1)), real = rnd(w.profit - c.wage - c.rent - c.power);
+  const H = { h1f: 0, h2o: 0 }; days.forEach(d => { const D = (p.hlog || {})[d] || {}; H.h1f += D.h1f || 0; H.h2o += D.h2o || 0; });
+  return Object.assign(c, { real, area, m2: rnd(real / area), H });
+}
+function realHtml(p, led, end, w, prev) {
+  const R = realWeek(p, led, end, w), P = realWeek(p, led, addDays(end, -7), prev), tr = (a, b) => a > b ? ' 📈' : a < b ? ' 📉' : '';
+  const row = (e, k, v, neg) => '<div class="tot"><span>' + e + ' ' + t(k) + '</span><b class="' + (neg ? 'neg' : '') + '">' + (neg && v ? '−' : '') + money(v) + '</b></div>';
+  return '<h3 class="sech">💼 ' + t('realT') + '</h3>' + row('📈', 'goodsProfit', rnd(w.profit)) + (R.wage ? row('👥', 'lk_wage', R.wage, 1) : '') + row('🏠', 'lk_rent', R.rent, 1) + row('💡', 'lk_power', R.power, 1) +
+    '<div class="tot big"><span>💰 ' + t('realProfit') + '</span><b class="' + (R.real < 0 ? 'neg' : 'pos') + '">' + money(R.real) + tr(R.real, P.real) + '</b></div>' +
+    '<div class="tot"><span>📐 ' + t('perM2H') + ' <small class="muted">(' + bdi(R.area + ' m²') + ')</small></span><b>' + money(R.m2) + tr(R.m2, P.m2) + '</b></div>' +
+    (helperOf(p, 'h1') ? '<p class="small">🧑‍🔧 ' + t('h1Week', { n: esc(helperName(p, 'h1')), k: R.H.h1f }) + '</p>' : '') +
+    (helperOf(p, 'h2') ? '<p class="small">🧾 ' + t('h2Week', { n: esc(helperName(p, 'h2')), k: R.H.h2o }) + '</p>' : '');
+}
+function reportHtml(led) {
   const p = S.cur, end = today(), w = weekStats(end), prev = weekStats(addDays(end, -7)), pic = feat(p, 'pic');
   const trend = (a, b) => a > b ? ' 📈' : a < b ? ' 📉' : '';
   const box = (e, v, k) => '<div class="metric"><b>' + e + ' ' + v + '</b><span>' + t(k) + '</span></div>';
@@ -220,6 +240,7 @@ function reportHtml() {
     box('⭐', w.stars == null ? '–' : w.stars + (prev.stars != null ? trend(w.stars, prev.stars) : ''), 'rating') +
     (w.lost ? box('🙁', w.lost, 'missed') : '') + '</div>' +
     (w.top ? '<div class="tot big"><span>🏆 ' + t('bestSeller') + '</span><b>' + esc(w.top) + ' ' + bdi('×' + w.topN) + '</b></div>' : '') +
+    (staffOn(p) ? realHtml(p, led, end, w, prev) : '') +
     (w.free ? '<p class="small">🎁 ' + t('dealGave', { n: money(rnd(w.free)) }) + '</p>' : '') + discEffect() + '<div class="hintbox">💡 ' + reportTip(w) + '</div><button class="btn big" data-act="closeSheet">' + t('done') + '</button>';
 }
 

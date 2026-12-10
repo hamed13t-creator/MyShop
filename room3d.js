@@ -159,6 +159,13 @@ function buildShell(p, cs) {
   const lw = new THREE.Mesh(geo('pllw' + D, () => new THREE.PlaneGeometry(D + .1, 4.4)), wl); lw.position.set(-4.095, 2.3, cz + .1); lw.rotation.y = Math.PI / 2; lw.receiveShadow = true; g.add(lw);
   add(RB(W + .1, .9, .06, .03), M(shade(wall, .93)), cx + .1, .45, -3.06, g); add(RB(.06, .9, D + .1, .03), M(shade(wall2, .93)), -4.06, .45, cz + .1, g);
   if (r.dado && feat(p, 'room')) dadoBands(g, r.dado, cs, W, D, cx, cz);                   // v23: the lower wall the kid chose
+  if (staffOn(p)) {                                      // v24: the side door to the warehouse (left wall, at the front)
+    const sd = grp(-4.05, 0, LAY.z1 - 1.0, g); sd.rotation.y = Math.PI / 2; add(RB(1.3, 2.4, .06, .03), M('#5A4632'), 0, 1.2, -.01, sd);
+    [[-.7, 1.25, .1, 2.55], [.7, 1.25, .1, 2.55], [0, 2.5, 1.5, .1]].forEach(([x, y, w, h]) => add(RB(w, h, .12, .03), M('#F5F5F5'), x, y, .02, sd));
+    const lf = grp(-.62, 0, .05, sd); lf.rotation.y = -1.0; add(RB(1.25, 2.35, .07, .04), M('#F4A261'), .62, 1.18, 0, lf); add(SPH(.05, 10, 8), M('#FFC300'), 1.1, 1.15, .06, lf);
+    [[-.3, .22, -.25, '#C8A06A'], [.28, .22, -.35, '#D9B37D'], [-.05, .62, -.3, '#B98C54']].forEach(([x, y, z, c]) => add(RB(.4, .4, .4, .03), M(c), x, y, z, sd));
+    signPlane(sd, 1.4, .38, '🏬 ' + t('whT'), '#264653', '#FFFFFF', 0, 2.85, .08); G.whDoor = grp(0, 1.2, .1, sd); G.whDoor.userData.part = true;
+  } else G.whDoor = null;
   // floor with its pattern
   const ftx = floorTex(r.floor || 'wood', fl, fl2); ftx.repeat.set(ftx.repeat.x * kw, ftx.repeat.y * kd);
   const ft = own(new THREE.MeshStandardMaterial({ color: '#fff', roughness: .85, map: ftx }));
@@ -479,6 +486,9 @@ const FMODEL = {
     const d = eqOf(p, 'pet') && eqOf(p, 'pet').id === 'pet_dog' ? eqOf(p, 'pet') : eqOf(p, 'pet', 1); signPlane(g, .7, .2, d ? t('d_' + d.id) : '🐾', '#FFFFFF', '#6B3F1F', 0, .9, .62); add(RB(.9, .05, .5, .02), M('#9B5DE5'), 0, .03, .85, g); },
   cattw: g => { add(RB(1.4, .15, 1.1, .05), M('#B08968'), 0, .075, 0, g); [[0, .5, 1.2, .9], [.2, 1.25, .8, .7], [-.15, 1.9, .7, .6]].forEach(([x, y, w, d]) => add(RB(w, .12, d, .04), M('#D4A373'), x, y, 0, g));
     [[0, .25, .5], [.2, .9, .7], [-.15, 1.6, .6]].forEach(([x, y, h]) => add(CYL(.12, .12, h, 12), M('#E9D8A6'), x, y, 0, g)); add(SPH(.08, 10, 8), M('#FF4D6D'), .5, .45, .3, g); add(CYL(.01, .01, .3, 4), M('#999'), .5, .62, .3, g); },
+  counter2: (g, W) => { add(RB(2.0, 1.05, .7, .15), W.body, 0, .525, .1, g); add(RB(2.15, .12, .85, .06), W.light, 0, 1.1, .1, g);     // v24: the second till (helper 2 stands behind it)
+    const rg = grp(-.45, 1.16, .05, g); add(RB(.5, .32, .42, .1), M('#334155'), 0, .16, 0, rg); add(geo('regscr', () => new THREE.BoxGeometry(.32, .12, .02)), GLOW('#9FF2D0'), 0, .24, .22, rg); add(RB(.42, .05, .18, .03), M('#FFC300'), 0, .02, .27, rg);
+    add(CYL(.02, .02, .7, 6), M('#334155'), .8, 1.5, .3, g); signPlane(g, .9, .3, '🧾 ' + t('fu_counter2'), '#2A9D8F', '#FFFFFF', .8, 1.95, .32); },
   play: g => { const sl = grp(-.55, 0, -.3, g); add(RB(.5, 1.0, .5, .05), M('#4D9BFF'), 0, .5, 0, sl); add(RB(.45, .06, 1.3, .03), M('#FFD23F'), 0, .5, .75, sl).rotation.x = .75;
     for (let i = 0; i < 4; i++) add(RB(.5, .04, .1, .01), M('#2F3E66'), 0, .2 + i * .22, -.28, sl);
     const bp = grp(.55, 0, .2, g); add(TOR(.5, .12, 10, 24), M('#7C5CFF'), 0, .2, 0, bp).rotation.x = Math.PI / 2; add(CYL(.5, .5, .15, 20), M('#3B2A6B'), 0, .08, 0, bp);
@@ -579,6 +589,66 @@ function buildDecor(p, cs, L) {
   bake(g); g.userData.fl = fl; g.userData.anchors = anchorsOut; return g;
 }
 
+/* ---------- v24: the warehouse room (its own little room behind the side door) and the helpers in the shop ---------- */
+let WHM = false;                                        // the warehouse is on screen (the shop's things wait hidden)
+const WHB = { x0: -4, x1: 4, z0: -3, z1: 3 };
+const RACK_AT = i => [-3.0 + (i % 4) * 1.55, i < 4 ? -2.45 : -.2];
+function rack3(g, boxes, hue) {                         // a blue and orange rack with up to 12 boxes (4 levels of 3)
+  [[-.62, -.27], [.62, -.27], [-.62, .27], [.62, .27]].forEach(([x, z]) => add(RB(.07, 2.3, .07, .02), M('#1D3A8A'), x, 1.15, z, g));
+  [.1, .75, 1.4, 2.05].forEach(y => { add(RB(1.32, .06, .6, .02), M('#9CA3AF'), 0, y, 0, g); [-.29, .29].forEach(z => add(RB(1.32, .07, .05, .02), M('#F4A261'), 0, y + .02, z, g)); });
+  for (let i = 0; i < boxes; i++) { const lv = (i / 3) | 0, x = -.42 + (i % 3) * .42, y = [.1, .75, 1.4, 2.05][lv] + .2, c = hue[i % hue.length];
+    add(RB(.36, .34, .42, .04), M('#C8A06A'), x, y, 0, g); add(RB(.37, .05, .1, .01), M('#E9D8A6'), x, y + .15, 0, g); add(RB(.12, .1, .01, .01), M(c), x, y + .02, .215, g); }
+}
+function buildWh(p, cs) {
+  const g = grp(), w = p.wh || {}, racks = staffOn(p) ? w.racks | 0 : 0, mx = RACK.max[w.big ? 1 : 0], used = whUsed(p), base = WH_CAP[tierIx(p)];
+  const fl = floorTex('tiles', '#D9D4CC', '#C9C3BA'); fl.repeat.set(4, 3);
+  add(RB(8.5, .6, 6.5, .3), M('#B8B0A4'), 0, -.3, 0, g);
+  const f = new THREE.Mesh(geo('plwhf', () => new THREE.PlaneGeometry(8, 6)), own(new THREE.MeshStandardMaterial({ map: fl, roughness: .9 }))); f.rotation.x = -Math.PI / 2; f.position.y = .004; f.receiveShadow = true; g.add(f);
+  const wt = pattern('panels', '#E8E1D5', 9, 4.4, [5, 1]), wm = own(new THREE.MeshStandardMaterial({ color: '#fff', roughness: .9, map: wt }));
+  add(RB(8.5, 4.2, .3, .15), M('#E8E1D5'), 0, 2.1, -3.15, g); add(RB(.3, 4.2, 6.5, .15), M('#DCD4C6'), -4.15, 2.1, 0, g);
+  const bw = new THREE.Mesh(geo('plwhb', () => new THREE.PlaneGeometry(8.1, 4.1)), wm); bw.position.set(0, 2.05, -2.995); g.add(bw);
+  // the delivery door (back wall, right) with yellow and black stripes and a sign
+  add(RB(2.7, 2.8, .1, .03), M('#1E2A5A'), 2.75, 1.4, -2.95, g); for (let i = 0; i < 9; i++) add(RB(2.6, .04, .04, .01), M('#2C3B78'), 2.75, .25 + i * .3, -2.89, g);
+  const st = plane(2.9, .26, tex(512, 46, (q, W, H) => { for (let x = -H; x < W; x += 40) { q.fillStyle = (x / 40) % 2 ? '#1F2937' : '#FACC15'; q.beginPath(); q.moveTo(x, H); q.lineTo(x + 20, 0); q.lineTo(x + 40, 0); q.lineTo(x + 20, H); q.fill(); } }), g); own(st.material); st.position.set(2.75, 2.95, -2.94);
+  signPlane(g, 1.9, .42, '🚚 ' + t('whDeliv'), '#F97316', '#FFFFFF', 2.75, 3.45, -2.93);
+  // the door back to the shop (left wall, front)
+  const sd = grp(-3.97, 0, 1.6, g); sd.rotation.y = Math.PI / 2; add(RB(1.4, 2.5, .08, .04), M('#F4A261'), 0, 1.25, 0, sd); add(SPH(.06, 10, 8), M('#FFC300'), .5, 1.2, .07, sd);
+  [[-.75, 1.3, .1, 2.7], [.75, 1.3, .1, 2.7], [0, 2.6, 1.6, .1]].forEach(([x, y, ww, hh]) => add(RB(ww, hh, .12, .03), M('#F5F5F5'), x, y, .02, sd));
+  signPlane(sd, 1.3, .36, '🏪 ' + t('shopT'), '#14B8A6', '#FFFFFF', 0, 3.0, .06);
+  // pallets with the boxes the warehouse held before the racks (its base size), along the left wall
+  const hue = S.products.map(x => '#' + new THREE.Color().setHSL((hash(x.id) % 360) / 360, .65, .6).getHexString()).concat(['#4D9BFF']);
+  const onBase = Math.min(used, base), nb = Math.ceil(onBase / 10), np = Math.ceil(base / 40);
+  for (let k = 0; k < np; k++) { const px = -3.35, pz = -1.6 + k * 1.05; if (pz > 1.0) break; add(RB(.9, .14, .9, .02), M('#B98C54'), px, .07, pz, g);
+    for (let j = 0; j < 4; j++) { const n = k * 4 + j; if (n >= nb) break; add(RB(.4, .36, .4, .04), M('#C8A06A'), px + (j % 2 ? .21 : -.21), .32 + (j >> 1) * .38, pz + (j % 2 ? .2 : -.2), g); add(RB(.12, .1, .01, .01), M(hue[n % hue.length]), px + (j % 2 ? .21 : -.21), .32 + (j >> 1) * .38, pz + (j % 2 ? .2 : -.2) + .205, g); } }
+  // the racks: bought ones with their boxes (one box = 5 things), the free places as dashed outlines
+  let left = Math.max(0, used - base);
+  for (let i = 0; i < mx; i++) { const [x, z] = RACK_AT(i), r = grp(x, 0, z, g);
+    if (i < racks) { const n = Math.min(12, Math.ceil(Math.min(left, RACK.box) / 5)); left -= Math.min(left, RACK.box); rack3(r, n, hue); }
+    else { const o = add(geo('plrk', () => new THREE.PlaneGeometry(1.35, .65)), own(new THREE.MeshBasicMaterial({ color: '#14B8A6', transparent: true, opacity: .25, depthWrite: false })), 0, .01, 0, r); o.rotation.x = -Math.PI / 2;
+      signPlane(r, .9, .28, '🔒 ' + t('whRackN', { n: i + 1 }), '#5B6B9A', '#FFFFFF', 0, .45, .34).rotation.x = -.6; } }
+  // new deliveries wait on a pallet by the door
+  if ((p.inbox || []).length) { const pl = grp(2.75, 0, -1.7, g); add(RB(1.1, .14, 1.1, .02), M('#B98C54'), 0, .07, 0, pl); for (let j = 0; j < Math.min(6, p.inbox.length + 1); j++) add(RB(.45, .4, .45, .04), M('#D9B37D'), (j % 2 ? .24 : -.24), .34 + ((j / 4) | 0) * .42, ((j >> 1) % 2 ? .24 : -.24), pl);
+    signPlane(pl, .8, .26, '✨ ' + t('whNew'), '#E63946', '#FFFFFF', 0, 1.25, .3); }
+  const h = staffOn(p) && helperWorks(p, 'h1') ? helperModel(p, 'h1') : null;
+  if (h) { h.userData.part = true; h.position.set(.9, 0, 1.6); h.rotation.y = -.5; g.add(h); const tr = grp(.55, 0, 2.0, g); tr.rotation.y = -.5; add(RB(.8, .06, .5, .02), M('#334155'), 0, .15, 0, tr); add(RB(.05, .9, .05, .02), M('#334155'), -.38, .6, 0, tr);
+    [-.3, .3].forEach(x => add(CYL(.07, .07, .05, 10), M('#111827'), x, .07, .22, tr).rotation.x = Math.PI / 2); add(RB(.4, .36, .4, .04), M('#C8A06A'), .1, .38, 0, tr); G.whHelper = h; } else G.whHelper = null;
+  bake(g); return g;
+}
+function helperModel(p, id) {                         // a helper in the shop cap and apron (the shop colour)
+  const L = helperLook(p, id); if (!L) return null;
+  const a = col(getComputedStyle(roomEl).getPropertyValue('--a1') || '#F08A7A'), o = person(Object.assign({}, L, { hat: 'cap', hatc: '#' + new THREE.Color(a).getHexString(), pose: 'stand' }), { apron: '#' + new THREE.Color(a).getHexString() });
+  o.scale.setScalar(.95); o.userData.helper = id; return o;
+}
+const helpers = new Map();                             // id -> person (in the shop)
+function syncHelpers(p, L) {
+  const want = {}; if (staffOn(p) && !ROOM.edit) HELPERS.forEach(([id]) => { if (helperWorks(p, id)) want[id] = JSON.stringify([helperLook(p, id), getComputedStyle(roomEl).getPropertyValue('--a1')]); });
+  for (const [id, o] of helpers) if (want[id] !== o.userData.key) { drop(o); helpers.delete(id); }
+  for (const id in want) { if (helpers.has(id)) continue; const o = helperModel(p, id); if (!o) continue; o.userData.key = want[id]; scene.add(o); helpers.set(id, o); }
+  const h1 = helpers.get('h1'); if (h1) { const [x, z] = LP(L, 'shelf', 1.9, .85), [i, j] = nearFree(...cell(x, z)); h1.position.set(GX0 + (i + .5) * GS, 0, GZ0 + (j + .5) * GS); h1.rotation.y = poseOf(L, 'shelf').ry + Math.PI - .5; }   // by the shelf, looking at it
+  const h2 = helpers.get('h2'); if (h2 && L.lay.counter2) { const [x, z] = LP(L, 'counter2', 0, -.75), P = poseOf(L, 'counter2'); h2.position.set(x, .0, z); h2.rotation.y = P.ry; }
+  helpers.forEach(o => { o.visible = !WHM; });
+}
+
 /* ---------- the keeper, customers, VIP and pets (kept between renders) ---------- */
 let keeper = null, keeperKey = '';
 const people = new Map();                              // walker -> { o, path }
@@ -604,9 +674,22 @@ function sig(o) { return JSON.stringify(o); }
 function sync() {
   const p = S.cur; if (!p || !roomEl) return;
   const cs0 = getComputedStyle(roomEl), cs = {}; ['--a1', '--wall', '--wall2', '--floor', '--floor2', '--door', '--w1', '--w2', '--w3', '--w4'].forEach(k => cs[k.slice(2)] = cs0.getPropertyValue(k).trim());
-  const eve = isEve(), r = p.room, L = layout(p), SH = shelves();
+  const eve = isEve(), r = p.room;
+  WHM = roomEl.dataset.mode === 'wh';
+  const SHOP = ['shell', 'furn', 'extra', 'banner', 'prod', 'decor'];
+  SHOP.forEach(k => { if (G['_' + k]) G['_' + k].visible = !WHM; }); if (keeper) keeper.visible = !WHM; if (G.vip) G.vip.visible = !WHM;
+  if (WHM) {                                            // v24: the warehouse room
+    const ws = sig([p.wh, staffOn(p), whUsed(p), whCap(p), tierIx(p), (p.inbox || []).length, S.products.map(x => x.id), helperWorks(p, 'h1') && helperLook(p, 'h1'), S.lang, R3.light]);
+    if (built.wh !== ws || !G._wh) { drop(G._wh); G._wh = buildWh(p, cs); G._wh.userData.pk = 'wh'; scene.add(G._wh); built.wh = ws; RN.shadowMap.needsUpdate = true; R3.lastChanged = ['wh']; }
+    G._wh.visible = true; scene.background = G._bg || (G._bg = sky());
+    hemi.intensity = 1.9; hemi.color.set('#FFFFFF'); sun.intensity = 2.6; sun.color.set('#FFE7C4'); lampL.intensity = 4;
+    for (const [, q] of pets) q.o.visible = false; helpers.forEach(o => { o.visible = false; });
+    return true;
+  }
+  if (G._wh) G._wh.visible = false;
+  const L = layout(p), SH = shelves();
   const parts = {
-    shell: sig([cs.wall, cs.wall2, cs.floor, cs.floor2, r.wall, r.floor, eve, p.skin, R3.light, LAY.size, r.dado, r.dado === 'wood' && [cs.w2, cs.w3], feat(p, 'room')]),
+    shell: sig([cs.wall, cs.wall2, cs.floor, cs.floor2, r.wall, r.floor, eve, p.skin, R3.light, LAY.size, r.dado, r.dado === 'wood' && [cs.w2, cs.w3], feat(p, 'room'), staffOn(p), S.lang]),
     furn: sig([cs.w1, cs.w2, cs.w3, cs.w4, cs.door, eve, R3.light, L.lay.shelf, L.lay.side, L.lay.counter, evtTheme(p), feat(p, 'room'), dealCorner(p), p.eq.counter, p.eq2.counter, S.lang, ROOM.edit]),
     banner: sig([p.shopName, p.eq.sign, tierOf(p).id, tierIx(p), cs.a1]),
     extra: sig([furnOn(p).map(f => [f[0], L.lay[f[0]]]), cs.w1, cs.w2, cs.w3, cs.w4, R3.light, ROOM.edit, S.lang, p.eq.pet, p.eq2.pet]),
@@ -621,15 +704,15 @@ function sync() {
   G.doorSign.material.map = G._dsOpen === opn && G.doorSign.material.map ? G.doorSign.material.map : (G._dsOpen = opn, doorSignTex(opn)); G.doorSign.material.needsUpdate = true;
   hemi.intensity = eve ? .8 : 1.9; hemi.color.set(eve ? '#C9C2FF' : '#FFFFFF'); sun.intensity = eve ? .5 : 2.6; sun.color.set(eve ? '#AFC3FF' : '#FFE7C4'); lampL.intensity = eve ? 12 : 4; lampL.distance = eve ? 9 : 7;
   if (p.open === false) { hemi.intensity *= .7; sun.intensity *= .6; }
-  syncKeeper(p, cs); place(keeper, keeperAt(L));
+  syncKeeper(p, cs); place(keeper, keeperAt(L)); keeper.visible = true;
   if (changed) { makeGrid(p); RN.shadowMap.needsUpdate = true; }
-  syncPets(p);
+  syncPets(p); syncHelpers(p, L);
   return changed;
 }
 function syncPets(p) {
   const want = new Map(); floorThings(p).filter(f => !f.home && f.d.slot === 'pet').forEach(f => want.set(f.k, f));
   for (const [k, q] of pets) if (!want.has(k) || q.id !== want.get(k).d.id) { drop(q.o); pets.delete(k); }
-  for (const [, q] of pets) { q.o.visible = !ROOM.edit; if (ROOM.edit) q.path = null; }          // v18: pets wait outside while the kid arranges
+  for (const [, q] of pets) { q.o.visible = !ROOM.edit && !WHM; if (ROOM.edit) q.path = null; }          // v18: pets wait outside while the kid arranges
   for (const [k, f] of want) { if (pets.has(k)) continue; const o = petModel(f.d.id); let st = p.room.pos[k] ? to3(p.room.pos[k]) : DEF3[k]; { const [i, j] = nearFree(...cell(st[0], st[1])); st = [GX0 + (i + .5) * GS, GZ0 + (j + .5) * GS]; } o.position.set(st[0], 0, st[1]); o.visible = !ROOM.edit; scene.add(o); pets.set(k, { o, id: f.d.id, path: null, wait: performance.now() + 800 + Math.random() * 2000, nap: false }); }
 }
 
@@ -646,6 +729,7 @@ function bindAnchors() {
     else A(el, an['f:' + k], .55, el.classList.contains('pine') ? 1.3 : .6, el.classList.contains('pine') ? 1.3 : .5); });
   A(roomEl.querySelector('.aqbox'), an.aqua, .75, .45, 1.1); A(roomEl.querySelector('.pcage'), an.cage, .35, .6, 2.1);
   A(roomEl.querySelector('.rkeeper'), keeper, .45, .7, 1.4); A(roomEl.querySelector('.rcounter'), G.counter, 1.3, .55, .6, { dz: .25 });
+  A(roomEl.querySelector('.whdoor'), G.whDoor, .75, 1.25, 0);                                  // v24: the side door to the warehouse
   A(roomEl.querySelector('.rsign'), G._banner, 1.3, .3, 0); A(roomEl.querySelector('.signhit'), G.doorSign, .4, .18, 0);
   const vip = roomEl.querySelector('.rvip'); if (vip) { const v = typeof vipNow === 'function' && vipNow(S.cur), vid = v ? v.id : 'x';
     if (G.vip && G.vipId !== vid) { drop(G.vip); G.vip = null; }
@@ -694,7 +778,7 @@ function animPeople(now, T) {
     if (k > .78 && k < .86) { U.arms[1].rotation.z = 2.6 + Math.sin(T * 12) * .3; }       // waves goodbye
     if (k > .26 && k < .44) U.head.rotation.x = -.15 + Math.sin(T * 2) * .05; else U.head.rotation.x = 0;
     blink(U, T, w.k);
-    o.visible = !ROOM.edit && k > .005 && k < .995;                         // while arranging, the shop is empty
+    o.visible = !ROOM.edit && !WHM && k > .005 && k < .995;                         // while arranging, the shop is empty
   }
 }
 const blink = (U, T, s) => { U.eyes.scale.y = ((T + s * .7) % 3.4) < .12 ? .15 : 1; };
@@ -731,11 +815,12 @@ function frameCam(T) {
   const w = roomEl.clientWidth || 400, h = roomEl.clientHeight || 280; cam.aspect = w / h;
   // the camera stands still, so the tap areas of still things do not move; the Arrange screen looks from higher up and further back (View: from the side)
   // v19: a bigger room: the camera looks at its middle and stands further back
-  const ex = LAY.x1 - 4.4, ez = LAY.z1 - 3.4, k = 1 + (ex + ez) * .075;
+  const B = WHM ? WHB : LAY;                             // v24: the warehouse has its own room
+  const ex = B.x1 - 4.4, ez = B.z1 - 3.4, k = 1 + (ex + ez) * .075;
   const arr = ED.on && edArr(), a = arr && ED.view ? 1.0 : .5, d = (arr ? 20.5 : 13.5) * k, C0 = arr ? (ED.view ? [-.2, 1.1, .2] : [.15, 1.1, .1]) : [-.3, 1.5, -.3], C = [C0[0] + ex / 2, C0[1], C0[2] + ez / 2], hh = (arr ? 6.2 * 20.5 / 13.5 : 5) * k;
   cam.position.set(C[0] + Math.sin(a) * d, C[1] + hh, C[2] + Math.cos(a) * d); cam.lookAt(C[0], C[1], C[2]); cam.updateProjectionMatrix();
   // v23: a wide screen (phone sideways) showed only part of a big room: step back until the whole floor and the walls fit
-  const V = new THREE.Vector3(), pts = [[LAY.x0 - .25, -.6, LAY.z1 + .25], [LAY.x1 + .25, -.6, LAY.z1 + .25], [LAY.x1 + .25, -.6, LAY.z0], [LAY.x0, 4.6, LAY.z0], [LAY.x1, 4.6, LAY.z0], [LAY.x0, 4.6, LAY.z1]];
+  const V = new THREE.Vector3(), pts = [[B.x0 - .25, -.6, B.z1 + .25], [B.x1 + .25, -.6, B.z1 + .25], [B.x1 + .25, -.6, B.z0], [B.x0, 4.6, B.z0], [B.x1, 4.6, B.z0], [B.x0, 4.6, B.z1]];
   const off = () => Math.max(...pts.map(q => { V.set(q[0], q[1], q[2]).project(cam); return Math.max(Math.abs(V.x) / .97, Math.abs(V.y) / .96); }));
   cam.updateMatrixWorld();
   for (let m = 1.04, i = 0; i < 20 && off() > 1; i++, m += .04) { cam.position.set(C[0] + Math.sin(a) * d * m, C[1] + hh * m, C[2] + Math.cos(a) * d * m); cam.lookAt(C[0], C[1], C[2]); cam.updateMatrixWorld(); }
@@ -748,6 +833,8 @@ function animWorld(now, T) {
     else { K.arms[1].rotation.z = wave ? 2.7 + Math.sin(T * 7) * .25 : .12; K.arms[1].rotation.x = wave ? -.25 : 0; }
     blink(K, T, 0); }
   if (G.vip && G.vip.visible) { const V = G.vip.userData; V.body.position.y = Math.max(0, Math.sin(T * 3.2)) * .1; blink(V, T, 2); }
+  [...helpers.values()].forEach((o, i) => { const U = o.userData; if (o.visible && U.body) { U.body.position.y = Math.sin(T * 2 + i * 1.7) * .02; if (U.head) U.head.rotation.y = Math.sin(T * .5 + i) * .2; blink(U, T, 3 + i); } });
+  if (G.whHelper && WHM) { const U = G.whHelper.userData; if (U.body) U.body.position.y = Math.abs(Math.sin(T * 3)) * .04; }
   if (G.fish) G.fish.forEach(f => { const p = T * .6 + f.userData.o; f.position.set(Math.sin(p) * .55, 1.1 + Math.sin(p * 2) * .12, Math.cos(p) * .15); f.rotation.y = Math.cos(p) > 0 ? 0 : Math.PI; });
   if (G.parrot) G.parrot.rotation.z = Math.sin(T * 1.6) * .25 * (roomEl.querySelector('.pswing.talk') ? 2 : 1);
   if (G.tree && G.tree.userData.bulbs) { const B = G.tree.userData.bulbs; B.cols.forEach((c, i) => B.im.setColorAt(i, ((T * 2 + i) | 0) % 3 ? c : B.dim)); B.im.instanceColor.needsUpdate = true; }
@@ -1028,7 +1115,7 @@ R3.restart = () => {                                    // a new look was chosen
 R3.petsOk = () => [...pets.values()].every(q => { const [i, j] = cell(q.o.position.x, q.o.position.z); return q.path || q.nap || !BLOCK[j * NX + i]; });   // for the tests: a resting pet stands on open floor
 R3.doorState = () => G.door ? { ry: +G.door.rotation.y.toFixed(3), x: +G.door.position.x.toFixed(2) } : null;   // for the tests
 R3.sigs = () => Object.assign({}, built);
-R3.state = () => ({ frames: R3.frames || 0, on: R3.on, light: R3.light, calls: RN ? RN.info.render.calls : 0, tris: RN ? RN.info.render.triangles : 0, parts: Object.keys(built), people: people.size, pets: pets.size, anchors: anchors.length });
+R3.state = () => ({ frames: R3.frames || 0, on: R3.on, light: R3.light, calls: RN ? RN.info.render.calls : 0, tris: RN ? RN.info.render.triangles : 0, parts: Object.keys(built), people: people.size, pets: pets.size, anchors: anchors.length, wh: WHM, whBuilt: !!(G._wh && G._wh.visible), helpers: [...helpers.keys()].filter(k => helpers.get(k).visible), whDoor: !!G.whDoor });
 R3.pref = pref;
 /* tell room.js we are here: draw the shop again, now in 3D */
 R3.ready = true;

@@ -6,7 +6,8 @@
 
 const SHELF_MAX = 10;
 const WH_CAP = [60, 80, 100, 150, 200];                 // warehouse size, by shop level (tierIx)
-const whCap = p => WH_CAP[tierIx(p)];
+const whRacks = p => (staffOn(p) && p.wh ? p.wh.racks | 0 : 0);
+const whCap = p => WH_CAP[tierIx(p)] + whRacks(p) * RACK.box;     // v24: each rack the kid buys holds 60 more
 const inWh = x => x.wh || 0;
 const pendingN = p => (p.inbox || []).reduce((a, o) => a + o.n, 0);
 const whUsed = p => S.products.reduce((a, x) => a + inWh(x), 0) + pendingN(p);
@@ -46,17 +47,19 @@ const SUPS = [
   { id: 'bulk', e: '📦', pack: 20, f: 0.8, days: 2 }
 ];
 const OFFER = 15;                                     // % off at this week's supplier
+const truckOn = p => staffOn(p) && !!(p.wh && p.wh.truck);       // v24: the bigger truck: twice as much in each delivery, the weekly offer 10% cheaper
+const packOf = (p, s) => s.pack * (truckOn(p) ? 2 : 1), offerOf = p => OFFER + (truckOn(p) ? 10 : 0);
 const weekOf = d => Math.floor(new Date(d + 'T12:00:00').getTime() / (7 * 864e5));
 const offerSup = p => SUPS[h32(p.id + '|wk|' + weekOf(today())) % SUPS.length].id;
-const supUnit = (p, s, x) => Math.max(minUnit(), rnd(costOf(x) * s.f * (offerSup(p) === s.id ? 1 - OFFER / 100 : 1)));
-const supTotal = (p, s, x) => rnd(supUnit(p, s, x) * s.pack);
+const supUnit = (p, s, x) => Math.max(minUnit(), rnd(costOf(x) * s.f * (offerSup(p) === s.id ? 1 - offerOf(p) / 100 : 1)));
+const supTotal = (p, s, x) => rnd(supUnit(p, s, x) * packOf(p, s));
 const dueTxt = days => days === 0 ? t('supNow') : days === 1 ? t('supTomorrow') : t('supDays', { n: days });
 
 function supHtml(x) {
   const p = S.cur, quiz = feat(p, 'profit'), Q = S.supQ && S.supQ.id === x.id ? S.supQ : null, show = !quiz || (Q && Q.done);
   const best = SUPS.slice().sort((a, b) => supUnit(p, a, x) - supUnit(p, b, x))[0].id;
   const card = s => '<div class="supc' + (offerSup(p) === s.id ? ' offer' : '') + '"><div class="row" style="margin:0"><span class="te2">' + s.e + '</span><div class="gr"><b>' + t('sup_' + s.id) + '</b>' +
-    (offerSup(p) === s.id ? ' <span class="pill red">🔥 -' + OFFER + '%</span>' : '') + '<div class="muted small">📦 ' + bdi('×' + s.pack) + ' · ⏱️ ' + dueTxt(s.days) + '</div>' +
+    (offerSup(p) === s.id ? ' <span class="pill red">🔥 -' + offerOf(p) + '%</span>' : '') + '<div class="muted small">📦 ' + bdi('×' + packOf(p, s)) + ' · ⏱️ ' + dueTxt(s.days) + '</div>' +
     (show ? '<div class="small">' + t('supEach', { n: money(supUnit(p, s, x)) }) + (Q && s.id === best ? ' ✓' : '') + '</div>' : '') + '</div>' +
     '<button class="btn sm blue" style="width:auto;margin:0" data-act="supBuy" data-id="' + x.id + '" data-v="' + s.id + '">' + money(supTotal(p, s, x)) + '</button></div></div>';
   const pend = (p.inbox || []).filter(o => o.x === x.id);
@@ -69,17 +72,18 @@ function supHtml(x) {
 async function supBuy(p, x, sid) {
   const s = SUPS.find(q => q.id === sid); if (!s || !x) return;
   const total = supTotal(p, s, x), unit = supUnit(p, s, x);
-  if (whUsed(p) + s.pack > whCap(p)) { toast(t('whFull', { n: whCap(p) }), '🏬'); sfx.err(); return; }
+  const n = packOf(p, s);
+  if (whUsed(p) + n > whCap(p)) { toast(t('whFull', { n: whCap(p) }), '🏬'); sfx.err(); return; }
   if (p.cash < total) { toast(t('notEnough'), '⚠️'); sfx.err(); return; }
   pay(p, total, 'restock'); p.st.restock++; track('restock', 1);
-  if (s.days === 0) arrive(x, s.pack, unit);
-  else { p.inbox = (p.inbox || []).concat([{ id: uid(), x: x.id, n: s.pack, unit, due: addDays(today(), s.days), sup: s.id }]); }
-  if (feat(p, 'autofill')) shelfFill(x);
+  if (s.days === 0) arrive(x, n, unit);
+  else { p.inbox = (p.inbox || []).concat([{ id: uid(), x: x.id, n, unit, due: addDays(today(), s.days), sup: s.id }]); }
+  if (feat(p, 'autofill') || (helperWorks(p, 'h1') && x.qty < 3)) shelfFill(x);
   checkBadges();
   try { await commit(['products', 'profiles'], os => { os.products.put(x); os.profiles.put(p); }); }
   catch (e) { failToast(e); await reloadCur(); render(); return; }
   sfx.whoosh(); sheet(supHtml(x)); render();
-  toast(s.days ? t('supOrdered', { n: s.pack, d: dueTxt(s.days) }) : t('supArrived', { n: s.pack, i: x.name }), s.e);
+  toast(s.days ? t('supOrdered', { n, d: dueTxt(s.days) }) : t('supArrived', { n, i: x.name }), s.e);
 }
 function arrive(x, n, unit) {                 // new units at a new price: the cost becomes the average of old and new
   const have = x.qty + inWh(x);
@@ -92,7 +96,7 @@ async function arrivals(p) {                  // deliveries whose day has come g
   const ch = new Set();
   due.forEach(o => { const x = S.products.find(y => y.id === o.x); if (x) { arrive(x, o.n, o.unit); ch.add(x); } });
   p.inbox = p.inbox.filter(o => o.due > d);
-  autoFill().forEach(x => ch.add(x));
+  autoFill().concat(helperFill(p)).forEach(x => ch.add(x));
   await saveStock(Array.from(ch), true);
   toast(t('supCame', { n: due.reduce((a, o) => a + o.n, 0) }), '🚚');
 }

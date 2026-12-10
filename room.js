@@ -281,7 +281,7 @@ function roomHtml(p, open) {
     (ROOM.edit && !arr ? WSLOTS.slice(0, wallCap(p)).map(([x, y]) => '<b class="wslot" style="left:' + rx(x) + ';top:' + ry(y) + '"></b>').join('') : '') +
     L.w.map((x, i) => spot(x, SPOTS[i])).join('') + sideHtml(L.m, spot) + (G3D ? furnOn(p).filter(f => f[4] && L[f[0]]).map(f => L[f[0]].map(x => spot(x, [200, 200]).replace('class="rprod', 'class="rprod fx')).join('')).join('') : '') + dealBanner(p) + evtLayer(p, 'shelf', 3) +
     '<button class="rkeeper" data-act="avOpen" data-w="keeper" aria-label="' + t('avKeeper') + '" style="left:' + rx(COUNTER[0] - 6) + ';top:' + ry(COUNTER[1] - 16) + '">' + mas(p.mascot, 54) + '</button>' +
-    '<div class="rcounter" style="left:' + rx(COUNTER[0] - 6) + ';top:' + ry(COUNTER[1]) + '"><span class="creg"><svg viewBox="0 0 40 30"><rect x="4" y="12" width="32" height="16" rx="3" fill="#475569"/><rect x="8" y="2" width="24" height="11" rx="2" fill="#334155"/><rect x="11" y="4.5" width="18" height="6" rx="1" fill="#86EFAC"/><path d="M9 17h4M16 17h4M23 17h4M9 21h4M16 21h4M23 21h4" stroke="#E2E8F0" stroke-width="2"/><rect x="2" y="26" width="36" height="3" rx="1" fill="#1E293B"/></svg></span>' + ctr + '<b class="cname">' + esc(p.shopName) + '</b></div>' + evtLayer(p, 'desk', 6) + floor +
+    '<div class="rcounter" style="left:' + rx(COUNTER[0] - 6) + ';top:' + ry(COUNTER[1]) + '"><span class="creg"><svg viewBox="0 0 40 30"><rect x="4" y="12" width="32" height="16" rx="3" fill="#475569"/><rect x="8" y="2" width="24" height="11" rx="2" fill="#334155"/><rect x="11" y="4.5" width="18" height="6" rx="1" fill="#86EFAC"/><path d="M9 17h4M16 17h4M23 17h4M9 21h4M16 21h4M23 21h4" stroke="#E2E8F0" stroke-width="2"/><rect x="2" y="26" width="36" height="3" rx="1" fill="#1E293B"/></svg></span>' + ctr + '<b class="cname">' + esc(p.shopName) + '</b></div>' + (staffOn(p) && G3D ? '<button class="whdoor" data-act="wh" aria-label="' + esc(t('whT')) + '"></button>' : '') + evtLayer(p, 'desk', 6) + floor +
     aquaHtml(p) + evtLayer(p, 'aqua', 7) + parrotHtml(p) + vipRoomHtml(p) + '<div id="walkers"></div>' + (ROOM.edit ? (arr ? '<div class="edtag" hidden></div><div class="edhint"></div>' : '') : '<button class="fullb" data-act="fullView" aria-label="' + t(S.full ? 'fullOff' : 'fullOn') + '">' + (S.full ? '✕' : '⛶') + '</button>') +
     doorSign(open) +
     (S.products.length ? '' : '<p class="rempty">' + t('emptyShop') + '</p>') + '</div>' +
@@ -401,6 +401,9 @@ function roomMount() {            // after every render: (re)draw the walkers wh
   clearInterval(ROOM.timer);
   const gen = ROOM.gen = (ROOM.gen || 0) + 1;              // a newer render replaces this one
   const room = $('#room'), box = $('#walkers');
+  if (room && room.dataset.mode === 'wh') {                    // v24: the warehouse room (3D only; the panel works without it)
+    fullBar(); const d3 = G3D && window.ROOM3D && ROOM3D.ready ? ROOM3D.mount(room) : false; room.classList.toggle('flat', !d3); return;
+  }
   if (!room || !box) { ROOM.edit = false; ROOM.at = {}; if (S.full) fullOff(); return; }
   fullBar();
   const d3 = G3D && window.ROOM3D && ROOM3D.ready ? ROOM3D.mount(room) : false;     // v16: the 3D room (false: the classic room is drawn)
@@ -464,7 +467,7 @@ function fmenuHtml(p, todo) {
   return '<div class="fmsh" data-act="fmenu"></div><div class="fmp"><button class="fmlv" data-act="fmGo" data-v="goals"><b>' + T.e + ' ' + t('level', { n: level(p) }) + ' · ' + t('tier_' + T.id) + '</b><div class="xp"><i style="width:' + Math.round(xi / xn * 100) + '%"></i></div>' +
     (nx ? '<small>' + nx.e + ' ' + t('rdNext', { l: nx.lv }) + ' ' + stopName(nx) + '</small>' : '') + '</button><div class="fmg">' +
     it('orders', '🛒', t('orders'), todo) + it('addItem', '➕', t('addItem')) + it('custs', '👥', t('customers')) + it('goals', '🎯', t('goals')) +
-    it('decor', '🎨', t('decor')) + (feat(p, 'room') ? it('shelves', '🧺', t('shelvesT'), shelves().s.length || '') + it('furn', '🛒', t('furnT')) : '') + (feat(p, 'jars') ? it('jars', '🫙', t('jars')) : '') +
+    it('decor', '🎨', t('decor')) + (feat(p, 'room') ? it('shelves', '🧺', t('shelvesT'), shelves().s.length || '') + it('furn', '🛒', t('furnT')) : '') + (staffOn(p) ? it('wh', '🏬', t('whT')) + it('staff', '🧑‍🔧', t('staffT')) : '') + (feat(p, 'jars') ? it('jars', '🫙', t('jars')) : '') +
     (feat(p, 'coupons') || feat(p, 'idel') || feat(p, 'fee') ? it('deals', '🏷️', t('deals')) : '') + (feat(p, 'exch') ? it('exch', '💱', t('exchange')) : '') + (feat(p, 'ledger') ? it('ledger', '📒', t('ledger')) : '') +
     '</div></div>';
 }

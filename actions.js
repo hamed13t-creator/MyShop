@@ -193,6 +193,11 @@ const ACT = {
     const n = shelfFill(x); if (!n) { sfx.err(); return; }
     await saveStock([x]); sfx.whoosh(); toast(t('refilled', { n }), '🧺'); if ($('.shrow')) sheet(shelvesHtml()); else ACT.prod({ id: x.id }); render();
   },
+  async whFill(d) {                    // v24: from the warehouse screen
+    const x = S.products.find(p => p.id === d.id); if (!x) return;
+    const n = shelfFill(x); if (!n) { sfx.err(); return; }
+    await saveStock([x]); sfx.whoosh(); toast(t('refilled', { n }), '🧺'); render();
+  },
   async refillAll() {
     const ch = S.products.filter(x => x.qty < SHELF_MAX && shelfFill(x) > 0);
     if (!ch.length) { sfx.err(); toast(t('nothingRefill'), '🧺'); return; }
@@ -272,6 +277,9 @@ const ACT = {
     if (d.w === 'cust') {
       syncCust(); const c = S.cdraft;
       S.av = { who: 'cust', name: c.name.trim(), look: PEOPLE.lookFor(c), tab: 0, ry: .35 };
+    } else if (d.w === 'h1' || d.w === 'h2') {          // v24: a helper (any age, always in the shop cap and apron)
+      const p = S.cur; if (!helperOf(p, d.w)) return;
+      S.av = { who: d.w, name: helperName(p, d.w), look: helperLook(p, d.w), tab: 0, ry: .35, acc: PEOPLE.hexOf(p.awn || getComputedStyle(document.documentElement).getPropertyValue('--accent')) };
     } else {
       const p = S.cur, k = p.keeper || {}, el = document.querySelector('#room') || document.querySelector('.shopwrap') || document.documentElement;
       S.av = { who: 'keeper', look: PEOPLE.normLook(k.look || PEOPLE.KEEPER0), uni: k.uni !== false, tab: 0, ry: .35, acc: PEOPLE.hexOf(p.awn || getComputedStyle(el).getPropertyValue('--a1') || getComputedStyle(document.documentElement).getPropertyValue('--accent')) };
@@ -294,6 +302,7 @@ const ACT = {
     const A = S.av; if (!A) return;
     S.av = null; closeSheet();
     if (A.who === 'keeper') { S.cur.keeper = { look: PEOPLE.normLook(A.look), uni: !!A.uni }; await saveP(); render(); sfx.coin(); toast(t('avSaved'), '✅'); return; }
+    if (A.who === 'h1' || A.who === 'h2') { const h = helperOf(S.cur, A.who); if (h) { h.look = PEOPLE.normLook(A.look); await saveP(); } render(); sfx.coin(); toast(t('avSaved'), '✅'); sheet(staffHtml()); return; }
     if (!S.cdraft) return;
     S.cdraft.look = PEOPLE.normLook(A.look); S.cdraft.color = S.cdraft.look.tc; render();
   },
@@ -393,7 +402,7 @@ const ACT = {
     if (o.src === 'cpu' && !o.seen) { o.seen = true; DB.put('orders', o).catch(failToast); render(); }
     sheet(orderHtml(o));
   },
-  report() { sheet(reportHtml()); },
+  async report() { let led = []; if (staffOn(S.cur)) try { led = await DB.byPid('ledger', S.cur.id); } catch (e) { /* the cash book is optional */ } sheet(reportHtml(led)); },   // v24: the real profit reads the cash book
   awayOrders() { closeSheet(); ACT.orders(); },
   missedList(d) { sheet(missedHtml(d.v)); },
   planStart(d) { newPlan(S.products.find(x => x.id === d.id)); sheet(planHtml()); focusSoon('#plans'); },
@@ -583,6 +592,30 @@ const ACT = {
   },
   shelves() { sheet(shelvesHtml()); },
   furn() { sheet(furnHtml()); },
+  /* v24: helpers, the warehouse, the bigger truck */
+  staff() { sheet(staffHtml()); },
+  async hireHelper(d) {
+    const p = S.cur, H = HELPERS.find(h => h[0] === d.id); if (!H || !staffOn(p) || helperOf(p, H[0])) return;
+    if (level(p) < H[2]) { toast(t('lockedLevel', { n: H[2] }), '🔒'); sfx.err(); return; }
+    if (H[0] === 'h2' && (p.room.furn || {}).counter2 !== true) { toast(t('needCounter2'), '🧾'); sfx.err(); return; }
+    p.staff = Object.assign({}, p.staff, { [H[0]]: { name: t(H[0] + 'Name'), since: today() } });
+    const ch = helperFill(p); await saveStock(ch, true); sfx.star(); sheet(staffHtml()); render(); toast(t('hired', { n: helperName(p, H[0]) }), '👋');
+  },
+  fireHelper(d) {
+    const p = S.cur; if (!helperOf(p, d.id)) return;
+    confirmBox('letGoQ', 'yes', async () => { const s = Object.assign({}, p.staff); delete s[d.id]; p.staff = s; await saveP(); sfx.pop(); render(); sheet(staffHtml()); });
+  },
+  wh() { S.full = false; S.fmenu = false; closeSheet(); setView('wh'); },
+  async whBuy(d) {                      // a rack, the bigger warehouse or the bigger truck
+    const p = S.cur, w = p.wh = Object.assign({ racks: 0, big: false, truck: false }, p.wh); if (!staffOn(p)) return;
+    const it = { rack: [RACK.usd, RACK.lv], big: WH2, truck: TRUCK }[d.v]; if (!it) return;
+    if (d.v === 'rack' && w.racks >= RACK.max[w.big ? 1 : 0]) { toast(t(w.big ? 'racksMax' : 'racksFull'), '🏬'); sfx.err(); return; }
+    if ((d.v === 'big' && w.big) || (d.v === 'truck' && w.truck)) return;
+    if (level(p) < it[1]) { toast(t('lockedLevel', { n: it[1] }), '🔒'); sfx.err(); return; }
+    const price = lp(it[0]); if (p.cash < price) { toast(t('notEnough'), '⚠️'); sfx.err(); return; }
+    pay(p, price, 'decor'); p.st.decor++; if (d.v === 'rack') w.racks++; else w[d.v] = true; sfx.star(); checkBadges();
+    await saveP(); render(); toast(t('whGot_' + d.v), d.v === 'truck' ? '🚚' : '🏬');
+  },
   /* v23: buy a piece of furniture (it goes into the room at once, where there is a free spot) */
   async buyFurn(d) {
     const p = S.cur, r = p.room, f = FURN.find(x => x[0] === d.id); if (!f || !feat(p, 'room')) return;
@@ -649,7 +682,7 @@ const ACT = {
   fmenu() { S.fmenu = !S.fmenu; sfx.tick(); fullBar(); },                           // v21: the full view's side menu
   fmGo(d) {
     S.fmenu = false; const v = d.v;
-    if (['orders', 'custs', 'goals', 'addItem'].includes(v)) S.full = false;          // a new screen: the full view comes back with the shop (phone sideways)
+    if (['orders', 'custs', 'goals', 'addItem', 'wh'].includes(v)) S.full = false;          // a new screen: the full view comes back with the shop (phone sideways)
     fullBar();
     return ACT[v]();
   },

@@ -19,6 +19,9 @@ function normProfile(p) {
   if (p.room.sz == null) { const i = tierIx(p), was = i >= 3 ? 2 : i >= 2 ? 1 : 0; p.room.sz = Math.max(was, Math.min(2, p.room.big || 0)); }
   if (!isObj(p.room.furn)) p.room.furn = {};          // v23: bought furniture: id -> true (in the room) / false (in the storage tray)
   p.room.dado = p.room.dado || ''; p.room.rugk = p.room.rugk || '';
+  if (!isObj(p.staff)) p.staff = {};                  // v24: helpers: id -> { name, look, since, home (the day they stay home) }
+  p.wh = Object.assign({ racks: 0, big: false, truck: false }, isObj(p.wh) ? p.wh : {});   // v24: warehouse racks, the bigger warehouse, the bigger truck
+  if (!isObj(p.bill)) p.bill = { day: dkey(), wk: weekOf(dkey()), owe: 0 };              // v24: the last day wages were settled, the last week bills were paid
   if (p.room.floor === 'carpet') { p.room.floor = 'wood'; p.room.rug = p.room.rug || ROOM_RUGS[0]; }   // v12: carpet is now a rug on top of a floor
   p.eq2 = p.eq2 || {}; p.homes = p.homes || {}; p.pets = p.pets || {}; p.stk = p.stk || []; p.stkPg = p.stkPg || [];
   if (p.eq2.pet === 'pet_parrot') { delete p.eq2.pet; p.eq.cage = 'pet_parrot'; }          // v14: the parrot lives in its own cage, not on the floor
@@ -207,7 +210,7 @@ async function loadProfileData(id) {
     if (!S.customers.length) { await seedCustomers(id); S.customers = (await DB.byPid('customers', id)).sort((a, b) => a.created - b.created); }
     S.cur.seeded = true; await saveP();
   }
-  const sc = new Set(normStock().concat(autoFill()));            // v13: shelf stock (max 10) and the warehouse
+  const sc = new Set(normStock().concat(autoFill(), helperFill(S.cur)));            // v13: shelf stock (max 10) and the warehouse
   if (sc.size) await DB.multi(['products'], os => sc.forEach(x => os.products.put(x)));
   ensureMissions(S.cur);
   await refill();

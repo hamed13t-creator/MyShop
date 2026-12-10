@@ -583,3 +583,42 @@ Object.assign(I18N.ar, {
   szT: 'حجم المتجر', szNow: 'الآن:', szDim: '{a} × {b} م', szHint: 'أرضية أكبر لأثاث أكثر', szMax: 'متجرك بأكبر حجم ممكن', szFirst: 'اشترِ الحجم الذي قبله أولًا',
   coldT: 'بارد', sh_side2: 'رف جانبي ثانٍ'
 });
+/* v24: helpers with a daily wage, the warehouse room, weekly bills and the real profit */
+Object.assign(I18N.en, {
+  ft_staff: 'Helpers, warehouse and bills', h1Name: 'Sara', h2Name: 'Adam', job_fill: 'Shelf helper', job_cash: 'Second till',
+  jobH_fill: 'Fills the shelves from the warehouse when they run low', jobH_cash: 'Serves at the second till: more customers and faster turns',
+  wageDay: '{n} a day', atHome: 'at home today', working: 'working', dress: 'Clothes', letGo: 'Let go', hire: 'Hire',
+  needCounter2: 'Buy the second till first', staffT: 'Helpers', hired: '{n} works in your shop now!', letGoQ: 'Let this helper go? You can hire again later.',
+  wageHint: 'Helpers are paid every day they work. If the cash runs short, they stay at home that day.',
+  billsT: 'Bills every week', rentT: 'Rent', powerT: 'Electricity', wagesWeek: 'Wages this week', oweT: 'Still to pay',
+  billsHint: 'Bills come once a week. A bigger room costs more rent; the cold fridge uses more electricity.',
+  wagesPaid: 'Wages paid: {n}', helperHome: 'Not enough cash: {n} stays at home today', billsPaid: 'Weekly bills paid: {n}', billsOwe: 'Bills: {n}. Still to pay: {o}',
+  backShop: 'Back to the shop', shopT: 'Shop', whDeliv: 'Deliveries', whNew: 'New!', whRackN: 'Rack {n}',
+  whRacks: '{n} of {m} racks · each rack holds {b} more', whH1: '{n} brings things to the shelves', whH1home: '{n} is at home today',
+  whFillB: 'Fill shelf', whOrderB: 'Order', whRackB: 'Buy rack {n}', whRackH: '+{b} places in the warehouse',
+  whBigB: 'Bigger warehouse', whBigH: 'Room for {n} racks', whTruckB: 'Own truck', whTruckH: 'Double packs and 10% off every order',
+  whGot_rack: 'A new rack in the warehouse!', whGot_big: 'Your warehouse is bigger!', whGot_truck: 'Your own truck brings the orders!',
+  racksMax: 'The warehouse is full of racks', racksFull: 'No room for more racks: buy the bigger warehouse',
+  fu_counter2: 'Second till', fuh_counter2: 'Your second helper serves here',
+  lk_wage: 'Wages', lk_rent: 'Rent', lk_power: 'Electricity', realT: 'Real profit this week', goodsProfit: 'Profit on sales', realProfit: 'Real profit', perM2H: 'Money per m² of floor',
+  h1Week: 'Shelves filled by {n}: {k}', h2Week: 'Orders served by {n}: {k}'
+});
+Object.assign(I18N.ar, {
+  ft_staff: 'المساعدون والمستودع والفواتير', h1Name: 'سارة', h2Name: 'آدم', job_fill: 'مساعد الرفوف', job_cash: 'الصندوق الثاني',
+  jobH_fill: 'يملأ الرفوف من المستودع عندما تقلّ', jobH_cash: 'يخدم في الصندوق الثاني: زبائن أكثر ودور أسرع',
+  wageDay: '{n} في اليوم', atHome: 'في البيت اليوم', working: 'يعمل', dress: 'الملابس', letGo: 'إنهاء العمل', hire: 'وظّف',
+  needCounter2: 'اشترِ الصندوق الثاني أولًا', staffT: 'المساعدون', hired: '{n} يعمل في متجرك الآن!', letGoQ: 'هل تُنهي عمل هذا المساعد؟ يمكنك توظيفه لاحقًا.',
+  wageHint: 'يُدفع للمساعد كل يوم يعمل فيه. إذا لم يكفِ المال، يبقى في البيت ذلك اليوم.',
+  billsT: 'الفواتير كل أسبوع', rentT: 'الإيجار', powerT: 'الكهرباء', wagesWeek: 'أجور هذا الأسبوع', oweT: 'باقٍ للدفع',
+  billsHint: 'تأتي الفواتير مرة كل أسبوع. الغرفة الأكبر إيجارها أكثر، والثلاجة تستهلك كهرباء أكثر.',
+  wagesPaid: 'دُفعت الأجور: {n}', helperHome: 'المال لا يكفي: {n} يبقى في البيت اليوم', billsPaid: 'دُفعت فواتير الأسبوع: {n}', billsOwe: 'الفواتير: {n}. باقٍ للدفع: {o}',
+  backShop: 'العودة إلى المتجر', shopT: 'المتجر', whDeliv: 'التوصيل', whNew: 'جديد!', whRackN: 'رف {n}',
+  whRacks: '{n} من {m} رفوف · كل رف يتسع لـ {b} أكثر', whH1: '{n} ينقل الأشياء إلى الرفوف', whH1home: '{n} في البيت اليوم',
+  whFillB: 'املأ الرف', whOrderB: 'اطلب', whRackB: 'اشترِ الرف {n}', whRackH: '+{b} مكانًا في المستودع',
+  whBigB: 'مستودع أكبر', whBigH: 'مكان لـ {n} رفوف', whTruckB: 'شاحنتك الخاصة', whTruckH: 'علب مضاعفة وخصم 10% على كل طلب',
+  whGot_rack: 'رف جديد في المستودع!', whGot_big: 'مستودعك أصبح أكبر!', whGot_truck: 'شاحنتك الخاصة تحضر الطلبات!',
+  racksMax: 'المستودع ممتلئ بالرفوف', racksFull: 'لا مكان لرفوف أخرى: اشترِ المستودع الأكبر',
+  fu_counter2: 'الصندوق الثاني', fuh_counter2: 'مساعدك الثاني يخدم هنا',
+  lk_wage: 'الأجور', lk_rent: 'الإيجار', lk_power: 'الكهرباء', realT: 'الربح الحقيقي هذا الأسبوع', goodsProfit: 'الربح من المبيعات', realProfit: 'الربح الحقيقي', perM2H: 'المال لكل م² من الأرضية',
+  h1Week: 'رفوف ملأها {n}: {k}', h2Week: 'طلبات خدمها {n}: {k}'
+});

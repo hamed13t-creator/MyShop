@@ -22,7 +22,7 @@ const ROAD = [
   { lv: 5, e: '👤', id: 'helper1' }, { lv: 10, e: '🗄️', id: 'side' }, { lv: 15, e: '🛒', id: 'island' }, { lv: 20, e: '🏬', id: 'wh' },
   { lv: 25, e: '🚚', id: 'truck' }, { lv: 30, e: '📦', id: 'wh2' }, { lv: 40, e: '🐾', id: 'pets' }, { lv: 50, e: '☕', id: 'cafe' }
 ];
-const ROAD_READY = { side: true, island: true, pets: true };   // filled in by the later phases: id -> true (v23: furniture and the pet corner)
+const ROAD_READY = { side: true, island: true, pets: true, helper1: true, wh: true, truck: true, wh2: true };   // filled in by the later phases: id -> true (v23: furniture and the pet corner; v24: helpers and the warehouse)
 function nextStop(p) {                 // the next thing on the road (a shop level or a road stop)
   const lv = level(p), all = TIERS.filter(x => x.lv > lv).map(x => ({ lv: x.lv, e: x.e, tier: x.id })).concat(ROAD.filter(x => x.lv > lv));
   return all.sort((a, b) => a.lv - b.lv)[0] || null;
@@ -235,4 +235,73 @@ function vipRoomHtml(p) {
   const v = p.open !== false && feat(p, 'vips') ? vipNow(p) : null; if (!v) return '';
   const V = vipDef(v.id);
   return '<button class="rvip" data-act="vip" style="left:' + rx(214) + ';top:' + ry(240) + '" aria-label="' + t('vip_' + V.id) + '">' + vface(V, 40) + '<i class="bub">' + (V.cat ? catEmoji(V.cat) : '⭐') + '</i></button>';
+}
+
+/* ---------- v24: helpers, wages and the weekly bills (feature 'staff': Merchant and Tycoon) ----------
+   Helper 1 (Lv 5) fills a shelf from the warehouse when it drops under 3. Helper 2 (Lv 20) works at the second counter:
+   more robot customers can be served each day and fewer leave because the shop is busy. Wages are paid every evening
+   (settled on the next game day the app is opened) from the Spend jar; without enough money the helper stays home the next day.
+   Rent (by room size) and electricity are paid once a week; what cannot be paid waits as p.bill.owe. */
+const staffOn = p => !!p && feat(p, 'staff') && feat(p, 'room');
+const helperOf = (p, id) => ((p && p.staff) || {})[id];
+const helperWorks = (p, id) => { const h = helperOf(p, id); return !!h && staffOn(p) && h.home !== gameDay(p) && (id !== 'h2' || ((p.room.furn || {}).counter2 === true)); };
+const helperName = (p, id) => { const h = helperOf(p, id); return (h && h.name) || t(id + 'Name'); };
+const wageOf = id => lp((HELPERS.find(h => h[0] === id) || [0, 0, 0, 0])[3]);
+const powerUsd = p => POWER.base + ((p.room.furn || {}).fridge === true ? POWER.fridge : 0);
+const billsOf = p => ({ rent: lp(RENT[Math.max(0, Math.min(2, p.room.sz | 0))]), power: lp(powerUsd(p)), wages: rnd(HELPERS.filter(h => helperOf(p, h[0])).reduce((a, h) => a + wageOf(h[0]) * 7, 0)) });
+function helperLook(p, id) {          // the helper's own look, always with the shop cap and apron (the shop colour)
+  const h = helperOf(p, id) || {}, P = window.PEOPLE; if (!P || !P.normLook) return null;
+  const L = P.normLook(h.look || Object.assign(P.randomLook(h32(p.id + '|' + id), true), { age: id === 'h1' ? 'teen' : 'adult', beard: 'none' }));
+  return L;
+}
+function hlog(p, id, k, n) {          // a little diary per day (14 days): what each helper did
+  const d = gameDay(p); p.hlog = p.hlog || {}; const D = p.hlog[d] = p.hlog[d] || {}; D[id + k] = (D[id + k] || 0) + (n || 1);
+  const ks = Object.keys(p.hlog).sort(); while (ks.length > 14) delete p.hlog[ks.shift()];
+}
+function helperFill(p) {              // helper 1 at work: shelves under 3 are filled from the warehouse
+  if (!helperWorks(p, 'h1')) return [];
+  const out = S.products.filter(x => x.qty < 3 && displayed(x) && shelfFill(x) > 0);
+  if (out.length) hlog(p, 'h1', 'f', out.length);
+  return out;
+}
+/* once per game day: the wages of the last day the shop was open; once per week: rent and electricity. Returns what happened (for a toast). */
+function settleBills(p) {
+  const d = gameDay(p), wk = weekOf(d), B = p.bill = Object.assign({ day: d, wk, owe: 0 }, p.bill || {}), out = { wages: 0, home: [], bills: 0, owe: 0 };
+  if (!staffOn(p)) { B.day = d; B.wk = wk; return out; }
+  if (B.day < d) {
+    HELPERS.forEach(([id]) => { const h = helperOf(p, id); if (!h || h.home === B.day || (h.since && h.since > B.day)) return;
+      const w = wageOf(id);
+      if (p.cash >= w) { pay(p, w, 'wage'); out.wages = rnd(out.wages + w); } else { h.home = d; out.home.push(id); } });
+    B.day = d;
+  }
+  if (B.wk < wk) {
+    const b = billsOf(p); let left = rnd(b.rent + (B.owe || 0));
+    const pr = Math.min(left, Math.max(0, p.cash)); if (pr > 0) pay(p, pr, 'rent'); left = rnd(left - pr);
+    const pp = Math.min(b.power, Math.max(0, p.cash)); if (pp > 0) pay(p, pp, 'power');
+    B.owe = rnd(left + b.power - pp); out.bills = rnd(pr + pp); out.owe = B.owe; B.wk = wk;
+  }
+  return out;
+}
+async function billsRun(p) {           // called when a profile opens and when the app comes back
+  if (!p) return; const r = settleBills(p);
+  if (!r.wages && !r.home.length && !r.bills && !r.owe) { await saveP(); return; }
+  await saveP();
+  if (r.wages) toast(t('wagesPaid', { n: money(r.wages) }), '💸');
+  r.home.forEach(id => setTimeout(() => toast(t('helperHome', { n: helperName(p, id) }), '🏠'), 900));
+  if (r.bills || r.owe) setTimeout(() => toast(t(r.owe ? 'billsOwe' : 'billsPaid', { n: money(r.bills), o: money(r.owe) }), '🏠'), 1800);
+}
+/* the helpers sheet: hire, dress, let go; this week's bills */
+function staffHtml() {
+  const p = S.cur, lv = level(p), b = billsOf(p), pic = id => { const L = helperLook(p, id); const u = L && PEOPLE.snap ? PEOPLE.snap(Object.assign({}, L, { hat: 'cap', hatc: PEOPLE.hexOf(getComputedStyle(document.documentElement).getPropertyValue('--accent')) }), { w: 72, h: 72, frame: 'head', ry: .25 }) : null; return u ? '<img src="' + u + '" alt="">' : '👤'; };
+  const card = ([id, job, need]) => { const h = helperOf(p, id), lock = lv < need, nc = id === 'h2' && (p.room.furn || {}).counter2 !== true;
+    return '<div class="hcard' + (h ? ' on' : '') + '"><div class="hpic">' + pic(id) + '</div><div class="gr"><b>' + esc(helperName(p, id)) + ' · ' + t('job_' + job) + '</b><small class="muted">' + t('jobH_' + job) + '</small>' +
+      '<div class="small">💸 ' + t('wageDay', { n: money(wageOf(id)) }) + (h && h.home === today() ? ' · 🏠 ' + t('atHome') : h ? ' · ✅ ' + t('working') : '') + '</div>' +
+      (h ? '<div class="row" style="margin:6px 0 0"><button class="btn sm ghost" data-act="avOpen" data-w="' + id + '">👕 ' + t('dress') + '</button><button class="btn sm ghost" data-act="fireHelper" data-id="' + id + '">👋 ' + t('letGo') + '</button></div>' :
+        '<button class="btn sm blue" style="margin-top:6px" data-act="hireHelper" data-id="' + id + '"' + (lock || nc ? ' disabled' : '') + '>' + (lock ? '🔒 ' + t('level', { n: need }) : nc ? '🧾 ' + t('needCounter2') : t('hire')) + '</button>') + '</div></div>'; };
+  return '<div class="oh"><h2 style="margin:0">👥 ' + t('staffT') + '</h2><span class="pill gold">' + ic('coin', 14) + ' ' + money(p.cash) + '</span></div>' +
+    HELPERS.map(card).join('') + '<div class="hintbox">💡 ' + t('wageHint') + '</div>' +
+    '<h3 class="sech">🏠 ' + t('billsT') + '</h3><div class="tot"><span>🏠 ' + t('rentT') + ' <small class="muted">(' + t('szDim', { a: bdi((LSIZE[p.room.sz | 0][0] + 4.1).toFixed(1)), b: bdi((LSIZE[p.room.sz | 0][1] + 3.1).toFixed(1)) }) + ')</small></span><b>' + money(b.rent) + '</b></div>' +
+    '<div class="tot"><span>💡 ' + t('powerT') + '</span><b>' + money(b.power) + '</b></div>' + (b.wages ? '<div class="tot"><span>👥 ' + t('wagesWeek') + '</span><b>' + money(b.wages) + '</b></div>' : '') +
+    ((p.bill || {}).owe ? '<div class="tot"><span>⚠️ ' + t('oweT') + '</span><b>' + money(p.bill.owe) + '</b></div>' : '') +
+    '<p class="muted small">' + t('billsHint') + '</p><button class="btn ghost big" data-act="closeSheet">' + t('done') + '</button>';
 }

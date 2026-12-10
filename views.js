@@ -81,7 +81,7 @@ function shopView() {
     '<div class="wallet"><button class="coins" id="cash" data-act="orders" aria-label="' + t('dailySales') + '"><i class="cn">' + ic('coin', 18) + '</i><b>' + money(p.cash) + '</b></button>' +
     (feat(p, 'jars') ? '<button class="jarchip" data-act="jars" aria-label="' + t('jars') + '">🏦 <b>' + money(p.jars.save) + '</b></button>' : '') + '</div>' +
     (feat(p, 'room') ? roomHtml(p, open) : sceneHtml(p, open)) +
-    '<div class="quicks">' + quick('decor', '🎨', t('decor')) + (feat(p, 'room') ? quick('shelves', '🧺', t('shelvesT'), shelves().s.length || '') : '') + (feat(p, 'jars') ? quick('jars', '🫙', t('jars')) : '') + (feat(p, 'coupons') || feat(p, 'idel') || feat(p, 'fee') ? quick('deals', '🏷️', t('deals')) : '') +
+    '<div class="quicks">' + quick('decor', '🎨', t('decor')) + (feat(p, 'room') ? quick('shelves', '🧺', t('shelvesT'), shelves().s.length || '') : '') + (staffOn(p) ? quick('wh', '🏬', t('whT')) + quick('staff', '🧑‍🔧', t('staffT')) : '') + (feat(p, 'jars') ? quick('jars', '🫙', t('jars')) : '') + (feat(p, 'coupons') || feat(p, 'idel') || feat(p, 'fee') ? quick('deals', '🏷️', t('deals')) : '') +
     (feat(p, 'exch') ? quick('exch', '💱', t('exchange')) : '') + (feat(p, 'ledger') ? quick('ledger', '📒', t('ledger')) : '') + '</div>' +
     (ev ? '<div class="evt">' + ev.e + ' ' + t('ev_' + ev.id) + '</div>' : '') + growCards(p) + goalHtml(p) + shopCards(p) +
     (low ? '<p class="lowline">⚠️ ' + t('lowStock', { n: low }) + '</p>' : '') +
@@ -573,11 +573,34 @@ function layoutsHtml() {
     Object.keys(LPRESETS).map(id => '<button class="lcard" data-act="layPick" data-v="' + id + '">' + layMapSvg(layPreset(p, id, cur)) + '<b>' + LPRESET_E[id] + ' ' + t('lp_' + id) + '</b></button>').join('') +
     '</div><button class="btn ghost" data-act="closeSheet">' + t('cancel') + '</button>';
 }
-const VIEWS = { arrange: arrangeView, setup: setupView, picker: pickerView, pform: pformView, shop: shopView, item: itemView, custs: custsView, cform: cformView, store: storeView, orders: ordersView, goals: goalsView, parent: parentView };
+/* v24: the warehouse: its own little 3D room behind the side door, with the racks the kid buys, and a panel */
+function whView() {
+  const p = S.cur;
+  return '<div class="whwrap">' + head('🏬 ' + t('whT'), '<span class="pill gold">' + ic('coin', 14) + ' ' + money(p.cash) + '</span>', 'toShop') +
+    '<div class="whmain"><div class="whroomw"><div class="room whr" id="room" data-mode="wh"><button class="whback" data-act="toShop">🏪 ' + t('backShop') + '</button>' +
+    (G3D ? '' : '<div class="wh2d">' + '📦'.repeat(Math.min(12, Math.ceil(whUsed(p) / 10))) + '</div>') + '</div></div><div class="whpanel">' + whPanelHtml(p) + '</div></div></div>';
+}
+function whPanelHtml(p) {
+  const used = whUsed(p), cap = whCap(p), w = p.wh || {}, lv = level(p), mx = RACK.max[w.big ? 1 : 0], pend = id => (p.inbox || []).filter(o => o.x === id).reduce((a, o) => a + o.n, 0);
+  const row = x => { const pd = pend(x.id), can = displayed(x) && x.qty < SHELF_MAX && inWh(x) > 0;
+    return '<div class="whrow"><b class="gr">' + catEmoji(x.cat) + ' ' + esc(x.name) + '</b><small class="muted">🧺 ' + bdi(x.qty + '/' + SHELF_MAX) + ' · 🏬 ' + bdi(String(inWh(x))) + (pd ? ' · ⏳ ' + bdi(String(pd)) : '') + '</small>' +
+      (can ? '<button class="btn sm" data-act="whFill" data-id="' + x.id + '">' + t('whFillB') + '</button>' : !inWh(x) && !pd ? '<button class="btn sm gold" data-act="restock" data-id="' + x.id + '">' + t('whOrderB') + '</button>' : '<span></span>') + '</div>'; };
+  const buy = (v, e, title, sub, usd, need, done) => '<div class="whbuy' + (done ? ' on' : '') + '"><span class="te2">' + e + '</span><div class="gr"><b>' + title + '</b><small class="muted">' + sub + '</small></div>' +
+    (done ? '<span class="pill">✓</span>' : '<button class="btn sm blue" data-act="whBuy" data-v="' + v + '"' + (lv < need ? ' disabled' : '') + '>' + (lv < need ? '🔒 ' + t('level', { n: need }) : money(lp(usd))) + '</button>') + '</div>';
+  const h1 = helperOf(p, 'h1');
+  return '<div class="whcap"><div class="row" style="margin:0"><b class="gr">🏬 ' + t('whT') + ' · ' + bdi(used + ' / ' + cap) + '</b></div><div class="xp"><i style="width:' + Math.min(100, Math.round(used / cap * 100)) + '%"></i></div>' +
+    '<small class="muted">' + t('whRacks', { n: w.racks | 0, m: mx, b: RACK.box }) + '</small></div>' +
+    (h1 ? '<div class="whhelp">🧑‍🔧 ' + t(helperWorks(p, 'h1') ? 'whH1' : 'whH1home', { n: esc(helperName(p, 'h1')) }) + '</div>' : '') +
+    '<div class="whlist">' + (S.products.length ? S.products.slice().sort((a, b) => (a.qty - b.qty) || (inWh(a) - inWh(b))).map(row).join('') : '<p class="muted small">' + t('emptyShop') + '</p>') + '</div>' +
+    ((w.racks | 0) < mx ? buy('rack', '🗄️', t('whRackB', { n: (w.racks | 0) + 1 }), t('whRackH', { b: RACK.box }), RACK.usd, RACK.lv) : '') +
+    buy('big', '🧱', t('whBigB'), t('whBigH', { n: RACK.max[1] }), WH2[0], WH2[1], w.big) +
+    buy('truck', '🚚', t('whTruckB'), t('whTruckH'), TRUCK[0], TRUCK[1], w.truck);
+}
+const VIEWS = { wh: whView, arrange: arrangeView, setup: setupView, picker: pickerView, pform: pformView, shop: shopView, item: itemView, custs: custsView, cform: cformView, store: storeView, orders: ordersView, goals: goalsView, parent: parentView };
 
 function render() {
   const y = window.scrollY;
-  if (S.cur && S.view === 'shop') { const fc = autoFill(); if (fc.length) saveStock(fc); }
+  if (S.cur && S.view === 'shop') { const fc = autoFill().concat(helperFill(S.cur)); if (fc.length) saveStock(fc, true); }
   if (S.cur && S.view === 'shop') {           // money came in since the shop was last shown: coins fly to the cash button
     if (S.lastCash && S.lastCash.id === S.cur.id && S.cur.cash > S.lastCash.v + 1e-9) S.flyFrom = S.lastCash.v;
     S.lastCash = { id: S.cur.id, v: S.cur.cash };
@@ -630,6 +653,7 @@ const AV_NAME = { hair: 'hair_', top: 'top_', bottom: 'bot_', hat: 'hat_', glass
 const avSkip = (A, k) => (A.who === 'keeper' && (k === 'age' || k === 'beard')) || (A.who !== 'keeper' && k === 'pose') || (k === 'beard' && A.who !== 'keeper' && !['adult', 'grand'].includes(A.look.age));   // v22: the keeper stays a kid; the greeting is the keeper's
 function avShown(look) {            // the look as it is drawn: the keeper's shop uniform puts the shop cap and apron on
   const A = S.av;
+  if (A.who === 'h1' || A.who === 'h2') return [Object.assign({}, look, { hat: 'cap', hatc: A.acc }), { apron: A.acc }];   // v24: helpers always wear the shop cap and apron
   if (A.who !== 'keeper') return [look, {}];
   const k = PEOPLE.keeperLook({ keeper: { look, uni: A.uni } }, A.acc); return [k.look, k.opt];
 }
@@ -639,12 +663,12 @@ function avHtml() {
   const kept = '<div class="avsec">⭐ ' + t('avLooks') + '</div><div class="avlooks">' + looks.map((l, i) => { const u = PEOPLE.snap(A.who === 'keeper' ? Object.assign({}, l, { age: 'kid', beard: 'none' }) : l, { w: 64, h: 64, frame: 'head', ry: .25 });
     return '<span class="avlk"><button data-act="avUse" data-v="' + i + '">' + (u ? '<img src="' + u + '" alt="">' : '🙂') + '</button><button class="x" data-act="avDelL" data-v="' + i + '" aria-label="' + t('avDelL') + '">✕</button></span>'; }).join('') +
     '<button class="chip" data-act="avKeep">＋ ' + t('avKeep') + '</button></div>';
-  const title = A.who === 'keeper' ? '🧑‍💼 ' + t('avKeeper') : '🙂 ' + (A.name ? t('avCust', { n: esc(A.name) }) : t('avNew'));
+  const title = A.who === 'keeper' ? '🧑‍💼 ' + t('avKeeper') : A.who === 'h1' || A.who === 'h2' ? '🧑‍🔧 ' + esc(A.name) : '🙂 ' + (A.name ? t('avCust', { n: esc(A.name) }) : t('avNew'));
   const sec = ([k, kind, fr]) => {
     let h = '<div class="avsec">' + t(AV_LBL[k]) + '</div>';
     if (kind === 'sw') return h + '<div class="avsw">' + PEOPLE.LOOKS[k].map(c => '<button class="' + (L[k] === c ? 'sel' : '') + '" style="background:' + c + '" data-act="avSet" data-k="' + k + '" data-v="' + c + '" aria-label="' + t(AV_LBL[k]) + ' ' + c + '"></button>').join('') + '</div>';
     if (kind === 'chip') return h + '<div class="chips wrap">' + PEOPLE.LOOKS[k].map(v => '<button class="chip' + (L[k] === v ? ' sel' : '') + '" data-act="avSet" data-k="' + k + '" data-v="' + v + '">' + t(AV_NAME[k] + v) + '</button>').join('') + '</div>';
-    if (k === 'hat' && A.who === 'keeper' && A.uni) h += '<p class="muted small" style="margin:0 0 6px">' + t('avUniOn') + '</p>';
+    if (k === 'hat' && ((A.who === 'keeper' && A.uni) || A.who === 'h1' || A.who === 'h2')) h += '<p class="muted small" style="margin:0 0 6px">' + t('avUniOn') + '</p>';
     if (k === 'pose') h += '<p class="muted small" style="margin:0 0 6px">' + t('avPoseHint') + '</p>';
     return h + '<div class="avgrid">' + PEOPLE.LOOKS[k].map(v => {
       const one = Object.assign({}, L, { [k]: v }); if (k === 'hair') { one.hat = 'none'; one.glasses = 'none'; } if (k === 'top') one.extra = 'none'; if (k === 'pose' && v === 'stand') one.pose = 'wave'; if (k !== 'pose') one.pose = 'stand';
@@ -656,7 +680,7 @@ function avHtml() {
   return '<h2>' + title + '</h2><div class="avwrap"><div class="avleft"><div class="avprev">' + (big ? '<img src="' + big + '" alt="">' : '') +
     '<button class="avturn l" data-act="avTurn" data-v="-1" aria-label="' + t('avTurnL') + '">↺</button><button class="avturn r" data-act="avTurn" data-v="1" aria-label="' + t('avTurnR') + '">↻</button></div>' +
     (A.who === 'keeper' ? '<button class="chip avuni' + (A.uni ? ' sel' : '') + '" data-act="avUni">🧢 ' + t('avUni') + ' · ' + t(A.uni ? 'on' : 'off') + '</button>' + (A.uni ? '<p class="muted small" style="margin:4px 0 0">' + t('avUniHint') + '</p>' : '') : '') +
-    kept + '<div class="row two" style="margin-top:14px"><button class="btn ghost" style="margin:0" data-act="avRnd">🎲 ' + t('avRnd') + '</button><button class="btn" style="margin:0" data-act="avSave">' + ic('check') + ' ' + t(A.who === 'keeper' ? 'save' : 'done') + '</button></div></div>' +
+    kept + '<div class="row two" style="margin-top:14px"><button class="btn ghost" style="margin:0" data-act="avRnd">🎲 ' + t('avRnd') + '</button><button class="btn" style="margin:0" data-act="avSave">' + ic('check') + ' ' + t(A.who === 'cust' ? 'done' : 'save') + '</button></div></div>' +
     '<div class="avright"><div class="avtabs">' + AV_TABS.map(([e], i) => '<button class="chip' + (i === A.tab ? ' sel' : '') + '" data-act="avTab" data-v="' + i + '">' + e + ' ' + t('av_t' + i) + '</button>').join('') + '</div>' +
     AV_TABS[A.tab][1].filter(([k]) => !avSkip(A, k)).map(sec).join('') + '</div></div>';
 }
