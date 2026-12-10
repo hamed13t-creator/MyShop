@@ -24,6 +24,7 @@ document.addEventListener('keydown', e => {
 document.addEventListener('input', e => {
   if (e.target.id === 'q') { S.q = e.target.value; const g = $('#grid'); if (g) g.innerHTML = storeGrid(); }
   if ((e.target.id === 'i_price' || e.target.id === 'i_qty') && S.view === 'item') updItemLive();
+  if (e.target.id === 'loanr') loanLive(e.target.value);                  // v25: the bank's slider
 });
 document.addEventListener('change', async e => {
   const f = e.target, file = f.files && f.files[0];

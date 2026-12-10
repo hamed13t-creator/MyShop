@@ -594,6 +594,32 @@ const ACT = {
   furn() { sheet(furnHtml()); },
   /* v24: helpers, the warehouse, the bigger truck */
   staff() { sheet(staffHtml()); },
+  /* v25: advertising, the bank loan, the reviews */
+  ads() { sheet(adsHtml()); },
+  async adBuy(d) {
+    const p = S.cur, A = adOf(d.id); if (!A || !adsOn(p)) return; const day = gameDay(p);
+    if (level(p) < A[5]) { toast(t('lockedLevel', { n: A[5] }), '🔒'); sfx.err(); return; }
+    if (adsActive(p, day).some(a => a.id === A[0])) return;
+    const price = lp(A[2]); if (p.cash < price) { toast(t('notEnough'), '⚠️'); sfx.err(); return; }
+    pay(p, price, 'ad'); p.ads = (p.ads || []).concat([{ k: 'ad' + Date.now().toString(36), id: A[0], from: day, to: addDays(day, A[4] - 1), paid: price }]).slice(-12);
+    sfx.star(); await saveP(); sheet(adsHtml()); toast(t('adGo', { x: t('ad_' + A[0]) }), A[1]);
+  },
+  bank() { if (!loanOn(S.cur)) return; sheet(bankHtml()); },
+  async loanTake() {
+    const p = S.cur; if (!loanOn(p) || p.loan) return;
+    if (level(p) < LOAN.lv) { toast(t('lockedLevel', { n: LOAN.lv }), '🔒'); sfx.err(); return; }
+    const C = loanCalc(S.loanUsd || 50); earn(p, C.a, 'loanin'); p.loan = { a: C.a, wk: C.wk, left: LOAN.weeks, from: gameDay(p) };
+    sfx.cha(); await saveP(); render(); sheet(bankHtml()); toast(t('loanGot', { n: money(C.a) }), '🏦');
+  },
+  async loanPayAll() {
+    const p = S.cur, L = p.loan; if (!L) return; const all = rnd(L.wk * L.left); if (p.cash < all) { toast(t('notEnough'), '⚠️'); sfx.err(); return; }
+    pay(p, all, 'loan'); p.loan = null; sfx.star(); await saveP(); render(); sheet(bankHtml()); toast(t('loanDone'), '🎉');
+  },
+  reviews() { sheet(reviewsHtml()); },
+  async rvSorry(d) {                    // a kind word after a bad review: the customer feels better (the stars go up a little)
+    const p = S.cur, o = S.orders.find(x => x.id === d.id); if (!o || !o.review || o.review.sorry) return;
+    o.review.sorry = true; p.rr = round1(Math.min(5, (p.rr || 4) + .1)); await DB.put('orders', o); await saveP(); sfx.pop(); sheet(reviewsHtml()); toast(t('rvSorryT', { n: esc(o.cname) }), '🙏');
+  },
   async hireHelper(d) {
     const p = S.cur, H = HELPERS.find(h => h[0] === d.id); if (!H || !staffOn(p) || helperOf(p, H[0])) return;
     if (level(p) < H[2]) { toast(t('lockedLevel', { n: H[2] }), '🔒'); sfx.err(); return; }

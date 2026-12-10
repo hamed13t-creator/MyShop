@@ -81,7 +81,7 @@ function shopView() {
     '<div class="wallet"><button class="coins" id="cash" data-act="orders" aria-label="' + t('dailySales') + '"><i class="cn">' + ic('coin', 18) + '</i><b>' + money(p.cash) + '</b></button>' +
     (feat(p, 'jars') ? '<button class="jarchip" data-act="jars" aria-label="' + t('jars') + '">🏦 <b>' + money(p.jars.save) + '</b></button>' : '') + '</div>' +
     (feat(p, 'room') ? roomHtml(p, open) : sceneHtml(p, open)) +
-    '<div class="quicks">' + quick('decor', '🎨', t('decor')) + (feat(p, 'room') ? quick('shelves', '🧺', t('shelvesT'), shelves().s.length || '') : '') + (staffOn(p) ? quick('wh', '🏬', t('whT')) + quick('staff', '🧑‍🔧', t('staffT')) : '') + (feat(p, 'jars') ? quick('jars', '🫙', t('jars')) : '') + (feat(p, 'coupons') || feat(p, 'idel') || feat(p, 'fee') ? quick('deals', '🏷️', t('deals')) : '') +
+    '<div class="quicks">' + quick('decor', '🎨', t('decor')) + (feat(p, 'room') ? quick('shelves', '🧺', t('shelvesT'), shelves().s.length || '') : '') + (staffOn(p) ? quick('wh', '🏬', t('whT')) + quick('staff', '🧑‍🔧', t('staffT')) + (adsOn(p) ? quick('ads', '📣', t('adsT')) + quick('reviews', '⭐', t('reviewsT')) : '') + (loanOn(p) ? quick('bank', '🏦', t('bankT')) : '') : '') + (feat(p, 'jars') ? quick('jars', '🫙', t('jars')) : '') + (feat(p, 'coupons') || feat(p, 'idel') || feat(p, 'fee') ? quick('deals', '🏷️', t('deals')) : '') +
     (feat(p, 'exch') ? quick('exch', '💱', t('exchange')) : '') + (feat(p, 'ledger') ? quick('ledger', '📒', t('ledger')) : '') + '</div>' +
     (ev ? '<div class="evt">' + ev.e + ' ' + t('ev_' + ev.id) + '</div>' : '') + growCards(p) + goalHtml(p) + shopCards(p) +
     (low ? '<p class="lowline">⚠️ ' + t('lowStock', { n: low }) + '</p>' : '') +

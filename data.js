@@ -3,13 +3,13 @@
 const LEVELS = ['starter', 'explorer', 'merchant', 'tycoon'];
 const FEATS = ['coupons', 'sum', 'change', 'pct', 'profit', 'profitQ', 'fee', 'exch', 'goal', 'event', 'pic',
   'cpu', 'late', 'invoice', 'report', 'lowstock', 'plan',
-  'jars', 'split', 'interest', 'honest', 'complain', 'ledger', 'quests', 'discdec', 'dplan', 'room', 'idel', 'vips', 'pets', 'autofill', 'staff'];
+  'jars', 'split', 'interest', 'honest', 'complain', 'ledger', 'quests', 'discdec', 'dplan', 'room', 'idel', 'vips', 'pets', 'autofill', 'staff', 'ads', 'loan'];
 const PRESET = {
   starter: ['pic', 'cpu', 'report', 'jars', 'quests', 'autofill', 'room', 'vips', 'pets'],
   explorer: ['coupons', 'sum', 'change', 'cpu', 'late', 'report', 'lowstock', 'jars', 'split', 'honest', 'quests', 'room', 'vips', 'pets', 'idel'],
-  merchant: ['coupons', 'sum', 'change', 'pct', 'profit', 'cpu', 'late', 'report', 'lowstock', 'plan', 'jars', 'split', 'honest', 'complain', 'ledger', 'quests', 'discdec', 'dplan', 'room', 'vips', 'pets', 'idel', 'staff'],
+  merchant: ['coupons', 'sum', 'change', 'pct', 'profit', 'cpu', 'late', 'report', 'lowstock', 'plan', 'jars', 'split', 'honest', 'complain', 'ledger', 'quests', 'discdec', 'dplan', 'room', 'vips', 'pets', 'idel', 'staff', 'ads'],
   tycoon: ['coupons', 'sum', 'change', 'pct', 'profit', 'profitQ', 'fee', 'exch', 'goal', 'event', 'cpu', 'late', 'invoice', 'report', 'lowstock', 'plan',
-    'jars', 'split', 'interest', 'honest', 'complain', 'ledger', 'quests', 'discdec', 'dplan', 'room', 'idel', 'vips', 'pets', 'staff']
+    'jars', 'split', 'interest', 'honest', 'complain', 'ledger', 'quests', 'discdec', 'dplan', 'room', 'idel', 'vips', 'pets', 'staff', 'ads', 'loan']
 };
 // Robot (CPU) customers: balance per profile level. v = visits per customer per day [min, max], cap = robot orders
 // per shop per day, k = price sensitivity, drift = daily market change, busy = waiting robot orders before new ones leave,
@@ -20,7 +20,7 @@ const CPU_LV = {
   merchant: { max: 12, v: [1, 3], cap: 10, k: 1.0, drift: 0, busy: 20, late: [[24, 1], [48, 2]] },
   tycoon: { max: 12, v: [2, 4], cap: 14, k: 1.3, drift: 0.1, busy: 20, late: [[24, 1], [48, 2]] }
 };
-const LOST_E = { stock: '🚫', price: '💸', budget: '👛', closed: '🔒', busy: '⏳' };
+const LOST_E = { stock: '🚫', price: '💸', budget: '👛', closed: '🔒', busy: '⏳', stars: '⭐' };
 const EVENTS = [{ id: 'sale', m: 1.3, e: '🎉' }, { id: 'rain', m: 0.7, e: '🌧️' }, { id: 'holiday', m: 1.5, e: '🎈' }];
 
 // Game catalogs. Prices are in USD (shown in each kid's currency).
@@ -63,6 +63,11 @@ const ROOM_SZ = [[1, 20, 5], [2, 40, 8]];
 const HELPERS = [['h1', 'fill', 5, 2], ['h2', 'cash', 20, 2.5]];
 const RACK = { usd: 15, lv: 20, box: 60, max: [5, 8] }, WH2 = [25, 30], TRUCK = [22, 25];
 const RENT = [4, 7, 11], POWER = { base: 1.5, fridge: 1 };
+/* v25 (feature 'ads': Merchant and Tycoon; 'loan': Tycoon): advertising [id, emoji, price in USD, extra customers a day, days, level],
+   the bank loan (10 weekly payments, 10% interest) and what the stars do (4.5 or more: +2 customers a day; under 3.5 some go to other shops) */
+const ADS = [['flyer', '📄', 3, 2, 3, 5], ['poster', '🪧', 8, 1, 14, 10], ['radio', '📻', 12, 5, 5, 15], ['social', '📱', 5, 3, 4, 30]];
+const LOAN = { lv: 20, min: 10, max: 100, step: 10, weeks: 10, rate: 10 };
+const STARS_FX = { good: 4.5, add: 2, bad: 3.5 };
 const ROOM_PAINT = ['#F6E9D6', '#FDE2E4', '#DDF1FB', '#E3F3D8', '#FFF3C4', '#ECE6FB', '#FFE6CF', '#E2E8F0'];
 const ROOM_ITEMS = [['clock', '🕰️', 5, 1], ['frame', '🖼️', 5, 1], ['mirror', '🪞', 6, 1], ['lights', '🏮', 8, 2], ['lamp', '🪔', 6, 2], ['books', '📚', 6, 3], ['globe', '🌍', 9, 4],
   ['sg_sale', '🔖', 3, 2], ['sg_disc', '🏷️', 3, 2], ['sg_new', '✨', 3, 2], ['sg_half', '💥', 4, 2]];   // wall items (v15: shop signs, drawn as signs with words)

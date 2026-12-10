@@ -279,16 +279,21 @@ function settleBills(p) {
     const pr = Math.min(left, Math.max(0, p.cash)); if (pr > 0) pay(p, pr, 'rent'); left = rnd(left - pr);
     const pp = Math.min(b.power, Math.max(0, p.cash)); if (pp > 0) pay(p, pp, 'power');
     B.owe = rnd(left + b.power - pp); out.bills = rnd(pr + pp); out.owe = B.owe; B.wk = wk;
+    const Ln = p.loan; if (Ln && Ln.left > 0) {         // v25: the bank wants its payment every week, even on quiet weeks
+      const lpay = Math.min(Ln.wk, Math.max(0, p.cash)); if (lpay > 0) pay(p, lpay, 'loan'); if (lpay < Ln.wk) B.owe = rnd(B.owe + Ln.wk - lpay);
+      Ln.left--; out.loan = Ln.wk; if (Ln.left <= 0) { p.loan = null; out.loanDone = true; } out.owe = B.owe;
+    }
   }
   return out;
 }
 async function billsRun(p) {           // called when a profile opens and when the app comes back
   if (!p) return; const r = settleBills(p);
-  if (!r.wages && !r.home.length && !r.bills && !r.owe) { await saveP(); return; }
+  if (!r.wages && !r.home.length && !r.bills && !r.owe && !r.loan) { await saveP(); return; }
   await saveP();
   if (r.wages) toast(t('wagesPaid', { n: money(r.wages) }), '💸');
   r.home.forEach(id => setTimeout(() => toast(t('helperHome', { n: helperName(p, id) }), '🏠'), 900));
   if (r.bills || r.owe) setTimeout(() => toast(t(r.owe ? 'billsOwe' : 'billsPaid', { n: money(r.bills), o: money(r.owe) }), '🏠'), 1800);
+  if (r.loan) setTimeout(() => toast(t(r.loanDone ? 'loanDone' : 'loanPaid', { n: money(r.loan) }), '🏦'), 2700);
 }
 /* the helpers sheet: hire, dress, let go; this week's bills */
 function staffHtml() {
@@ -304,4 +309,75 @@ function staffHtml() {
     '<div class="tot"><span>💡 ' + t('powerT') + '</span><b>' + money(b.power) + '</b></div>' + (b.wages ? '<div class="tot"><span>👥 ' + t('wagesWeek') + '</span><b>' + money(b.wages) + '</b></div>' : '') +
     ((p.bill || {}).owe ? '<div class="tot"><span>⚠️ ' + t('oweT') + '</span><b>' + money(p.bill.owe) + '</b></div>' : '') +
     '<p class="muted small">' + t('billsHint') + '</p><button class="btn ghost big" data-act="closeSheet">' + t('done') + '</button>';
+}
+
+/* ---------- v25: advertising, the bank loan and the reviews (stars bring customers) ---------- */
+const adsOn = p => !!p && feat(p, 'ads') && feat(p, 'cpu');
+const loanOn = p => !!p && feat(p, 'loan') && staffOn(p);
+const adOf = id => ADS.find(a => a[0] === id);
+const adsActive = (p, d) => (p.ads || []).filter(a => a.from <= d && d <= a.to);
+/* the extra robot visits of day d: one entry per visit, with the ad that brought it ('' = the good stars) */
+function adVisits(p, d) {
+  if (!adsOn(p)) return [];
+  const out = []; adsActive(p, d).forEach(a => { const A = adOf(a.id); for (let i = 0; i < (A ? A[3] : 0); i++) out.push(a.k); });
+  if ((p.rr || 4) >= STARS_FX.good && rvCount(p) >= 5) for (let i = 0; i < STARS_FX.add; i++) out.push('');
+  return out;
+}
+const starsAway = p => adsOn(p) && (p.rr || 4) < STARS_FX.bad ? Math.min(.5, (STARS_FX.bad - (p.rr || 4)) * .35) : 0;   // the chance a visitor goes to another shop
+function adResult(p, a) {                // did it pay off? the extra customers' orders and their profit
+  const os = S.orders.filter(o => o.ad === a.k), profit = rnd(os.reduce((s, o) => s + inCur(o.total - (o.cost || 0), o.cur), 0));
+  return { n: os.length, profit, cost: a.paid, net: rnd(profit - a.paid) };
+}
+function adsHtml() {
+  const p = S.cur, lv = level(p), d = gameDay(p), act = adsActive(p, d), last = (p.ads || []).slice().reverse()[0];
+  const card = A => { const [id, e, usd, n, days, need] = A, on = act.find(a => a.id === id), lock = lv < need;
+    return '<div class="adcard' + (on ? ' on' : '') + '"><span class="te2">' + e + '</span><div class="gr"><b>' + t('ad_' + id) + '</b><small class="muted">' + t('adEffect', { n, d: days }) + '</small>' +
+      (on ? '<small class="adon">📣 ' + t('adUntil', { d: dlabel(on.to, { weekday: 'short', day: 'numeric' }) }) + '</small>' : '') + '</div>' +
+      (on ? '<span class="pill">✓</span>' : '<button class="btn sm gold" data-act="adBuy" data-id="' + id + '"' + (lock ? ' disabled' : '') + '>' + (lock ? '🔒 ' + t('level', { n: need }) : money(lp(usd))) + '</button>') + '</div>'; };
+  let res = '';
+  if (last) { const R = adResult(p, last), A = adOf(last.id), done = last.to < d;
+    res = '<div class="adres"><b>🔍 ' + t(done ? 'adPaidQ' : 'adSoFar', { x: t('ad_' + last.id) }) + '</b>' +
+      '<div class="tot"><span>' + A[1] + ' ' + t('adCost') + '</span><b class="neg">' + bdi('−' + money(R.cost)) + '</b></div><div class="tot"><span>👥 ' + t('adExtra') + '</span><b>' + R.n + '</b></div>' +
+      '<div class="tot"><span>📈 ' + t('adProfit') + '</span><b class="pos">' + bdi('+' + money(R.profit)) + '</b></div>' +
+      '<div class="tot big"><span>' + t('adResult') + '</span><b class="' + (R.net >= 0 ? 'pos' : 'neg') + '">' + bdi((R.net >= 0 ? '+' : '−') + money(Math.abs(R.net))) + (done ? (R.net >= 0 ? ' 👍 ' + t('adYes') : ' 👎 ' + t('adNo')) : ' ⏳') + '</b></div></div>'; }
+  return '<div class="oh"><h2 style="margin:0">📣 ' + t('adsT') + '</h2><span class="pill gold">' + ic('coin', 14) + ' ' + money(p.cash) + '</span></div><p class="muted small">' + t('adsHint') + '</p>' +
+    ADS.map(card).join('') + res + '<button class="btn ghost big" data-act="closeSheet">' + t('done') + '</button>';
+}
+/* the bank: borrow now, pay back every week for 10 weeks (10% interest) */
+function loanCalc(usd) { const a = lp(usd), wk = rnd(a * (1 + LOAN.rate / 100) / LOAN.weeks), back = rnd(wk * LOAN.weeks); return { a, wk, back, cost: rnd(back - a) }; }
+function bankHtml() {
+  const p = S.cur, L = p.loan, n = S.loanUsd || 50;
+  if (L) { const paid = LOAN.weeks - L.left;
+    return '<div class="oh"><h2 style="margin:0">🏦 ' + t('bankT') + '</h2><span class="pill gold">' + ic('coin', 14) + ' ' + money(p.cash) + '</span></div>' +
+      '<div class="loanbox"><b>' + t('loanNow', { n: money(L.a) }) + '</b><div class="xp" style="margin:8px 0"><i style="width:' + Math.round(paid / LOAN.weeks * 100) + '%"></i></div><small class="muted">' + t('loanWeeks', { k: paid, n: LOAN.weeks }) + '</small></div>' +
+      '<div class="tot"><span>' + t('loanEach') + '</span><b>' + money(L.wk) + '</b></div><div class="tot big"><span>' + t('loanLeft') + '</span><b>' + money(rnd(L.wk * L.left)) + '</b></div>' +
+      '<div class="loanwarn">⚠️ ' + t('loanWarn', { n: money(L.wk) }) + '</div>' +
+      '<div class="row"><button class="btn ghost" data-act="closeSheet">' + t('done') + '</button><button class="btn" data-act="loanPayAll"' + (p.cash < rnd(L.wk * L.left) ? ' disabled' : '') + '>' + t('loanPayAll') + '</button></div>';
+  }
+  const C = loanCalc(n), v = (id, x, c) => '<b id="' + id + '"' + (c ? ' class="' + c + '"' : '') + '>' + x + '</b>';
+  return '<div class="oh"><h2 style="margin:0">🏦 ' + t('bankT') + '</h2><span class="muted small">' + t('level', { n: LOAN.lv }) + '+</span></div>' +
+    '<div class="loanbox"><b>' + t('loanWant') + ' <span class="big2" id="lnA">' + money(C.a) + '</span></b>' +
+    '<input type="range" id="loanr" min="' + LOAN.min + '" max="' + LOAN.max + '" step="' + LOAN.step + '" value="' + n + '"><small class="muted">' + bdi(money(lp(LOAN.min)) + ' … ' + money(lp(LOAN.max))) + '</small></div>' +
+    '<div class="tot"><span>' + t('loanGet') + '</span>' + v('lnG', money(C.a), 'pos') + '</div><div class="tot"><span>' + t('loanEachN', { n: LOAN.weeks }) + '</span>' + v('lnW', money(C.wk), 'neg') + '</div>' +
+    '<div class="tot"><span>' + t('loanBack') + '</span>' + v('lnB', money(C.back), 'neg') + '</div><div class="tot big"><span>' + t('loanCost') + ' <small class="muted">(' + t('loanRate', { n: LOAN.rate }) + ')</small></span>' + v('lnC', money(C.cost)) + '</div>' +
+    '<div class="loanwarn" id="lnWarn">⚠️ ' + t('loanWarn', { n: money(C.wk) }) + '</div>' +
+    '<div class="row"><button class="btn ghost" data-act="closeSheet">' + t('loanNo') + '</button><button class="btn gold" data-act="loanTake">' + t('loanTake') + '</button></div>';
+}
+function loanLive(usd) {                 // the slider moves: the numbers follow
+  S.loanUsd = Math.max(LOAN.min, Math.min(LOAN.max, +usd || 50)); const C = loanCalc(S.loanUsd), set = (id, x) => { const e = $('#' + id); if (e) e.textContent = x; };
+  set('lnA', money(C.a)); set('lnG', money(C.a)); set('lnW', money(C.wk)); set('lnB', money(C.back)); set('lnC', money(C.cost)); set('lnWarn', '⚠️ ' + t('loanWarn', { n: money(C.wk) }));
+}
+/* the reviews: how many of each star, the last words of the customers, say sorry for a bad one */
+const rvList = () => S.orders.filter(o => o.review && o.review.stars).sort((a, b) => (b.dts || 0) - (a.dts || 0));
+const rvCount = p => p && p.st ? p.st.rcount || 0 : 0;
+function reviewsHtml() {
+  const p = S.cur, L = rvList(), n = L.length, by = [5, 4, 3, 2, 1].map(s => L.filter(o => o.review.stars === s).length);
+  const bars = [5, 4, 3, 2, 1].map((s, i) => { const pc = n ? Math.round(by[i] / n * 100) : 0; return '<div class="rvbar"><span>' + s + '★</span><i><i style="width:' + pc + '%"></i></i><b>' + pc + '%</b></div>'; }).join('');
+  const ago = o => { const d = Math.max(0, Math.round((Date.now() - (o.dts || o.ts)) / 864e5)); return d === 0 ? t('rvToday') : d === 1 ? t('rvYest') : t('rvDays', { n: d }); };
+  const row = o => { const rv = o.review, bad = rv.late || rv.stars < 3;
+    return '<div class="rvrow">' + oface(o, 40) + '<div class="gr"><b>' + '⭐'.repeat(rv.stars) + ' “' + (bad ? t('lateRv') : t('rv' + rv.stars + '_' + rv.k)) + '”</b><small class="muted">' + esc(o.cname) + ' · ' + ago(o) + '</small>' +
+      (rv.stars <= 3 && !rv.sorry ? '<button class="btn sm ghost" data-act="rvSorry" data-id="' + o.id + '">🙏 ' + t('rvSorryB') + '</button>' : rv.sorry ? '<small class="adon">🙏 ' + t('rvSorried') + '</small>' : '') + '</div></div>'; };
+  return '<div class="oh"><h2 style="margin:0">⭐ ' + t('reviewsT') + '</h2><span class="muted">' + (n ? t('rvFrom', { s: bdi(String(round1(p.rr || 4))), n }) : '') + '</span></div>' +
+    (n ? '<div class="rvbars">' + bars + '</div>' + L.slice(0, 4).map(row).join('') : '<p class="muted">' + t('rvNone') + '</p>') +
+    (adsOn(p) ? '<div class="rvfx">✨ ' + t('rvFx') + '</div>' : '') + '<button class="btn ghost big" data-act="closeSheet">' + t('done') + '</button>';
 }

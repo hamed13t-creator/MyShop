@@ -622,3 +622,36 @@ Object.assign(I18N.ar, {
   lk_wage: 'الأجور', lk_rent: 'الإيجار', lk_power: 'الكهرباء', realT: 'الربح الحقيقي هذا الأسبوع', goodsProfit: 'الربح من المبيعات', realProfit: 'الربح الحقيقي', perM2H: 'المال لكل م² من الأرضية',
   h1Week: 'رفوف ملأها {n}: {k}', h2Week: 'طلبات خدمها {n}: {k}'
 });
+/* v25: advertising, the bank loan, the reviews */
+Object.assign(I18N.en, {
+  ft_ads: 'Advertising and reviews', ft_loan: 'Bank loan',
+  adsT: 'Advertise my shop', adsHint: 'Spend money to bring more customers, then check if it paid off.',
+  ad_flyer: 'Flyers', ad_poster: 'Big street poster', ad_radio: 'Radio ad', ad_social: 'Social post',
+  adEffect: '+{n} customers a day · {d} days', adUntil: 'Running until {d}', adGo: '{x}: more customers are on their way!',
+  adPaidQ: 'Did the {x} pay off?', adSoFar: '{x} so far', adCost: 'Cost', adExtra: 'Extra customers', adProfit: 'Profit from their orders', adResult: 'Result', adYes: 'yes!', adNo: 'not this time',
+  bankT: 'The bank', loanWant: 'I want to borrow', loanGet: 'I get today', loanEachN: 'I pay each week, for {n} weeks', loanBack: 'I pay back in all', loanCost: 'The loan costs me', loanRate: 'interest, {n}%',
+  loanWarn: 'The bank wants its {n} every week, even on quiet weeks with few customers.', loanTake: 'Borrow', loanNo: 'Not now', loanGot: 'The bank gave you {n}',
+  loanNow: 'My loan: {n}', loanWeeks: '{k} of {n} weeks paid', loanEach: 'Each week', loanLeft: 'Still to pay', loanPayAll: 'Pay it all now', loanPaid: 'Loan payment: {n}', loanDone: 'The loan is paid back!',
+  reviewsT: 'Reviews', rvFrom: '{s} from {n}', rvNone: 'No reviews yet. Deliver orders and customers will tell what they think.',
+  rvFx: '4.5 stars or more: +2 customers a day. Under 3.5: customers start to go to other shops.',
+  rvSorryB: 'Say sorry', rvSorried: 'You said sorry', rvSorryT: '{n} feels better', rvToday: 'today', rvYest: 'yesterday', rvDays: '{n} days ago',
+  lost_stars: '{c} went to another shop (low stars)', lk_ad: 'Advertising', lk_loan: 'Loan payment', lk_loanin: 'Bank loan',
+  rl_sale: 'Sales', rl_tip: 'Tips', rl_stock: 'Stock I bought', rl_rent: 'Rent', rl_power: 'Electricity', rl_wage: 'Wages', rl_ad: 'Advertising', rl_loan: 'Loan payment',
+  perM2: '{n} per m² this week', lastWeek: 'last week {n}', h2Q: 'Question: wages were {w}. Was hiring {n} worth it?'
+});
+Object.assign(I18N.ar, {
+  ft_ads: 'الإعلانات والتقييمات', ft_loan: 'قرض البنك',
+  adsT: 'أعلن عن متجري', adsHint: 'أنفق المال لتجلب زبائن أكثر، ثم تحقّق: هل كان مربحًا؟',
+  ad_flyer: 'منشورات', ad_poster: 'ملصق كبير في الشارع', ad_radio: 'إعلان في الراديو', ad_social: 'منشور على الإنترنت',
+  adEffect: '+{n} زبائن في اليوم · {d} أيام', adUntil: 'يستمر حتى {d}', adGo: '{x}: زبائن جدد في الطريق!',
+  adPaidQ: 'هل ربحت من {x}؟', adSoFar: '{x} حتى الآن', adCost: 'التكلفة', adExtra: 'زبائن إضافيون', adProfit: 'الربح من طلباتهم', adResult: 'النتيجة', adYes: 'نعم!', adNo: 'ليس هذه المرة',
+  bankT: 'البنك', loanWant: 'أريد أن أقترض', loanGet: 'آخذ اليوم', loanEachN: 'أدفع كل أسبوع، لمدة {n} أسابيع', loanBack: 'أردّ في المجموع', loanCost: 'القرض يكلّفني', loanRate: 'فائدة {n}%',
+  loanWarn: 'البنك يريد {n} كل أسبوع، حتى في الأسابيع الهادئة القليلة الزبائن.', loanTake: 'اقترض', loanNo: 'ليس الآن', loanGot: 'أعطاك البنك {n}',
+  loanNow: 'قرضي: {n}', loanWeeks: 'دُفع {k} من {n} أسابيع', loanEach: 'كل أسبوع', loanLeft: 'باقٍ للدفع', loanPayAll: 'ادفع الكل الآن', loanPaid: 'دفعة القرض: {n}', loanDone: 'سُدّد القرض!',
+  reviewsT: 'التقييمات', rvFrom: '{s} من {n}', rvNone: 'لا تقييمات بعد. سلّم الطلبات وسيقول الزبائن رأيهم.',
+  rvFx: '4.5 نجوم أو أكثر: +2 زبائن في اليوم. أقل من 3.5: يبدأ الزبائن بالذهاب إلى متاجر أخرى.',
+  rvSorryB: 'اعتذر', rvSorried: 'اعتذرت', rvSorryT: '{n} أصبح أسعد', rvToday: 'اليوم', rvYest: 'أمس', rvDays: 'منذ {n} أيام',
+  lost_stars: 'ذهب {c} إلى متجر آخر (نجوم قليلة)', lk_ad: 'إعلان', lk_loan: 'دفعة القرض', lk_loanin: 'قرض البنك',
+  rl_sale: 'المبيعات', rl_tip: 'البقشيش', rl_stock: 'البضاعة التي اشتريتها', rl_rent: 'الإيجار', rl_power: 'الكهرباء', rl_wage: 'الأجور', rl_ad: 'الإعلانات', rl_loan: 'دفعة القرض',
+  perM2: '{n} لكل م² هذا الأسبوع', lastWeek: 'الأسبوع الماضي {n}', h2Q: 'سؤال: الأجور كانت {w}. هل كان توظيف {n} مفيدًا؟'
+});

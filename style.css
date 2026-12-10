@@ -883,3 +883,17 @@ body.fullv.fill3::before{background:#1B1F3B}
 }
 .whrow .btn.sm,.whbuy .btn.sm{width:auto;flex:none;margin-top:0;padding-inline:14px}
 .hcard .gr>small{display:block;line-height:1.25;margin:2px 0 4px}
+/* v25: advertising, the bank, reviews, the week report */
+.adcard{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:16px;padding:10px 12px;margin:8px 0;box-shadow:var(--sh)}
+.adcard.on{outline:2px solid #F4A261}.adcard small{display:block;line-height:1.25}.adcard .btn.sm{width:auto;flex:none;margin-top:0;padding-inline:14px}
+.adon{color:#E76F51;font-weight:700}
+.adres{border:2px solid #2A9D8F;border-radius:16px;padding:10px 12px;margin:10px 0}
+.loanbox{background:var(--card);border-radius:16px;padding:12px;margin:8px 0;box-shadow:var(--sh)}.loanbox input[type=range]{width:100%;margin:10px 0 2px;accent-color:#2A9D8F}
+.big2{font-size:1.35em}
+.loanwarn{background:#7F1D1D;color:#FEE2E2;border-radius:14px;padding:10px 12px;margin:10px 0;font-weight:700;font-size:14px}
+.rvbars{background:var(--card);border-radius:16px;padding:10px 12px;margin:8px 0}
+.rvbar{display:grid;grid-template-columns:2.2em 1fr 3em;align-items:center;gap:8px;font-size:13px;margin:3px 0}.rvbar>i{height:8px;border-radius:4px;background:rgba(127,127,127,.25);overflow:hidden}.rvbar>i>i{display:block;height:100%;background:#FFD23F}.rvbar b{text-align:end}
+.rvrow{display:flex;gap:10px;align-items:flex-start;background:var(--card);border-radius:14px;padding:8px 10px;margin:6px 0}.rvrow small{display:block}.rvrow .btn.sm{width:auto;margin-top:4px}
+.rvfx{background:#134E4A;color:#CCFBF1;border-radius:14px;padding:10px 12px;margin:10px 0;font-weight:700;font-size:14px}
+.m2box{background:var(--card);border-radius:14px;padding:10px 12px;margin:8px 0;font-weight:800}
+.askbox{background:#4C1D95;color:#EDE9FE;border-radius:14px;padding:10px 12px;margin:8px 0;font-weight:700;line-height:1.7}.askbox .pill{font-size:12px}

@@ -49,17 +49,22 @@ async function cpuCatchUp(p) {
         if (t > from && t <= now) visits.push({ c, d, i, t, seed });
       }
     }
+    adVisits(p, d).forEach((ad, k) => {                       // v25: ads and good stars bring extra visits (same seeded way)
+      const rng = mulberry32(h32(p.id + '|x|' + d + '|' + k)), c = cs[Math.floor(rng() * cs.length)], t = new Date(d + 'T08:00:00').getTime() + Math.floor(rng() * 720) * 60000, seed = Math.floor(rng() * 4294967296);
+      if (t > from && t <= now) visits.push({ c, d, i: 50 + k, t, seed, ad, x: 1 });
+    });
   }
   visits.sort((a, b) => a.t - b.t);
-  const dayN = {}, touchedP = new Set(), touchedC = new Set();
+  const dayN = {}, exN = {}, touchedP = new Set(), touchedC = new Set();
   const cnt = d => dayN[d] != null ? dayN[d] : (dayN[d] = S.orders.filter(o => o.src === 'cpu' && o.day === d).length);
   let pending = S.orders.filter(o => o.src === 'cpu' && o.status !== 'delivered').length;
   const lose = (v, why, x) => res.lost.push({ t: v.t, day: v.d, cid: v.c.id, cname: v.c.name, why, item: x ? x.name : '', cat: x ? x.cat : '' });
   for (const v of visits) {
     const c = v.c, rng = mulberry32(v.seed), id = 'c' + h32(c.id + v.d + v.i).toString(36) + h32(v.d + v.i + c.id).toString(36);
-    if (S.orders.some(o => o.id === id) || cnt(v.d) >= L.cap) continue;
+    if (S.orders.some(o => o.id === id) || cnt(v.d) >= L.cap + (exN[v.d] != null ? exN[v.d] : (exN[v.d] = adVisits(p, v.d).length))) continue;
     if (!shopOpenAt(p, v.t)) { lose(v, 'closed'); continue; }
-    if (L.busy && pending >= L.busy) { lose(v, 'busy'); continue; }
+    if (L.busy && pending >= L.busy + (v.x ? 4 : 0)) { lose(v, 'busy'); continue; }
+    if (!v.x && starsAway(p) && mulberry32(v.seed ^ 0x5a5a)() < starsAway(p)) { lose(v, 'stars'); continue; }   // v25: low stars: some go to other shops
     // 1. what the customer wants
     const cats = Array.from(new Set(SHOW.map(x => x.cat || 'other'))), favs = c.favs.filter(k => cats.includes(k));
     const cat = favs.length && rng() < 0.6 ? pickR(favs, rng) : pickR(cats, rng);
@@ -99,7 +104,8 @@ async function cpuCatchUp(p) {
     };
     lines.forEach(l => { l.x.qty -= l.q; touchedP.add(l.x); });
     helperFill(p).forEach(x => touchedP.add(x));                    // v24: helper 1 fills shelves under 3
-    if (h2 && dayN[v.d] % 2 === 1) { o.h2 = 1; hlog(p, 'h2', 'o'); }   // v24: every second robot order is served at the second counter
+    if (h2 && dayN[v.d] % 2 === 1) { o.h2 = 1; hlog(p, 'h2', 'o'); hlog(p, 'h2', 's', total); }
+    if (v.ad) o.ad = v.ad;                                           // v25: this customer came because of an ad   // v24: every second robot order is served at the second counter
     B.left = Math.max(0, rnd(B.left - total)); c.orders = (c.orders || 0) + 1; c.spent = rnd((c.spent || 0) + total); touchedC.add(c);
     res.cash = rnd(res.cash + earn(p, total, 'sale'));
     p.st.rev = rnd(p.st.rev + total); p.st.sold += count; p.st.orders++;
@@ -212,22 +218,29 @@ function reportTip(w) {
   if (!w.orders) return t('tip_none');
   return t('tip_good');
 }
-/* v24: the real profit: the profit on sales minus wages, rent and electricity (from the cash book), and the money per m2 of floor */
-function realWeek(p, led, end, w) {
-  const days = [0, 1, 2, 3, 4, 5, 6].map(i => addDays(end, -i)), c = { wage: 0, rent: 0, power: 0 };
-  (led || []).forEach(l => { if (days.includes(l.day) && l.k in c) c[l.k] = rnd(c[l.k] - l.a); });
-  const sz = LSIZE[Math.max(0, Math.min(2, p.room.sz | 0))], area = Math.round((sz[0] + 4.1) * (sz[1] + 3.1)), real = rnd(w.profit - c.wage - c.rent - c.power);
-  const H = { h1f: 0, h2o: 0 }; days.forEach(d => { const D = (p.hlog || {})[d] || {}; H.h1f += D.h1f || 0; H.h2o += D.h2o || 0; });
-  return Object.assign(c, { real, area, m2: rnd(real / area), H });
+/* v24/v25: the real profit of the week, from the cash book: what came in (sales, tips) and every cost (stock, rent, electricity, wages, ads, the loan);
+   the money per m2 of floor; what the helpers did. (The money borrowed from the bank is not profit.) */
+const REAL_IN = ['sale', 'tip'], REAL_OUT = ['stock', 'restock', 'rent', 'power', 'wage', 'ad', 'loan'];
+function realWeek(p, led, end) {
+  const days = [0, 1, 2, 3, 4, 5, 6].map(i => addDays(end, -i)), c = {};
+  REAL_IN.concat(REAL_OUT).forEach(k => { c[k] = 0; });
+  (led || []).forEach(l => { if (days.includes(l.day) && l.k in c) c[l.k] = rnd(c[l.k] + l.a); });
+  const sz = LSIZE[Math.max(0, Math.min(2, p.room.sz | 0))], area = Math.round((sz[0] + 4.1) * (sz[1] + 3.1)), real = rnd(Object.values(c).reduce((a, b) => a + b, 0));
+  const H = { h1f: 0, h2o: 0, h2s: 0 }; days.forEach(d => { const D = (p.hlog || {})[d] || {}; H.h1f += D.h1f || 0; H.h2o += D.h2o || 0; H.h2s = rnd(H.h2s + (D.h2s || 0)); });
+  return { c, real, area, m2: rnd(real / area), H };
 }
-function realHtml(p, led, end, w, prev) {
-  const R = realWeek(p, led, end, w), P = realWeek(p, led, addDays(end, -7), prev), tr = (a, b) => a > b ? ' 📈' : a < b ? ' 📉' : '';
-  const row = (e, k, v, neg) => '<div class="tot"><span>' + e + ' ' + t(k) + '</span><b class="' + (neg ? 'neg' : '') + '">' + (neg && v ? '−' : '') + money(v) + '</b></div>';
-  return '<h3 class="sech">💼 ' + t('realT') + '</h3>' + row('📈', 'goodsProfit', rnd(w.profit)) + (R.wage ? row('👥', 'lk_wage', R.wage, 1) : '') + row('🏠', 'lk_rent', R.rent, 1) + row('💡', 'lk_power', R.power, 1) +
-    '<div class="tot big"><span>💰 ' + t('realProfit') + '</span><b class="' + (R.real < 0 ? 'neg' : 'pos') + '">' + money(R.real) + tr(R.real, P.real) + '</b></div>' +
-    '<div class="tot"><span>📐 ' + t('perM2H') + ' <small class="muted">(' + bdi(R.area + ' m²') + ')</small></span><b>' + money(R.m2) + tr(R.m2, P.m2) + '</b></div>' +
+function realHtml(p, led, end) {
+  const R = realWeek(p, led, end), P = realWeek(p, led, addDays(end, -7)), c = R.c, tr = (a, b) => a > b ? ' 📈' : a < b ? ' 📉' : '';
+  const sz = LSIZE[Math.max(0, Math.min(2, p.room.sz | 0))], who = HELPERS.filter(h => helperOf(p, h[0])).map(h => esc(helperName(p, h[0]))).join(', ');
+  const E = { sale: '🛒', tip: '💛', stock: '📦', rent: '🏠', power: '💡', wage: '👥', ad: '📣', loan: '🏦' };
+  const note = { rent: t('szDim', { a: bdi((sz[0] + 4.1).toFixed(1)), b: bdi((sz[1] + 3.1).toFixed(1)) }), wage: who };
+  const row = (k, v) => v ? '<div class="tot"><span>' + E[k] + ' ' + t('rl_' + k) + (note[k] ? ' <small class="muted">(' + note[k] + ')</small>' : '') + '</span><b class="' + (v < 0 ? 'neg' : 'pos') + '">' + bdi((v > 0 ? '+' : '−') + money(Math.abs(v))) + '</b></div>' : '';
+  const h2 = helperOf(p, 'h2');
+  return '<h3 class="sech">💼 ' + t('realT') + '</h3>' + row('sale', c.sale) + row('tip', c.tip) + row('stock', rnd(c.stock + c.restock)) + ['rent', 'power', 'wage', 'ad', 'loan'].map(k => row(k, c[k])).join('') +
+    '<div class="tot big"><span>' + (R.real >= 0 ? '✅ ' : '⚠️ ') + t('realProfit') + '</span><b class="' + (R.real < 0 ? 'neg' : 'pos') + '">' + bdi((R.real > 0 ? '+' : R.real < 0 ? '−' : '') + money(Math.abs(R.real))) + tr(R.real, P.real) + '</b></div>' +
+    '<div class="m2box">📐 ' + t('perM2', { n: bdi((R.m2 < 0 ? '−' : '') + money(Math.abs(R.m2))) }) + ' <small class="muted">(' + bdi(R.area + ' m²') + ' · ' + t('lastWeek', { n: bdi((P.m2 < 0 ? '−' : '') + money(Math.abs(P.m2))) }) + ')</small>' + tr(R.m2, P.m2) + '</div>' +
     (helperOf(p, 'h1') ? '<p class="small">🧑‍🔧 ' + t('h1Week', { n: esc(helperName(p, 'h1')), k: R.H.h1f }) + '</p>' : '') +
-    (helperOf(p, 'h2') ? '<p class="small">🧾 ' + t('h2Week', { n: esc(helperName(p, 'h2')), k: R.H.h2o }) + '</p>' : '');
+    (h2 && c.wage ? '<div class="askbox">🤔 ' + t('h2Q', { w: money(-c.wage), n: esc(helperName(p, 'h2')) }) + ' <span class="pill">' + t('h2Week', { n: esc(helperName(p, 'h2')), k: R.H.h2o }) + '</span> <span class="pill">+' + money(R.H.h2s) + '</span></div>' : '');
 }
 function reportHtml(led) {
   const p = S.cur, end = today(), w = weekStats(end), prev = weekStats(addDays(end, -7)), pic = feat(p, 'pic');
@@ -240,7 +253,7 @@ function reportHtml(led) {
     box('⭐', w.stars == null ? '–' : w.stars + (prev.stars != null ? trend(w.stars, prev.stars) : ''), 'rating') +
     (w.lost ? box('🙁', w.lost, 'missed') : '') + '</div>' +
     (w.top ? '<div class="tot big"><span>🏆 ' + t('bestSeller') + '</span><b>' + esc(w.top) + ' ' + bdi('×' + w.topN) + '</b></div>' : '') +
-    (staffOn(p) ? realHtml(p, led, end, w, prev) : '') +
+    (staffOn(p) ? realHtml(p, led, end) : '') +
     (w.free ? '<p class="small">🎁 ' + t('dealGave', { n: money(rnd(w.free)) }) + '</p>' : '') + discEffect() + '<div class="hintbox">💡 ' + reportTip(w) + '</div><button class="btn big" data-act="closeSheet">' + t('done') + '</button>';
 }
 
