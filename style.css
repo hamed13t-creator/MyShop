@@ -831,3 +831,21 @@ body.fullv.fill3::before{background:#1B1F3B}
 .road .rs small{font-size:10px;color:var(--muted);font-weight:800}
 .road .rl{flex:1;height:4px;min-width:4px;background:var(--line);margin-bottom:14px}.road .rl.on{background:#2EC4B6}
 .rdl{margin-top:6px}.rdl summary{cursor:pointer}.rdr{display:flex;gap:8px;align-items:center;font-size:13px;padding:3px 0}.rdr span:first-child{min-width:92px;font-weight:800}.rdr span.muted{flex:1}
+/* v22: avatar maker 2: saved looks; on a sideways phone the picture stays on one side and the choices scroll on the other */
+.avtabs{grid-template-columns:repeat(4,1fr)}
+.avlooks{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.avlk{position:relative}.avlk>button:first-child{width:52px;height:52px;padding:0;border:2px solid var(--line);border-radius:12px;background:radial-gradient(#FFF6E8,#F6DDBB);cursor:pointer;overflow:hidden}
+.avlk img{width:100%;height:100%;display:block}
+.avlk .x{position:absolute;top:-6px;inset-inline-end:-6px;width:20px;height:20px;border:0;border-radius:50%;background:#EF4444;color:#fff;font-size:10px;line-height:20px;padding:0;cursor:pointer}
+.avlooks .chip{margin:0}
+@media (orientation:landscape) and (max-height:560px){
+  .sheet:has(.avwrap){max-width:min(980px,100vw);max-height:100vh;max-height:100dvh;border-radius:18px 18px 0 0;overflow:hidden;display:flex;flex-direction:column}
+  .sheet:has(.avwrap)>h2{margin:0 0 6px;font-size:18px}
+  .avwrap{display:grid;grid-template-columns:minmax(220px,36%) 1fr;gap:14px;min-height:0;flex:1}
+  .avleft,.avright{overflow:auto;min-height:0}
+  .avleft .avprev{min-height:0;margin-top:0}.avleft .avprev img{width:auto;max-height:52vh;max-width:100%}
+  .avright .avtabs{padding-top:0;position:sticky;top:0;background:var(--bg);z-index:1}
+  .avright .avgrid{grid-template-columns:repeat(5,1fr)}
+}
+.avlooks{flex-wrap:nowrap;overflow-x:auto;padding:6px 2px 4px}
+.avlk{flex:none}

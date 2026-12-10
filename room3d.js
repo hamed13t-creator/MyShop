@@ -337,7 +337,7 @@ const BLOB = new THREE.CircleGeometry(.5, 20), BLOBM = new THREE.MeshBasicMateri
 function blobOf(o, sx, sz) { const b = new THREE.Mesh(BLOB, BLOBM); b.rotation.x = -Math.PI / 2; b.scale.set(sx, sz, 1); b.position.y = .012; o.add(b); }
 function person(look, opt) {
   const k = buildPerson(look, opt);
-  k.traverse(c => { if (c.isMesh && c.material.map) own(c.material); });   // the keeper's badge picture is freed with the keeper
+  k.traverse(c => { if (c.isMesh && c.material.map && !c.material.userData.keep) own(c.material); });   // v22: pattern pictures are shared (kept)   // the keeper's badge picture is freed with the keeper
   bake(k, false); blobOf(k, .9, .7);                        // people and pets get a soft round shadow; the sun's shadow map stays still (cheap)
   return k;
 }
@@ -497,7 +497,8 @@ function syncKeeper(p, cs) {
   const k = [p.mascot, cs.a1, R3.light, JSON.stringify(p.keeper || null)].join('|'); if (k === keeperKey && keeper) return;
   drop(keeper); keeperKey = k;
   const K = keeperLook(p, col(cs.a1 || '#F08A7A'));        // the kid's look; with the shop uniform: shop cap (mascot badge) and apron
-  keeper = person(K.look, Object.assign({ badge: K.look.hat === 'cap' ? mascotTex(p.mascot) : null }, K.opt));
+  const pose = K.look.pose; K.look.pose = 'stand';            // v22: the chosen pose is the keeper's greeting, played now and then
+  keeper = person(K.look, Object.assign({ badge: K.look.hat === 'cap' ? mascotTex(p.mascot) : null }, K.opt)); keeper.userData.pose = pose;
   keeper.scale.setScalar(1.05); keeper.userData.lk = 'counter'; scene.add(keeper);
 }
 
@@ -577,10 +578,10 @@ function shelfSpot(k) {                                // v18: in front of the s
 }
 const queueSpot = k => { const L = layout(S.cur); return [LP(L, 'counter', ...[[.35, 1.35], [1.3, 1.55]][k % 2]), poseOf(L, 'counter').ry + Math.PI]; };
 R3.walker = (w, el) => {
-  let q = people.get(w); if (!q) { const c = w.c, o = person(lookFor(c)); o.scale.setScalar(.85 + (hash(c.id) % 15) / 100); scene.add(o);
+  let q = people.get(w); if (!q) { const c = w.c, lk = lookFor(c), o = person(lk); o.scale.setScalar(.85 + (hash(c.id) % 15) / 100); o.userData.tall = { teen: 1.14, adult: 1.3, grand: 1.22 }[lk.age] || 1; scene.add(o);
     const [sp, face] = shelfSpot(w.k), [qp, qf] = queueSpot(w.k), a = route(DOOR3, sp), b = route(sp, qp), d = route(qp, DOOR3);
     q = { o, legs: [[a, 0, .26], [null, .26, .44, sp, face], [b, .44, .6], [null, .6, .78, qp, qf], [d, .78, 1]], w }; people.set(w, q); }
-  q.el = el; el.classList.add('a3'); anchors.push({ el, o: q.o, hw: .4, hh: .9, oy: 1.0 }); kick();
+  const f = q.o.userData.tall || 1; q.el = el; el.classList.add('a3'); anchors.push({ el, o: q.o, hw: .4, hh: .9 * f, oy: 1.0 * f }); kick();   // v22: grown-ups are taller
 };
 function animPeople(now, T) {
   for (const [w, q] of people) {
@@ -637,7 +638,11 @@ function frameCam(T) {
 }
 function animWorld(now, T) {
   const K = keeper && keeper.userData;
-  if (K) { K.body.position.y = Math.sin(T * 2) * .02; K.head.rotation.y = Math.sin(T * .6) * .15; const wave = (T % 9) < 2.2; K.arms[1].rotation.z = wave ? 2.7 + Math.sin(T * 7) * .25 : .12; K.arms[1].rotation.x = wave ? -.25 : 0; blink(K, T, 0); }
+  if (K) { K.body.position.y = Math.sin(T * 2) * .02; K.head.rotation.y = Math.sin(T * .6) * .15; const wave = (T % 9) < 2.2, ps = keeper.userData.pose;
+    if (ps === 'cheer') { const up = wave ? 2.5 + Math.sin(T * 9) * .2 : .12; K.arms[1].rotation.z = up; K.arms[0].rotation.z = wave ? -up : -.12; K.arms[1].rotation.x = 0; if (wave) K.body.position.y += Math.abs(Math.sin(T * 9)) * .06; }
+    else if (ps === 'thumbs') { K.arms[1].rotation.z = wave ? 1.2 : .12; K.arms[1].rotation.x = wave ? -1.1 + Math.sin(T * 5) * .08 : 0; }
+    else { K.arms[1].rotation.z = wave ? 2.7 + Math.sin(T * 7) * .25 : .12; K.arms[1].rotation.x = wave ? -.25 : 0; }
+    blink(K, T, 0); }
   if (G.vip && G.vip.visible) { const V = G.vip.userData; V.body.position.y = Math.max(0, Math.sin(T * 3.2)) * .1; blink(V, T, 2); }
   if (G.fish) G.fish.forEach(f => { const p = T * .6 + f.userData.o; f.position.set(Math.sin(p) * .55, 1.1 + Math.sin(p * 2) * .12, Math.cos(p) * .15); f.rotation.y = Math.cos(p) > 0 ? 0 : Math.PI; });
   if (G.parrot) G.parrot.rotation.z = Math.sin(T * 1.6) * .25 * (roomEl.querySelector('.pswing.talk') ? 2 : 1);

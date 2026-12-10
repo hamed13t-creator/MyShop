@@ -580,34 +580,42 @@ function shrink(file, max) {
 
 /* ----- v17: the avatar maker, for the shopkeeper and for a customer (pictures drawn by people3d.js) ----- */
 const peopleOk = () => !!(window.PEOPLE && PEOPLE.ok !== false);
-const AV_TABS = [['🙂', [['skin', 'sw'], ['glasses', 'tile', 'head']]], ['💇', [['hair', 'tile', 'head'], ['hc', 'sw']]], ['👕', [['top', 'tile', 'body'], ['tc', 'sw'], ['bottom', 'chip'], ['bc', 'sw']]],
-  ['👟', [['shoes', 'sw']]], ['🧢', [['hat', 'tile', 'head'], ['hatc', 'sw']]], ['🎒', [['extra', 'tile', 'body'], ['xc', 'sw']]]];
-const AV_LBL = { skin: 'avSkin', glasses: 'avGlasses', hair: 'avHair', hc: 'avHc', top: 'avTop', tc: 'avTc', bottom: 'avBottom', bc: 'avBc', shoes: 'avShoes', hat: 'avHat', hatc: 'avHatc', extra: 'avExtra', xc: 'avXc' };
-const AV_NAME = { hair: 'hair_', top: 'top_', bottom: 'bot_', hat: 'hat_', glasses: 'gl_', extra: 'ex_' };
+const AV_TABS = [['🙂', [['skin', 'sw'], ['eyes', 'tile', 'head'], ['mouth', 'tile', 'head'], ['brows', 'chip'], ['fx', 'chip'], ['beard', 'tile', 'head'], ['glasses', 'tile', 'head']]], ['💇', [['hair', 'tile', 'head'], ['hc', 'sw']]],
+  ['👕', [['top', 'tile', 'body'], ['pat', 'chip'], ['tc', 'sw'], ['bottom', 'chip'], ['bc', 'sw']]], ['👟', [['shoes', 'sw']]], ['🧢', [['hat', 'tile', 'head'], ['hatc', 'sw']]], ['🎒', [['extra', 'tile', 'body'], ['xc', 'sw']]],
+  ['🧍', [['age', 'tile', 'full'], ['pose', 'tile', 'body']]]];
+const AV_LBL = { skin: 'avSkin', glasses: 'avGlasses', hair: 'avHair', hc: 'avHc', top: 'avTop', tc: 'avTc', bottom: 'avBottom', bc: 'avBc', shoes: 'avShoes', hat: 'avHat', hatc: 'avHatc', extra: 'avExtra', xc: 'avXc',
+  eyes: 'avEyes', mouth: 'avMouth', brows: 'avBrows', fx: 'avFx', beard: 'avBeard', age: 'avAge', pat: 'avPat', pose: 'avPose' };
+const AV_NAME = { hair: 'hair_', top: 'top_', bottom: 'bot_', hat: 'hat_', glasses: 'gl_', extra: 'ex_', eyes: 'eye_', mouth: 'mou_', brows: 'brow_', fx: 'fx_', beard: 'beard_', age: 'age_', pat: 'pat_', pose: 'pose_' };
+const avSkip = (A, k) => (A.who === 'keeper' && (k === 'age' || k === 'beard')) || (A.who !== 'keeper' && k === 'pose') || (k === 'beard' && A.who !== 'keeper' && !['adult', 'grand'].includes(A.look.age));   // v22: the keeper stays a kid; the greeting is the keeper's
 function avShown(look) {            // the look as it is drawn: the keeper's shop uniform puts the shop cap and apron on
   const A = S.av;
   if (A.who !== 'keeper') return [look, {}];
   const k = PEOPLE.keeperLook({ keeper: { look, uni: A.uni } }, A.acc); return [k.look, k.opt];
 }
 function avHtml() {
-  const A = S.av, L = A.look, [show, opt] = avShown(L);
+  const A = S.av, L = A.look, [show, opt] = avShown(L), looks = (S.cur && S.cur.looks) || [];
   const big = PEOPLE.snap(show, Object.assign({ w: 300, h: 250, frame: 'full', ry: A.ry }, opt));
+  const kept = '<div class="avsec">⭐ ' + t('avLooks') + '</div><div class="avlooks">' + looks.map((l, i) => { const u = PEOPLE.snap(A.who === 'keeper' ? Object.assign({}, l, { age: 'kid', beard: 'none' }) : l, { w: 64, h: 64, frame: 'head', ry: .25 });
+    return '<span class="avlk"><button data-act="avUse" data-v="' + i + '">' + (u ? '<img src="' + u + '" alt="">' : '🙂') + '</button><button class="x" data-act="avDelL" data-v="' + i + '" aria-label="' + t('avDelL') + '">✕</button></span>'; }).join('') +
+    '<button class="chip" data-act="avKeep">＋ ' + t('avKeep') + '</button></div>';
   const title = A.who === 'keeper' ? '🧑‍💼 ' + t('avKeeper') : '🙂 ' + (A.name ? t('avCust', { n: esc(A.name) }) : t('avNew'));
   const sec = ([k, kind, fr]) => {
     let h = '<div class="avsec">' + t(AV_LBL[k]) + '</div>';
     if (kind === 'sw') return h + '<div class="avsw">' + PEOPLE.LOOKS[k].map(c => '<button class="' + (L[k] === c ? 'sel' : '') + '" style="background:' + c + '" data-act="avSet" data-k="' + k + '" data-v="' + c + '" aria-label="' + t(AV_LBL[k]) + ' ' + c + '"></button>').join('') + '</div>';
     if (kind === 'chip') return h + '<div class="chips wrap">' + PEOPLE.LOOKS[k].map(v => '<button class="chip' + (L[k] === v ? ' sel' : '') + '" data-act="avSet" data-k="' + k + '" data-v="' + v + '">' + t(AV_NAME[k] + v) + '</button>').join('') + '</div>';
     if (k === 'hat' && A.who === 'keeper' && A.uni) h += '<p class="muted small" style="margin:0 0 6px">' + t('avUniOn') + '</p>';
+    if (k === 'pose') h += '<p class="muted small" style="margin:0 0 6px">' + t('avPoseHint') + '</p>';
     return h + '<div class="avgrid">' + PEOPLE.LOOKS[k].map(v => {
-      const one = Object.assign({}, L, { [k]: v }); if (k === 'hair') { one.hat = 'none'; one.glasses = 'none'; } if (k === 'top') one.extra = 'none';
-      const u = PEOPLE.snap(one, { w: 120, h: fr === 'head' ? 110 : 130, frame: fr, ry: k === 'extra' ? .9 : .25 });
+      const one = Object.assign({}, L, { [k]: v }); if (k === 'hair') { one.hat = 'none'; one.glasses = 'none'; } if (k === 'top') one.extra = 'none'; if (k === 'pose' && v === 'stand') one.pose = 'wave'; if (k !== 'pose') one.pose = 'stand';
+      if (A.who === 'keeper') { one.age = 'kid'; one.beard = 'none'; }
+      const u = PEOPLE.snap(one, { w: 120, h: fr === 'head' ? 110 : fr === 'full' ? 170 : 130, frame: fr, ry: k === 'extra' ? .9 : .25, fit: k === 'age' ? 1.3 : 0 });
       return '<button class="avtile' + (L[k] === v ? ' sel' : '') + '" data-act="avSet" data-k="' + k + '" data-v="' + v + '">' + (u ? '<img src="' + u + '" alt="">' : '') + '<span class="avl">' + t(AV_NAME[k] + v) + '</span></button>';
     }).join('') + '</div>';
   };
-  return '<h2>' + title + '</h2><div class="avprev">' + (big ? '<img src="' + big + '" alt="">' : '') +
+  return '<h2>' + title + '</h2><div class="avwrap"><div class="avleft"><div class="avprev">' + (big ? '<img src="' + big + '" alt="">' : '') +
     '<button class="avturn l" data-act="avTurn" data-v="-1" aria-label="' + t('avTurnL') + '">↺</button><button class="avturn r" data-act="avTurn" data-v="1" aria-label="' + t('avTurnR') + '">↻</button></div>' +
     (A.who === 'keeper' ? '<button class="chip avuni' + (A.uni ? ' sel' : '') + '" data-act="avUni">🧢 ' + t('avUni') + ' · ' + t(A.uni ? 'on' : 'off') + '</button>' + (A.uni ? '<p class="muted small" style="margin:4px 0 0">' + t('avUniHint') + '</p>' : '') : '') +
-    '<div class="avtabs">' + AV_TABS.map(([e], i) => '<button class="chip' + (i === A.tab ? ' sel' : '') + '" data-act="avTab" data-v="' + i + '">' + e + ' ' + t('av_t' + i) + '</button>').join('') + '</div>' +
-    AV_TABS[A.tab][1].map(sec).join('') +
-    '<div class="row two" style="margin-top:14px"><button class="btn ghost" style="margin:0" data-act="avRnd">🎲 ' + t('avRnd') + '</button><button class="btn" style="margin:0" data-act="avSave">' + ic('check') + ' ' + t(A.who === 'keeper' ? 'save' : 'done') + '</button></div>';
+    kept + '<div class="row two" style="margin-top:14px"><button class="btn ghost" style="margin:0" data-act="avRnd">🎲 ' + t('avRnd') + '</button><button class="btn" style="margin:0" data-act="avSave">' + ic('check') + ' ' + t(A.who === 'keeper' ? 'save' : 'done') + '</button></div></div>' +
+    '<div class="avright"><div class="avtabs">' + AV_TABS.map(([e], i) => '<button class="chip' + (i === A.tab ? ' sel' : '') + '" data-act="avTab" data-v="' + i + '">' + e + ' ' + t('av_t' + i) + '</button>').join('') + '</div>' +
+    AV_TABS[A.tab][1].filter(([k]) => !avSkip(A, k)).map(sec).join('') + '</div></div>';
 }

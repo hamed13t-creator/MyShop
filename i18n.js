@@ -529,3 +529,36 @@ Object.assign(I18N.ar, {
   rd_truck: 'شاحنة توصيل أكبر', rd_wh2: 'كبّر المستودع', rd_pets: 'بيوت للحيوانات وساحة لعب', rd_cafe: 'افتح عملًا ثانيًا: مقهى',
   petSndT: 'أصوات الحيوانات'
 });
+/* v22: avatar maker 2 (faces, more hair, hats and clothes, patterns, ages, the keeper's greeting, saved looks) */
+Object.assign(I18N.en, {
+  av_t6: 'Body', avEyes: 'Eyes', avMouth: 'Mouth', avBrows: 'Eyebrows', avFx: 'Cheeks', avBeard: 'Beard', avAge: 'Age', avPat: 'Pattern', avPose: 'Greeting',
+  avPoseHint: 'What your shopkeeper does now and then to greet customers.', avLooks: 'My saved looks', avKeep: 'Save this look', avKept: 'Look saved in your list', avDelL: 'Remove this saved look', avFull: 'You can keep 8 looks. Remove one first.',
+  eye_dot: 'Round', eye_happy: 'Happy', eye_big: 'Big', eye_sleepy: 'Sleepy', eye_wink: 'Wink',
+  mou_smile: 'Smile', mou_grin: 'Big grin', mou_open: 'Wow!', mou_tongue: 'Silly', mou_calm: 'Calm',
+  brow_soft: 'Soft', brow_thick: 'Thick', brow_raised: 'Raised', brow_none: 'None',
+  fx_cheeks: 'Pink cheeks', fx_freckles: 'Freckles', fx_both: 'Both', fx_plain: 'None',
+  beard_none: 'None', beard_moustache: 'Moustache', beard_short: 'Short beard', beard_full: 'Big beard',
+  age_kid: 'Kid', age_teen: 'Teen', age_adult: 'Grown-up', age_grand: 'Grandparent',
+  pat_plain: 'Plain', pat_stripes: 'Stripes', pat_dots: 'Dots', pat_checks: 'Checks', pat_stars: 'Stars',
+  pose_stand: 'Wave', pose_wave: 'Big wave', pose_cheer: 'Cheer', pose_thumbs: 'Thumbs up',
+  hair_side: 'Side sweep', hair_mohawk: 'Mohawk', hair_topknot: 'Top knot', hair_wavy: 'Long waves', hair_bald: 'Bald',
+  top_polo: 'Polo shirt', top_overalls: 'Overalls', top_jersey: 'Football shirt', top_gandoura: 'Gandoura',
+  hat_chef: 'Chef hat', hat_beret: 'Beret', hat_sunhat: 'Sun hat', hat_chechia: 'Chechia', hat_kufi: 'Kufi',
+  ex_necklace: 'Necklace', ex_earrings: 'Earrings', ex_watch: 'Watch'
+});
+Object.assign(I18N.ar, {
+  av_t6: 'الجسم', avEyes: 'العيون', avMouth: 'الفم', avBrows: 'الحواجب', avFx: 'الخدود', avBeard: 'اللحية', avAge: 'العمر', avPat: 'النقشة', avPose: 'التحية',
+  avPoseHint: 'ما يفعله صاحب المتجر من حين لآخر ليحيّي الزبائن.', avLooks: 'مظاهري المحفوظة', avKeep: 'احفظ هذا المظهر', avKept: 'حُفظ المظهر في قائمتك', avDelL: 'احذف هذا المظهر', avFull: 'يمكنك حفظ 8 مظاهر. احذف واحدًا أولًا.',
+  eye_dot: 'دائرية', eye_happy: 'سعيدة', eye_big: 'كبيرة', eye_sleepy: 'نعسانة', eye_wink: 'غمزة',
+  mou_smile: 'ابتسامة', mou_grin: 'ضحكة كبيرة', mou_open: 'واو!', mou_tongue: 'مازح', mou_calm: 'هادئ',
+  brow_soft: 'ناعمة', brow_thick: 'كثيفة', brow_raised: 'مرفوعة', brow_none: 'بدون',
+  fx_cheeks: 'خدود وردية', fx_freckles: 'نمش', fx_both: 'الاثنان', fx_plain: 'بدون',
+  beard_none: 'بدون', beard_moustache: 'شارب', beard_short: 'لحية قصيرة', beard_full: 'لحية كبيرة',
+  age_kid: 'طفل', age_teen: 'مراهق', age_adult: 'بالغ', age_grand: 'جد أو جدة',
+  pat_plain: 'سادة', pat_stripes: 'خطوط', pat_dots: 'نقاط', pat_checks: 'مربعات', pat_stars: 'نجوم',
+  pose_stand: 'تلويحة', pose_wave: 'تلويحة كبيرة', pose_cheer: 'هتاف', pose_thumbs: 'إبهام للأعلى',
+  hair_side: 'مائل للجانب', hair_mohawk: 'موهوك', hair_topknot: 'كعكة عالية', hair_wavy: 'طويل مموج', hair_bald: 'أصلع',
+  top_polo: 'قميص بولو', top_overalls: 'سالوبيت', top_jersey: 'قميص كرة القدم', top_gandoura: 'قندورة',
+  hat_chef: 'قبعة طاهٍ', hat_beret: 'بيريه', hat_sunhat: 'قبعة شمس', hat_chechia: 'شاشية', hat_kufi: 'طاقية',
+  ex_necklace: 'قلادة', ex_earrings: 'أقراط', ex_watch: 'ساعة'
+});
