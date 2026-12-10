@@ -803,3 +803,31 @@ button.rkeeper{border:0;background:none;padding:0;cursor:pointer;font:inherit;co
 .lmap{width:100%;height:auto;display:block;border-radius:8px}
 .space{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:13px;font-weight:700}
 .space .xp{flex:1;margin:0}
+/* v21: the 3D shop fills the whole screen in the full view; the shop's buttons wait in a side menu (☰) */
+body.fullv.fill3 #room{left:0;top:0;width:100vw;height:100vh;height:100dvh;aspect-ratio:auto;transform:none}
+body.fullv.fill3::before{background:#1B1F3B}
+#fullbar .flv{position:relative;gap:6px;border:0;cursor:pointer;font-family:inherit}
+#fullbar button.fcash{border:0;cursor:pointer;font-family:inherit}
+#fullbar .flv>i{display:inline-block;width:42px;height:6px;border-radius:4px;background:rgba(255,255,255,.25);overflow:hidden}
+#fullbar .flv>i>i{display:block;height:100%;background:#FFD23F}
+#fullbar .fmb{position:relative;margin-inline-start:auto}
+#fullbar .fmb .nb{position:absolute;top:-5px;inset-inline-end:-5px}
+#fullbar .fx:last-of-type{margin-inline-start:0}
+#fmenu{position:fixed;inset:0;z-index:45;pointer-events:none}
+#fmenu .fmsh{position:absolute;inset:0;background:rgba(0,0,0,0);transition:background .2s}
+#fmenu .fmp{position:absolute;top:0;bottom:0;inset-inline-end:0;width:min(290px,80vw);box-sizing:border-box;padding:calc(10px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 10px 10px;background:var(--bg);color:var(--text);overflow:auto;transform:translateX(105%);transition:transform .22s ease-out;display:flex;flex-direction:column;gap:8px}
+[dir=rtl] #fmenu .fmp{transform:translateX(-105%);padding:calc(10px + env(safe-area-inset-top)) 10px 10px calc(10px + env(safe-area-inset-left))}
+#fmenu.on{pointer-events:auto}#fmenu.on .fmsh{background:rgba(0,0,0,.35)}#fmenu.on .fmp{transform:none}
+#fmenu .fmlv{display:block;text-align:start;border:0;border-radius:14px;padding:9px 11px;background:var(--surface);color:var(--text);font-family:inherit;cursor:pointer}
+#fmenu .fmlv b{font-size:14px}#fmenu .fmlv small{display:block;color:var(--muted);font-weight:700}#fmenu .fmlv .xp{margin:6px 0 4px}
+#fmenu .fmg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#fmenu .fmi{position:relative;display:flex;align-items:center;gap:6px;border:0;border-radius:12px;padding:9px 8px;background:var(--surface);color:var(--text);font:800 13px/1.15 inherit;font-family:inherit;cursor:pointer;text-align:start}
+#fmenu .fmi i{font-style:normal;font-size:18px}#fmenu .fmi .nb{position:absolute;top:-4px;inset-inline-end:-3px}
+/* v21: the shop road on the level card */
+.road{display:flex;align-items:center;margin:4px 0 2px}
+.road .rs{display:flex;flex-direction:column;align-items:center;gap:1px;flex:none}
+.road .rs b{display:flex;width:30px;height:30px;border-radius:50%;align-items:center;justify-content:center;font-size:15px;background:var(--surface);border:2px solid var(--line);filter:grayscale(.6);opacity:.75}
+.road .rs.on b{background:#2EC4B6;border-color:#2EC4B6;filter:none;opacity:1}.road .rs.nx b{border-color:#FFD23F;box-shadow:0 0 0 3px rgba(255,210,63,.35);filter:none;opacity:1}
+.road .rs small{font-size:10px;color:var(--muted);font-weight:800}
+.road .rl{flex:1;height:4px;min-width:4px;background:var(--line);margin-bottom:14px}.road .rl.on{background:#2EC4B6}
+.rdl{margin-top:6px}.rdl summary{cursor:pointer}.rdr{display:flex;gap:8px;align-items:center;font-size:13px;padding:3px 0}.rdr span:first-child{min-width:92px;font-weight:800}.rdr span.muted{flex:1}

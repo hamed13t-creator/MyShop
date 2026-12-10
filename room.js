@@ -395,6 +395,8 @@ function roomMount() {            // after every render: (re)draw the walkers wh
   fullBar();
   const d3 = G3D && window.ROOM3D && ROOM3D.ready ? ROOM3D.mount(room) : false;     // v16: the 3D room (false: the classic room is drawn)
   if (!d3) room.classList.remove('r3wait');
+  fillSync(d3);                                                                    // v21: the 3D shop fills the whole screen
+  if (!S.full && !ROOM.edit && S.view === 'shop' && !S.fullNo && phoneLand()) setTimeout(autoFull, 0);
   roomDrag(room);
   coinFly();
   if (ROOM.edit) return;
@@ -439,39 +441,66 @@ function roomMount() {            // after every render: (re)draw the walkers wh
 const FULL_W = 720;                       // the room is laid out at tablet size, then scaled to fit the screen
 function fullFit() {
   const r = $('#room'); if (!r || !S.full) return;
-  const k = Math.min(innerWidth / FULL_W, innerHeight / (FULL_W * RH / RW));
+  const k = document.body.classList.contains('fill3') ? 1 : Math.min(innerWidth / FULL_W, innerHeight / (FULL_W * RH / RW));
   r.style.setProperty('--fs', k.toFixed(4));
   const cs = getComputedStyle(r), B = document.body.style;            // the side walls and the floor go on past the edges of the room
   B.setProperty('--fw2', cs.getPropertyValue('--wall2').trim() || '#E9D6BC'); B.setProperty('--ff', cs.getPropertyValue('--floor').trim() || '#E2B887');
   document.body.classList.toggle('portrait', innerHeight > innerWidth * 1.1);
 }
+/* v21: in the full view the shop's buttons wait in a menu that opens from the side (☰); the shop fills the screen */
+function fmenuHtml(p, todo) {
+  const nx = nextStop(p), T = tierOf(p), [xi, xn] = xpIn(p);
+  const it = (v, e, label, badge) => '<button class="fmi" data-act="fmGo" data-v="' + v + '"><i>' + e + '</i><span>' + label + '</span>' + (badge ? '<b class="nb">' + badge + '</b>' : '') + '</button>';
+  return '<div class="fmsh" data-act="fmenu"></div><div class="fmp"><button class="fmlv" data-act="fmGo" data-v="goals"><b>' + T.e + ' ' + t('level', { n: level(p) }) + ' · ' + t('tier_' + T.id) + '</b><div class="xp"><i style="width:' + Math.round(xi / xn * 100) + '%"></i></div>' +
+    (nx ? '<small>' + nx.e + ' ' + t('rdNext', { l: nx.lv }) + ' ' + stopName(nx) + '</small>' : '') + '</button><div class="fmg">' +
+    it('orders', '🛒', t('orders'), todo) + it('addItem', '➕', t('addItem')) + it('custs', '👥', t('customers')) + it('goals', '🎯', t('goals')) +
+    it('decor', '🎨', t('decor')) + (feat(p, 'room') ? it('shelves', '🧺', t('shelvesT'), shelves().s.length || '') : '') + (feat(p, 'jars') ? it('jars', '🫙', t('jars')) : '') +
+    (feat(p, 'coupons') || feat(p, 'idel') || feat(p, 'fee') ? it('deals', '🏷️', t('deals')) : '') + (feat(p, 'exch') ? it('exch', '💱', t('exchange')) : '') + (feat(p, 'ledger') ? it('ledger', '📒', t('ledger')) : '') +
+    '</div></div>';
+}
+function fillSync(d3) {           // the 3D room fills a sideways screen; the classic room (or an upright phone) keeps the scaled room
+  if (!S.full) return; const on = !!d3 && innerWidth >= innerHeight;
+  if (document.body.classList.contains('fill3') !== on) { document.body.classList.toggle('fill3', on); fullFit(); if (window.ROOM3D && ROOM3D.refit) ROOM3D.refit(); }
+}
+const phoneLand = () => innerWidth > innerHeight && innerHeight <= 520;     // v21: a phone turned sideways plays the shop in the full view
 function fullBar() {
   let b = $('#fullbar');
-  if (!S.full) { if (b) b.remove(); document.body.classList.remove('fullv', 'portrait'); return; }
+  if (!S.full) { if (b) b.remove(); const m = $('#fmenu'); if (m) m.remove(); S.fmenu = false; document.body.classList.remove('fullv', 'portrait', 'fill3'); return; }
   document.body.classList.add('fullv');
   if (!b) { b = document.createElement('div'); b.id = 'fullbar'; document.body.appendChild(b); }
   const p = S.cur;
-  b.innerHTML = '<span class="fcash" id="fcash">' + ic('coin', 16) + ' <b>' + money(p.cash) + '</b></span>' + (feat(p, 'jars') ? '<span class="fcash">🐷 ' + money(p.jars.save) + '</span>' : '') +
-    '<button class="fx" data-act="toggleOpen">' + (p.open !== false ? '🟢' : '🔴') + '</button><button class="fx" data-act="fullView" aria-label="' + t('fullOff') + '">✕</button><i class="fturn">📱↻ ' + t('fullTurn') + '</i>';
+  const [xi, xn] = xpIn(p), todo = S.orders.filter(o => o.status !== 'delivered').length;
+  b.innerHTML = '<span class="fcash" id="fcash">' + ic('coin', 16) + ' <b>' + money(p.cash) + '</b></span>' + (feat(p, 'jars') ? '<button class="fcash" data-act="fmGo" data-v="jars">🫙 ' + money(p.jars.save) + '</button>' : '') +
+    '<button class="fcash flv" data-act="fmGo" data-v="goals">⭐ ' + bdi(String(level(p))) + '<i><i style="width:' + Math.round(xi / xn * 100) + '%"></i></i></button>' +
+    '<button class="fx" data-act="toggleOpen">' + (p.open !== false ? '🟢' : '🔴') + '</button><button class="fx fmb" data-act="fmenu" aria-label="' + t('fmenu') + '">☰' + (todo ? '<b class="nb">' + todo + '</b>' : '') + '</button>' +
+    '<button class="fx" data-act="fullView" aria-label="' + t('fullOff') + '">✕</button><i class="fturn">📱↻ ' + t('fullTurn') + '</i>';
+  let m = $('#fmenu'); if (!m) { m = document.createElement('div'); m.id = 'fmenu'; document.body.appendChild(m); }
+  m.innerHTML = fmenuHtml(p, todo); m.classList.toggle('on', !!S.fmenu);
   fullFit();
 }
 async function fullOn() {
-  S.full = true; render();
+  S.full = true; S.autoF = false; render();
   const d = document.documentElement;
   try { if (d.requestFullscreen && !document.fullscreenElement) await d.requestFullscreen({ navigationUI: 'hide' }); } catch (e) { /* not allowed here: the full view still fills the window */ }
   try { if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape'); } catch (e) { /* iPhone and desktop: the kid turns the phone */ }
   fullFit();
 }
-function fullOff() {
+function autoFull() { if (!S.full && !ROOM.edit && S.view === 'shop' && !S.fullNo && phoneLand() && $('#room') && !$('#ov')) { S.full = true; S.autoF = true; render(); } }
+function fullOff(kid) {
   if (!S.full) return;
-  S.full = false;
+  S.full = false; S.fmenu = false; if (kid && phoneLand()) S.fullNo = true;     // closed by the kid: stay out until the phone turns again
   try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) { /* ignore */ }
   try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {}); } catch (e) { /* ignore */ }
   fullBar();
   if ($('#room')) render();
 }
-window.addEventListener('resize', fullFit);
-document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && S.full && S.fsOn) { S.fsExitT = Date.now(); fullOff(); } S.fsOn = !!document.fullscreenElement; });
+window.addEventListener('resize', () => {
+  if (!phoneLand()) { S.fullNo = false; if (S.full && S.autoF && innerHeight > innerWidth) { S.autoF = false; fullOff(); return; } }
+  else if (!S.full) autoFull();
+  fillSync(r3on());
+  fullFit();
+});
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && S.full && S.fsOn) { S.fsExitT = Date.now(); fullOff(true); } S.fsOn = !!document.fullscreenElement; });
 
 /* the door swings open while someone goes in or out; the bell rings when they come in */
 function doorOpen(bell) {

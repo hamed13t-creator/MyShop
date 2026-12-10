@@ -17,14 +17,25 @@ function tierUp(p, before) {          // after a level up: say so when the shop 
   const was = TIERS.filter(x => before >= x.lv).length - 1, now = tierIx(p);
   if (now > was) setTimeout(() => { sfx.star(); toast(TIERS[now].e + ' ' + t('tierUp', { n: t('tier_' + TIERS[now].id) })); }, 1500);
 }
+/* v21: the shop road: every few levels the kid may BUY something new (ready = built in this version) */
+const ROAD = [
+  { lv: 5, e: '👤', id: 'helper1' }, { lv: 10, e: '🗄️', id: 'side' }, { lv: 15, e: '🛒', id: 'island' }, { lv: 20, e: '🏬', id: 'wh' },
+  { lv: 25, e: '🚚', id: 'truck' }, { lv: 30, e: '📦', id: 'wh2' }, { lv: 40, e: '🐾', id: 'pets' }, { lv: 50, e: '☕', id: 'cafe' }
+];
+const ROAD_READY = {};                 // filled in by the later phases: id -> true
+function nextStop(p) {                 // the next thing on the road (a shop level or a road stop)
+  const lv = level(p), all = TIERS.filter(x => x.lv > lv).map(x => ({ lv: x.lv, e: x.e, tier: x.id })).concat(ROAD.filter(x => x.lv > lv));
+  return all.sort((a, b) => a.lv - b.lv)[0] || null;
+}
+function stopName(x) { return x.tier ? t('tier_' + x.tier) : t('rd_' + x.id); }
 function tierHtml(p) {
-  const i = tierIx(p), T = TIERS[i], N = TIERS[i + 1], lv = level(p);
-  const pc = N ? Math.round(Math.min(1, (p.xp - (T.lv - 1) * XPL) / ((N.lv - T.lv) * XPL)) * 100) : 100;
-  return '<div class="mis tier"><div class="row" style="margin:0"><span class="te2">' + T.e + '</span><div class="gr"><b>' + t('tier_' + T.id) + '</b><div class="muted small">' + t('level', { n: lv }) +
-    (N ? ' · ' + t('tierNext', { n: t('tier_' + N.id), l: N.lv }) : ' · ' + t('tierTop')) + '</div></div></div>' +
+  const i = tierIx(p), T = TIERS[i], lv = level(p), [xi, xn] = xpIn(p), pc = Math.round(xi / xn * 100), nx = nextStop(p);
+  return '<div class="mis tier"><div class="row" style="margin:0"><span class="te2">' + T.e + '</span><div class="gr"><b>' + t('tier_' + T.id) + '</b><div class="muted small">' + t('level', { n: lv }) + ' · ' + bdi(xi + ' / ' + xn + ' XP') + '</div></div></div>' +
     '<div class="xp" style="margin:8px 0"><i style="width:' + pc + '%"></i></div>' +
-    '<div class="tiers">' + TIERS.map((x, k) => '<span class="' + (k <= i ? 'on' : '') + '">' + (k <= i ? x.e : '🔒') + '<small>' + t('level', { n: x.lv }) + '</small></span>').join('') + '</div>' +
-    (N ? '<p class="muted small" style="margin:6px 0 0">🎁 ' + t('tu_' + N.id) + '</p>' : '') + '</div>';
+    '<div class="road">' + ROAD.map((x, k) => (k ? '<i class="rl' + (lv >= x.lv ? ' on' : '') + '"></i>' : '') + '<span class="rs' + (lv >= x.lv ? ' on' : nx && nx.id === x.id ? ' nx' : '') + '"><b>' + x.e + '</b><small>' + bdi(String(x.lv)) + '</small></span>').join('') + '</div>' +
+    (nx ? '<p class="small" style="margin:8px 0 0">' + nx.e + ' <b>' + t('rdNext', { l: nx.lv }) + '</b> ' + stopName(nx) + (nx.tier || ROAD_READY[nx.id] ? '' : ' <span class="muted">· ' + t('rdSoon') + '</span>') + '</p>' : '<p class="muted small" style="margin:6px 0 0">' + t('tierTop') + '</p>') +
+    '<details class="rdl"><summary class="muted small">' + t('rdAll') + '</summary>' + ROAD.map(x => '<div class="rdr"><span>' + x.e + ' ' + t('level', { n: x.lv }) + '</span><span class="muted">' + t('rd_' + x.id) + '</span><b>' + (lv >= x.lv ? (ROAD_READY[x.id] ? '✅' : '🔜') : '🔒') + '</b></div>').join('') +
+    '<p class="muted small" style="margin:6px 0 0">' + t('rdCurve') + '</p></details></div>';
 }
 
 /* ---------- seasons: a few weeks with their own customer, decorations and a category that sells better ---------- */

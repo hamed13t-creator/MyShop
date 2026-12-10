@@ -2,6 +2,11 @@
 /* MyShop economy: profiles, missions, badges, hidden budgets, costs, cart maths, orders and delivery. */
 /* ---------- profile / game state helpers ---------- */
 function normProfile(p) {
+  if (!p.xpv) {                       // v21: the new level curve keeps the level the kid already reached (nobody goes down)
+    const x = p.xp || 0, old = Math.floor(x / 100) + 1;
+    if (old > 10) p.xp = Math.round(xpAt(old) + (x % 100) / 100 * xpNeed(old));
+    p.xpv = 2;
+  }
   if (p.cash == null) p.cash = p.coins != null ? p.coins : 20;
   delete p.coins;
   p.open = p.open !== false;

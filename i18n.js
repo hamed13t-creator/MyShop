@@ -516,3 +516,16 @@ Object.assign(I18N.ar, {
   lp_reset: 'من جديد', lp_walk: 'ممر واسع', lp_cosy: 'ركن مريح', lp_market: 'سوق', lp_done: 'ترتيب جديد! حرّك الأشياء لتجعله خاصًا بك.',
   roomGrew: 'كبر متجرك! أصبحت الغرفة أكبر.'
 });
+/* v21: slower levels, the shop road, the full view's menu, pet sounds */
+Object.assign(I18N.en, {
+  fmenu: 'Menu', rdNext: 'Lv {l}:', rdSoon: 'coming soon', rdAll: 'All the stops on my road', rdCurve: 'XP for one level: Lv 1-10 = 100 · 11-20 = 250 · 21-30 = 500 · 31-50 = 800 · then 1,200',
+  rd_helper1: 'Hire your first helper', rd_side: 'Buy the side shelves', rd_island: 'Buy an island shelf', rd_wh: 'Warehouse racks + a second helper',
+  rd_truck: 'A bigger delivery truck', rd_wh2: 'Make the warehouse bigger', rd_pets: 'Pet houses and a playground', rd_cafe: 'Open a second business: a café',
+  petSndT: 'Pet sounds'
+});
+Object.assign(I18N.ar, {
+  fmenu: 'القائمة', rdNext: 'المستوى {l}:', rdSoon: 'قريبًا', rdAll: 'كل محطات طريقي', rdCurve: 'نقاط الخبرة لكل مستوى: 1-10 = 100 · 11-20 = 250 · 21-30 = 500 · 31-50 = 800 · ثم 1200',
+  rd_helper1: 'وظّف مساعدك الأول', rd_side: 'اشترِ الرفوف الجانبية', rd_island: 'اشترِ رفًّا وسطيًّا', rd_wh: 'رفوف المستودع + مساعد ثانٍ',
+  rd_truck: 'شاحنة توصيل أكبر', rd_wh2: 'كبّر المستودع', rd_pets: 'بيوت للحيوانات وساحة لعب', rd_cafe: 'افتح عملًا ثانيًا: مقهى',
+  petSndT: 'أصوات الحيوانات'
+});

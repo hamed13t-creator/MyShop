@@ -65,7 +65,7 @@ function sceneHtml(p, open) {
 }
 
 function shopView() {
-  const p = S.cur, pr = (p.xp % XPL) * (100 / XPL), open = p.open !== false;
+  const p = S.cur, [xi, xn] = xpIn(p), pr = Math.round(xi / xn * 100), open = p.open !== false;
   const rating = p.st.rcount ? (p.st.rsum / p.st.rcount).toFixed(1) : '–';
   const todo = S.orders.filter(o => o.status !== 'delivered').length + S.orders.filter(o => o.cmp && !o.cmp.done).length;
   const unseen = S.orders.some(o => o.src === 'cpu' && !o.seen);
@@ -388,6 +388,7 @@ function roomDecorHtml(p) {          // the walk-in room: wallpaper, paint, floo
     '<div class="rcards">' + '<button class="rcard" data-act="roomPick" data-k="rug" data-v="' + ROOM_RUGS[0] + '"' + (lv < RUG[1] ? ' disabled' : '') + '><svg viewBox="0 0 40 28" class="rsw"><rect width="40" height="28" rx="6" fill="#E2B887"/><rect x="5" y="4" width="30" height="20" rx="3" class="rw-rug" style="fill:' + ROOM_RUGS[0] + '"/><rect x="9" y="8" width="22" height="12" rx="2" class="rw-rug2"/></svg><b>' + t('rugT') + '</b><small>' + (lv < RUG[1] ? '🔒 ' + t('level', { n: RUG[1] }) : money(lp(RUG[0]))) + '</small></button></div>';
   return '<h3 class="sech">🏠 ' + t('roomT') + '</h3>' + '<div class="row two" style="margin-top:8px"><button class="btn ghost" style="margin:0" data-act="roomEdit">✋ ' + t('roomMove') + '</button><button class="btn ghost" style="margin:0" data-act="shelves">🧺 ' + t('shelvesT') + '</button></div>' +
     (peopleOk() ? '<button class="btn ghost avkb" data-act="avOpen" data-w="keeper">🧑‍💼 ' + t('avKeeperB') + '</button>' : '') +
+    '<div class="muted small" style="margin-top:10px">🐾 ' + t('petSndT') + '</div><div class="chips wrap"><button class="chip ' + (SFX.pets ? 'sel' : '') + '" data-act="petSnd" data-v="1">' + t('on') + '</button><button class="chip ' + (SFX.pets ? '' : 'sel') + '" data-act="petSnd" data-v="0">' + t('off') + '</button></div>' +
     '<div class="muted small" style="margin-top:10px">🧊 ' + t('lookT') + ' · ' + t('lookHint') + '</div><div class="chips wrap">' + R3D_LOOKS.map(k => '<button class="chip ' + (r3dPref() === k ? 'sel' : '') + '" data-act="lookPick" data-v="' + k + '">' + t('look_' + k) + '</button>').join('') + '</div>' +
     '<div class="muted small" style="margin-top:10px">' + t('roomWall') + '</div><div class="rcards">' + ROOM_WALLS.map(([id, pr, nd]) => card('wall', id, sw('w', id), pr, nd, r.wall === id, own('w_' + id))).join('') + '</div>' +
     '<div class="muted small" style="margin-top:10px">' + t('roomPaint') + '</div><div class="swr"><button class="auto ' + (r.wc ? '' : 'sel') + '" data-act="roomPick" data-k="paint" data-v="">' + t('auto') + '</button>' + ROOM_PAINT.map(c => '<button class="' + (r.wc === c ? 'sel' : '') + '" style="background:' + c + '" data-act="roomPick" data-k="paint" data-v="' + c + '" aria-label="' + c + '"></button>').join('') + '</div>' +

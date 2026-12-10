@@ -1,6 +1,6 @@
 'use strict';
 // Fun sounds, synthesized with the Web Audio API (no audio files needed, works offline).
-const SFX = { on: true, ctx: null };
+const SFX = { on: true, ctx: null, pets: (() => { try { return localStorage.getItem('myshop.petsnd') !== '0'; } catch (e) { return true; } })() };
 
 function _ac() {
   if (!SFX.on) return null;
@@ -47,14 +47,16 @@ const sfx = {
   star() { [1047, 1319, 1568].forEach((f, i) => _tone(f, i * 0.09, 0.16, 'triangle', 0.1)); },
   err() { _tone(200, 0, 0.22, 'sawtooth', 0.08, 100); },
   // v14 pet voices: a cat's "mi-a-ow" and a dog's "woof" are shaped with filters (like a mouth), the parrot really talks
+  // v21: soft cartoon pet sounds (short gentle notes, not imitations), with their own switch on this device
   pet(id) {
+    if (!SFX.pets) return;
     const k = String(id || '').replace('pet_', '');
-    if (k === 'cat') _meow();
-    else if (k === 'dog') { _woof(0); _woof(0.24); }
+    if (k === 'cat') { _soft(880, 1250, 0, 0.16, 0.05); _soft(1180, 760, 0.15, 0.24, 0.05); }                  // "mi-ew"
+    else if (k === 'dog') { _soft(420, 330, 0, 0.11, 0.07, 'triangle'); _soft(440, 340, 0.19, 0.11, 0.06, 'triangle'); }   // "wuf wuf"
     else if (k === 'parrot') sfx.say(t('pHello'));
-    else if (k === 'bunny') { _tone(1400, 0, 0.06, 'sine', 0.08, 1900); _tone(1500, 0.09, 0.06, 'sine', 0.08, 2000); }
+    else if (k === 'bunny') { _soft(1300, 1700, 0, 0.06, 0.04); _soft(1400, 1800, 0.1, 0.06, 0.04); }
     else if (k === 'fish') sfx.bubble();
-    else { _tone(240, 0, 0.18, 'sine', 0.14, 180); _tone(300, 0.2, 0.15, 'sine', 0.1, 220); }
+    else { _soft(520, 620, 0, 0.12, 0.05); _soft(620, 520, 0.14, 0.14, 0.04); }
   },
   bubble() { [0, 0.09, 0.2].forEach((at, i) => _tone(500 + i * 180, at, 0.08, 'sine', 0.09, 1200 + i * 200)); },
   beep() { _tone(1850, 0, 0.09, 'square', 0.035); },
@@ -86,6 +88,16 @@ function _voice(at, d, f0, f1, f2, m0, m1, m2, vol, type) {
     g.gain.setValueAtTime(vol, t0 + d * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
     o.connect(bp); bp.connect(g); g.connect(c.destination);
     o.start(t0); o.stop(t0 + d + 0.05);
+  } catch (e) { /* ignore audio errors */ }
+}
+function _soft(f, to, at, d, vol, type) {      // v21: a rounded little note that glides, with a soft start and end
+  const c = _ac(); if (!c) return;
+  try {
+    const t0 = c.currentTime + at, o = c.createOscillator(), g = c.createGain(), lp = c.createBiquadFilter();
+    o.type = type || 'sine'; o.frequency.setValueAtTime(f, t0); o.frequency.exponentialRampToValueAtTime(to, t0 + d);
+    lp.type = 'lowpass'; lp.frequency.value = 2400;
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + d * 0.3); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
+    o.connect(lp); lp.connect(g); g.connect(c.destination); o.start(t0); o.stop(t0 + d + 0.03);
   } catch (e) { /* ignore audio errors */ }
 }
 function _meow() { _voice(0, 0.62, 560, 820, 470, 900, 2200, 700, 0.5); _voice(0, 0.62, 1120, 1640, 940, 1800, 3200, 1400, 0.12); }

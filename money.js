@@ -23,7 +23,11 @@ const bdi = s => '<bdi>' + s + '</bdi>';                     // keeps signs and 
 const sgn = (sign, v, cur) => bdi(sign + fmt(v, cur));
 const iso = s => '\u2068' + s + '\u2069';                     // same idea for plain text (toasts)
 const hue = id => Array.from(String(id)).reduce((a, c) => a + c.charCodeAt(0), 0) % 360;
-const level = p => Math.floor(p.xp / XPL) + 1;
+/* v21: levels take longer as the shop grows: Lv 1-10 = 100 XP each, 11-20 = 250, 21-30 = 500, 31-50 = 800, then 1,200 */
+const xpNeed = l => l < 10 ? 100 : l < 20 ? 250 : l < 30 ? 500 : l < 50 ? 800 : 1200;
+function xpAt(l) { let x = 0; for (let i = 1; i < l; i++) x += xpNeed(i); return x; }      // total XP at the start of level l
+const level = p => { let l = 1, x = (p && p.xp) || 0; while (x >= xpNeed(l)) { x -= xpNeed(l); l++; } return l; };
+const xpIn = p => { const l = level(p); return [((p && p.xp) || 0) - xpAt(l), xpNeed(l)]; };      // [XP into this level, XP this level needs]
 const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const isStandalone = () => navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
 const dkey = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');

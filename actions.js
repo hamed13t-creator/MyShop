@@ -592,7 +592,14 @@ const ACT = {
     if (id) await petPat(p, id);
   },
   /* v14: the full view, the aquarium, the parrot and the big pine tree */
-  fullView() { if (S.full) fullOff(); else { sfx.pop(); return fullOn(); } },
+  fullView() { if (S.full) fullOff(true); else { sfx.pop(); return fullOn(); } },
+  fmenu() { S.fmenu = !S.fmenu; sfx.tick(); fullBar(); },                           // v21: the full view's side menu
+  fmGo(d) {
+    S.fmenu = false; const v = d.v;
+    if (['orders', 'custs', 'goals', 'addItem'].includes(v)) S.full = false;          // a new screen: the full view comes back with the shop (phone sideways)
+    fullBar();
+    return ACT[v]();
+  },
   async aquaTap(d, el) {
     if (ROOM.edit) return;
     fishFx(el); sfx.bubble();
@@ -604,6 +611,7 @@ const ACT = {
     parrotSay(k, true);
     if (S.cur.eq.cage) await petPat(S.cur, 'pet_parrot');
   },
+  petSnd(d) { SFX.pets = d.v === '1'; try { localStorage.setItem('myshop.petsnd', SFX.pets ? '1' : '0'); } catch (e) { /* private mode */ } if (SFX.pets) sfx.pet('pet_cat'); const b = $('#ov .sheet'); if (b) b.querySelectorAll('[data-act=petSnd]').forEach(x => x.classList.toggle('sel', (x.dataset.v === '1') === SFX.pets)); },
   treeTap(d, el) { if (ROOM.edit) return; treeFx(el); sfx.star(); },
   aquaClean() { return aquaClean(S.cur); },
   async evtPick(d) { return ACT.treePick(d); },
