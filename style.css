@@ -854,3 +854,6 @@ body.fullv.fill3::before{background:#1B1F3B}
 .fucard small{display:block;min-height:2.4em;line-height:1.2}.fucard .pill{margin-top:6px;display:inline-block}
 .szcard{max-width:220px}
 .seg.pseg{gap:4px}.seg.pseg button{flex:1 0 40px;padding:8px 2px}
+/* v23: a narrow phone held upright: the full-view bar shrinks so ✕ stays on screen */
+#fullbar>*{flex-shrink:0}
+@media (max-width:460px){#fullbar{gap:5px;flex-wrap:wrap;row-gap:6px}#fullbar .fcash{padding:6px 9px;font-size:13px}#fullbar .flv>i{display:none}#fullbar .fx{width:36px}}
