@@ -562,3 +562,24 @@ Object.assign(I18N.ar, {
   hat_chef: 'قبعة طاهٍ', hat_beret: 'بيريه', hat_sunhat: 'قبعة شمس', hat_chechia: 'شاشية', hat_kufi: 'طاقية',
   ex_necklace: 'قلادة', ex_earrings: 'أقراط', ex_watch: 'ساعة'
 });
+/* v23: the lower wall, carpets, furniture with product places, the pet corner, a bigger room */
+Object.assign(I18N.en, {
+  dadoT: 'Lower wall (both walls)', rd_zel_b: 'Zellige blue', rd_zel_g: 'Zellige green', rd_mosaic: 'Sea mosaic', rd_stripes: 'Painted stripes', rd_wood: 'Wood panels', rd_marble: 'Marble',
+  rr_oval: 'Classic oval', rr_round_s: 'Small round', rr_stripes_m: 'Medium stripes', rr_kilim_m: 'Medium kilim', rr_round_l: 'Large round', rr_kilim_l: 'Large kilim',
+  furnT: 'Furniture and room', furnHint: 'More places = more products on show = more customers. New furniture goes into the shop at once; move it with Arrange.',
+  fuShop: 'Shop furniture', fuPets: 'Pet corner', fu_side2: 'Second side shelf', fu_basket: 'Sale basket', fu_island: 'Island shelf', fu_fridge: 'Cold fridge', fu_stand: 'Fruit & bread stand',
+  fu_dogh: 'Big dog house', fu_cattw: 'Cat tower', fu_play: 'Pet playground', fuh_dogh: 'With your pet’s name', fuh_cattw: 'Three floors to climb and nap', fuh_play: 'A slide and a ball pit',
+  fuPlaces: '+{n} product places', fuIn: 'In the shop', fuTrayB: 'In the tray', fuBought: '{x} is in your shop!', fuTray: 'No free spot: {x} waits in the Arrange tray',
+  szT: 'Shop size', szNow: 'Now:', szDim: '{a} × {b} m', szHint: 'A bigger floor for more furniture', szMax: 'Your shop is as big as it gets', szFirst: 'Buy the size before first',
+  coldT: 'COLD', sh_side2: 'Second side shelf'
+});
+Object.assign(I18N.ar, {
+  dadoT: 'أسفل الجدار (الجداران)', rd_zel_b: 'زليج أزرق', rd_zel_g: 'زليج أخضر', rd_mosaic: 'فسيفساء البحر', rd_stripes: 'خطوط ملونة', rd_wood: 'ألواح خشب', rd_marble: 'رخام',
+  rr_oval: 'بيضاوي كلاسيكي', rr_round_s: 'دائري صغير', rr_stripes_m: 'مخطط متوسط', rr_kilim_m: 'كليم متوسط', rr_round_l: 'دائري كبير', rr_kilim_l: 'كليم كبير',
+  furnT: 'الأثاث والغرفة', furnHint: 'أماكن أكثر = منتجات أكثر معروضة = زبائن أكثر. الأثاث الجديد يدخل المتجر فورًا، وتحرّكه من «رتّب».',
+  fuShop: 'أثاث المتجر', fuPets: 'ركن الحيوانات', fu_side2: 'رف جانبي ثانٍ', fu_basket: 'سلة التخفيضات', fu_island: 'رف وسطي', fu_fridge: 'ثلاجة باردة', fu_stand: 'كشك الفواكه والخبز',
+  fu_dogh: 'بيت كلب كبير', fu_cattw: 'برج القطط', fu_play: 'ملعب الحيوانات', fuh_dogh: 'عليه اسم حيوانك', fuh_cattw: 'ثلاثة طوابق للتسلق والنوم', fuh_play: 'زحليقة وحوض كرات',
+  fuPlaces: '+{n} أماكن للمنتجات', fuIn: 'في المتجر', fuTrayB: 'في الصندوق', fuBought: '{x} في متجرك الآن!', fuTray: 'لا مكان فارغ: {x} ينتظر في صندوق «رتّب»',
+  szT: 'حجم المتجر', szNow: 'الآن:', szDim: '{a} × {b} م', szHint: 'أرضية أكبر لأثاث أكثر', szMax: 'متجرك بأكبر حجم ممكن', szFirst: 'اشترِ الحجم الذي قبله أولًا',
+  coldT: 'بارد', sh_side2: 'رف جانبي ثانٍ'
+});

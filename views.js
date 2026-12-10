@@ -387,17 +387,57 @@ function roomDecorHtml(p) {          // the walk-in room: wallpaper, paint, floo
   const rug = rugOwn ? '<div class="swr"><button class="auto ' + (r.rug ? '' : 'sel') + '" data-act="roomPick" data-k="rug" data-v="">' + t('none') + '</button>' + ROOM_RUGS.map(c => '<button class="' + (r.rug === c ? 'sel' : '') + '" style="background:' + c + '" data-act="roomPick" data-k="rug" data-v="' + c + '" aria-label="' + c + '"></button>').join('') + '</div>' :
     '<div class="rcards">' + '<button class="rcard" data-act="roomPick" data-k="rug" data-v="' + ROOM_RUGS[0] + '"' + (lv < RUG[1] ? ' disabled' : '') + '><svg viewBox="0 0 40 28" class="rsw"><rect width="40" height="28" rx="6" fill="#E2B887"/><rect x="5" y="4" width="30" height="20" rx="3" class="rw-rug" style="fill:' + ROOM_RUGS[0] + '"/><rect x="9" y="8" width="22" height="12" rx="2" class="rw-rug2"/></svg><b>' + t('rugT') + '</b><small>' + (lv < RUG[1] ? '🔒 ' + t('level', { n: RUG[1] }) : money(lp(RUG[0]))) + '</small></button></div>';
   return '<h3 class="sech">🏠 ' + t('roomT') + '</h3>' + '<div class="row two" style="margin-top:8px"><button class="btn ghost" style="margin:0" data-act="roomEdit">✋ ' + t('roomMove') + '</button><button class="btn ghost" style="margin:0" data-act="shelves">🧺 ' + t('shelvesT') + '</button></div>' +
+    '<button class="btn ghost avkb" data-act="furn">🛒 ' + t('furnT') + '</button>' +
     (peopleOk() ? '<button class="btn ghost avkb" data-act="avOpen" data-w="keeper">🧑‍💼 ' + t('avKeeperB') + '</button>' : '') +
     '<div class="muted small" style="margin-top:10px">🐾 ' + t('petSndT') + '</div><div class="chips wrap"><button class="chip ' + (SFX.pets ? 'sel' : '') + '" data-act="petSnd" data-v="1">' + t('on') + '</button><button class="chip ' + (SFX.pets ? '' : 'sel') + '" data-act="petSnd" data-v="0">' + t('off') + '</button></div>' +
     '<div class="muted small" style="margin-top:10px">🧊 ' + t('lookT') + ' · ' + t('lookHint') + '</div><div class="chips wrap">' + R3D_LOOKS.map(k => '<button class="chip ' + (r3dPref() === k ? 'sel' : '') + '" data-act="lookPick" data-v="' + k + '">' + t('look_' + k) + '</button>').join('') + '</div>' +
     '<div class="muted small" style="margin-top:10px">' + t('roomWall') + '</div><div class="rcards">' + ROOM_WALLS.map(([id, pr, nd]) => card('wall', id, sw('w', id), pr, nd, r.wall === id, own('w_' + id))).join('') + '</div>' +
     '<div class="muted small" style="margin-top:10px">' + t('roomPaint') + '</div><div class="swr"><button class="auto ' + (r.wc ? '' : 'sel') + '" data-act="roomPick" data-k="paint" data-v="">' + t('auto') + '</button>' + ROOM_PAINT.map(c => '<button class="' + (r.wc === c ? 'sel' : '') + '" style="background:' + c + '" data-act="roomPick" data-k="paint" data-v="' + c + '" aria-label="' + c + '"></button>').join('') + '</div>' +
     '<div class="muted small" style="margin-top:10px">' + t('roomFloor') + '</div><div class="rcards">' + ROOM_FLOORS.map(([id, pr, nd]) => card('floor', id, sw('f', id), pr, nd, r.floor === id, own('f_' + id))).join('') + '</div>' +
+    '<div class="muted small" style="margin-top:10px">🧱 ' + t('dadoT') + '</div><div class="rcards">' + DADOS.map(([id, pr, nd]) => card('dado', id, dadoSw(id), pr, nd, r.dado === id, own('d_' + id))).join('') + '</div>' +
     '<div class="muted small" style="margin-top:10px">🟥 ' + t('rugT') + (rugOwn ? ' · ' + t('rugHint') : '') + '</div>' + rug +
+    (rugOwn ? '<div class="rcards">' + RUGK.map(k => card('rugk', k[0], rugSw(k, r.rug || ROOM_RUGS[0]), k[0] === 'oval' ? 0 : k[5], k[6], (r.rugk || 'oval') === k[0] && !!r.rug, own('k_' + k[0]))).join('') + '</div>' : '') +
     '<div class="muted small" style="margin-top:10px">' + t('roomDoor') + '</div><div class="swr"><button class="auto ' + (r.door ? '' : 'sel') + '" data-act="roomPick" data-k="door" data-v="">' + t('auto') + '</button>' + BGS.concat(ACCENTS).map(c => '<button class="' + (r.door === c ? 'sel' : '') + '" style="background:' + c + '" data-act="roomPick" data-k="door" data-v="' + c + '" aria-label="' + c + '"></button>').join('') + '</div>' +
     '<div class="muted small" style="margin-top:10px">🪵 ' + t('roomMat') + '</div><div class="rcards">' + WOODS.map(([id, a, b, c, d, pr, nd]) => card('mat', id, '<svg viewBox="0 0 40 28" class="rsw"><rect width="40" height="28" rx="6" fill="' + (b || 'var(--accent)') + '"/><rect x="4" y="5" width="32" height="7" rx="2" fill="' + (a || 'var(--accent)') + '" opacity="' + (a ? 1 : .6) + '"/><rect x="4" y="15" width="32" height="7" rx="2" fill="' + (c || 'var(--accent)') + '"/></svg>', pr, nd, (r.wood || 'oak') === id, own('m_' + id))).join('') + '</div>' +
     '<div class="muted small" style="margin-top:10px">🎉 ' + t('evtT') + '</div><div class="chips wrap">' + TREES.map(k => '<button class="chip ' + ((r.tree || 'auto') === k ? 'sel' : '') + '" data-act="evtPick" data-v="' + k + '">' + TREE_E[k] + ' ' + t('tree_' + k) + '</button>').join('') + '</div>' +
     '<div class="muted small" style="margin-top:10px">' + t('roomItems') + ' · ' + bdi(wallThings(p).length + '/' + wallCap(p)) + '</div><div class="rcards">' + ROOM_ITEMS.map(([id, e, pr, nd]) => card('item', id, SIGN_K(id) ? signHtml(id) : '<i>' + e + '</i>', pr, nd, r.items.includes(id), own('i_' + id))).join('') + '</div>';
+}
+/* v23: little pictures for the lower wall and the carpet cards */
+const DADO_SW = { zel_b: ['#F7F3EA', '#1D4E89', '#E9C46A'], zel_g: ['#FBF6EA', '#2A9D8F', '#E9C46A'], mosaic: ['#48CAE4', '#2A9D8F', '#F4A261'], stripes: ['#FFF1E0', '#F4A261', '#E76F51'], wood: ['#B9773D', '#8A5527', '#D69A5A'], marble: ['#F3F1EE', '#C9B79C', '#B8B8C0'] };
+function dadoSw(id) {
+  const [a, b, c] = DADO_SW[id] || DADO_SW.wood; let o = '<svg viewBox="0 0 40 28" class="rsw"><rect width="40" height="28" rx="6" fill="#F6E9D6"/><rect y="12" width="40" height="16" fill="' + a + '"/><rect y="11" width="40" height="2.5" fill="#B5542B"/>';
+  if (id.startsWith('zel')) for (let x = 4; x < 40; x += 8) o += '<path d="M' + x + ' 15l2 3.5 3.5 .5-2.5 2.5.5 3.5-3.5-1.5-3.5 1.5.5-3.5-2.5-2.5 3.5-.5z" fill="' + b + '"/><circle cx="' + x + '" cy="20.5" r="1.2" fill="' + c + '"/>';
+  else if (id === 'mosaic') for (let y = 14; y < 28; y += 4) for (let x = 0; x < 40; x += 4) o += '<rect x="' + (x + .4) + '" y="' + (y + .4) + '" width="3.2" height="3.2" fill="' + [a, b, c, '#fff'][(x * 7 + y * 3) % 4] + '"/>';
+  else if (id === 'stripes') for (let x = 2; x < 40; x += 6) o += '<rect x="' + x + '" y="13" width="2.5" height="15" fill="' + b + '"/>';
+  else if (id === 'wood') for (let x = 0; x < 40; x += 6) o += '<rect x="' + x + '" y="13" width="1" height="15" fill="' + b + '"/>';
+  else o += '<path d="M3 28C8 20 12 22 15 14M22 28c3-6 8-8 10-14" stroke="' + c + '" fill="none"/>';
+  return o + '</svg>';
+}
+function rugSw(k, c) {
+  const [, sh, w, d, pat] = k, W = w * 7.5, D = d * 7.5, x = 20 - W / 2, y = 14 - D / 2;
+  let o = '<svg viewBox="0 0 40 28" class="rsw"><rect width="40" height="28" rx="6" fill="#E2B887"/>';
+  if (sh !== 'r') { const rx = W / 2, ry = D / 2; o += '<ellipse cx="20" cy="14" rx="' + rx + '" ry="' + ry + '" fill="' + c + '"/>' + (pat === 'rings' ? '<ellipse cx="20" cy="14" rx="' + rx * .66 + '" ry="' + ry * .66 + '" fill="#F2E8CF"/><ellipse cx="20" cy="14" rx="' + rx * .36 + '" ry="' + ry * .36 + '" fill="#E9C46A"/>' : '<ellipse cx="20" cy="14" rx="' + rx * .72 + '" ry="' + ry * .72 + '" fill="#fff" opacity=".3"/>'); }
+  else { o += '<rect x="' + x + '" y="' + y + '" width="' + W + '" height="' + D + '" fill="' + c + '"/>';
+    if (pat === 'stripes') for (let i = 1; i < 6; i += 2) o += '<rect x="' + (x + i * W / 6) + '" y="' + y + '" width="' + W / 6 + '" height="' + D + '" fill="#F1FAEE"/>';
+    else { o += '<rect x="' + (x + W * .08) + '" y="' + (y + D * .12) + '" width="' + W * .84 + '" height="' + D * .76 + '" fill="none" stroke="#F2E8CF" stroke-width="1"/>';
+      for (let i = 0; i < 3; i++) { const cx = x + W * (.3 + i * .2); o += '<path d="M' + cx + ' ' + (y + D * .25) + 'l' + W * .07 + ' ' + D * .25 + 'l' + (-W * .07) + ' ' + D * .25 + 'l' + (-W * .07) + ' ' + (-D * .25) + 'z" fill="' + ['#F2E8CF', '#264653', '#E9C46A'][i] + '"/>'; } } }
+  return o + '</svg>';
+}
+/* v23: the furniture sheet: shop furniture with product places, the pet corner (Lv 40) and a bigger room */
+function furnHtml() {
+  const p = S.cur, r = p.room, lv = level(p), fu = r.furn || {};
+  const card = f => { const [id, e, pr, nd, n] = f, lock = lv < nd, st = fu[id];
+    return '<div class="dcard fucard' + (st === true ? ' eq' : '') + '"><i>' + e + '</i><b>' + t('fu_' + id) + '</b><small class="muted">' + (n ? t('fuPlaces', { n }) : t('fuh_' + id)) + '</small>' +
+      (st === true ? '<span class="pill">✓ ' + t('fuIn') + '</span>' : st === false ? '<button class="btn sm ghost" data-act="roomEdit">🧺 ' + t('fuTrayB') + '</button>' :
+        '<button class="btn sm blue" data-act="buyFurn" data-id="' + id + '"' + (lock ? ' disabled' : '') + '>' + (lock ? '🔒 ' + t('level', { n: nd }) : money(lp(pr))) + '</button>') + '</div>'; };
+  const sz = r.sz || 0, dim = s => t('szDim', { a: bdi((LSIZE[s][0] + 4.1).toFixed(1)), b: bdi((LSIZE[s][1] + 3.1).toFixed(1)) }), next = ROOM_SZ.find(z => z[0] === sz + 1);
+  return '<div class="oh"><h2 style="margin:0">🛒 ' + t('furnT') + '</h2><span class="pill gold">' + ic('coin', 14) + ' ' + money(p.cash) + '</span></div><p class="muted small">' + t('furnHint') + '</p>' +
+    '<h3 class="sech">🛒 ' + t('fuShop') + '</h3><div class="dgrid">' + FURN.filter(f => !FURN_PET.includes(f[0])).map(card).join('') + '</div>' +
+    '<h3 class="sech">🐾 ' + t('fuPets') + '</h3><div class="dgrid">' + FURN.filter(f => FURN_PET.includes(f[0])).map(card).join('') + '</div>' +
+    '<h3 class="sech">📐 ' + t('szT') + '</h3><p class="muted small">' + t('szNow') + ' ' + dim(sz) + '</p>' +
+    (next ? '<div class="dcard fucard szcard"><i>📐</i><b>' + dim(next[0]) + '</b><small class="muted">' + t('szHint') + '</small>' +
+      '<button class="btn sm blue" data-act="roomSize" data-v="' + next[0] + '"' + (lv < next[2] ? ' disabled' : '') + '>' + (lv < next[2] ? '🔒 ' + t('level', { n: next[2] }) : money(lp(next[1]))) + '</button></div>' : '<p class="muted small">✓ ' + t('szMax') + '</p>') +
+    '<button class="btn ghost big" data-act="closeSheet">' + t('done') + '</button>';
 }
 function decorHtml() {
   const p = S.cur, room = feat(p, 'room');
@@ -418,14 +458,15 @@ function decorHtml() {
 }
 /* the shelves: what stands on the wall shelf, the middle shelf, and what waits in the stockroom */
 function shelvesHtml() {
-  const L = shelves();
-  const row = (x, at) => '<div class="prow shrow"><div class="thumb">' + imgOrPh(x, 20) + '</div><b class="gr">' + esc(x.name) + '<small class="muted"> ' + bdi('×' + x.qty) + '</small></b><div class="seg">' +
-    [['w', '🧱'], ['m', '🛒'], ['s', '📦']].map(([k, e]) => '<button class="' + (at === k ? 'sel' : '') + '" data-act="shelfMove" data-id="' + x.id + '" data-v="' + k + '" aria-label="' + t('sh_' + k) + '">' + e + '</button>').join('') + '</div></div>';
-  const part = (k, list, cap) => '<h3 class="sech">' + { w: '🧱', m: '🛒', s: '📦' }[k] + ' ' + t('sh_' + k) + ' <small class="muted">' + bdi(cap ? list.length + '/' + cap : String(list.length)) + '</small></h3>' +
+  const L = shelves(), P = placesOf(S.cur), E = k => ({ w: '🧱', m: '🛒', s: '📦' })[k] || (FURN.find(f => f[0] === k) || [])[1], N = k => k.length > 1 ? t('fu_' + k) : t('sh_' + k);   // v23: and the bought furniture
+  const keys = P.map(q => q[0]).concat('s');
+  const row = (x, at) => '<div class="prow shrow"><div class="thumb">' + imgOrPh(x, 20) + '</div><b class="gr">' + esc(x.name) + '<small class="muted"> ' + bdi('×' + x.qty) + '</small></b><div class="seg' + (keys.length > 3 ? ' segw' : '') + '">' +
+    keys.map(k => '<button class="' + (at === k ? 'sel' : '') + '" data-act="shelfMove" data-id="' + x.id + '" data-v="' + k + '" aria-label="' + N(k) + '">' + E(k) + '</button>').join('') + '</div></div>';
+  const part = (k, list, cap) => '<h3 class="sech">' + E(k) + ' ' + N(k) + ' <small class="muted">' + bdi(cap ? list.length + '/' + cap : String(list.length)) + '</small></h3>' +
     (k === 's' ? '<p class="muted small">' + t('stockHint') + '</p>' : '') + (list.length ? list.map(x => row(x, k)).join('') : '<p class="muted small">' + t('shEmpty') + '</p>');
   return '<h2>🧺 ' + t('shelvesT') + '</h2><p class="muted small">' + t('shelvesHint') + '</p>' +
     '<div class="space"><span>🏬 ' + t('whT') + '</span><div class="xp"><i style="width:' + Math.min(100, Math.round(whUsed(S.cur) / whCap(S.cur) * 100)) + '%"></i></div><b>' + bdi(whUsed(S.cur) + '/' + whCap(S.cur)) + '</b></div>' +
-    (feat(S.cur, 'autofill') ? '' : '<button class="btn ghost" style="width:100%;margin-top:8px" data-act="refillAll">↻ ' + t('refillAllT') + '</button>') + dcHtml(S.cur) + part('w', L.w, WALL_CAP) + part('m', L.m, MID_CAP) + part('s', L.s) +
+    (feat(S.cur, 'autofill') ? '' : '<button class="btn ghost" style="width:100%;margin-top:8px" data-act="refillAll">↻ ' + t('refillAllT') + '</button>') + dcHtml(S.cur) + P.map(([k, n]) => part(k, L[k], n)).join('') + part('s', L.s) +
     '<button class="btn big" data-act="closeSheet">' + t('done') + '</button>';
 }
 /* v15: the deals corner switch (in the Shelves and Deals sheets) */
@@ -520,7 +561,7 @@ function arrangeView() {
 }
 /* v19: ready-made layouts, each with a little map seen from above */
 function layMapSvg(L) {
-  const X0 = LAY.x0, Z0 = LAY.z0, W = LAY.x1 - X0, D = LAY.z1 - Z0, c = { counter: '#C98B4F', side: '#9A6640', shelf: '#7A4A2A', aqua: '#38BDF8', cage: '#E5B832', rug: '#93C5FD', pine: '#16A34A', plant: '#4ADE80', nest: '#F9A8D4' };
+  const X0 = LAY.x0, Z0 = LAY.z0, W = LAY.x1 - X0, D = LAY.z1 - Z0, c = { counter: '#C98B4F', side: '#9A6640', shelf: '#7A4A2A', aqua: '#38BDF8', cage: '#E5B832', rug: '#93C5FD', pine: '#16A34A', plant: '#4ADE80', nest: '#F9A8D4', side2: '#9A6640', island: '#B9773D', fridge: '#94A3B8', stand: '#2A9D8F', basket: '#C8A06A', dogh: '#E9C46A', cattw: '#D4A373', play: '#7C5CFF' };
   let o = '<svg viewBox="0 0 ' + W * 10 + ' ' + D * 10 + '" class="lmap"><rect width="' + W * 10 + '" height="' + D * 10 + '" rx="4" fill="#F3E3C7"/><rect x="' + (LDOOR[0] - X0) * 10 + '" y="0" width="' + (LDOOR[2] - LDOOR[0]) * 10 + '" height="3" fill="#0F9D8A"/>';
   const ks = Object.keys(L.lay).filter(k => L.items[k] && L.items[k] !== 'wall').sort((a, b) => (L.items[a] === 'rug' ? -1 : 0) - (L.items[b] === 'rug' ? -1 : 0));
   for (const k of ks) { const b = layBox(L.items[k], L.lay[k]); if (!b) continue; o += '<rect x="' + ((b[0] - X0) * 10).toFixed(1) + '" y="' + ((b[1] - Z0) * 10).toFixed(1) + '" width="' + ((b[2] - b[0]) * 10).toFixed(1) + '" height="' + ((b[3] - b[1]) * 10).toFixed(1) + '" rx="' + (L.items[k] === 'rug' ? 8 : 2) + '" fill="' + (c[L.items[k]] || '#CBD5E1') + '"' + (L.items[k] === 'rug' ? ' opacity=".7"' : '') + '/>'; }

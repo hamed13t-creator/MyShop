@@ -1,5 +1,5 @@
 // Bump VERSION each time you update the app so phones fetch the new files.
-const VERSION = 'myshop-v22';
+const VERSION = 'myshop-v23';
 const ASSETS = [
   './', 'index.html', 'style.css',
   'i18n.js', 'db.js', 'sfx.js', 'mascots.js', 'data.js',

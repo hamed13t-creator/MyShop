@@ -22,7 +22,7 @@ const ROAD = [
   { lv: 5, e: '👤', id: 'helper1' }, { lv: 10, e: '🗄️', id: 'side' }, { lv: 15, e: '🛒', id: 'island' }, { lv: 20, e: '🏬', id: 'wh' },
   { lv: 25, e: '🚚', id: 'truck' }, { lv: 30, e: '📦', id: 'wh2' }, { lv: 40, e: '🐾', id: 'pets' }, { lv: 50, e: '☕', id: 'cafe' }
 ];
-const ROAD_READY = {};                 // filled in by the later phases: id -> true
+const ROAD_READY = { side: true, island: true, pets: true };   // filled in by the later phases: id -> true (v23: furniture and the pet corner)
 function nextStop(p) {                 // the next thing on the road (a shop level or a road stop)
   const lv = level(p), all = TIERS.filter(x => x.lv > lv).map(x => ({ lv: x.lv, e: x.e, tier: x.id })).concat(ROAD.filter(x => x.lv > lv));
   return all.sort((a, b) => a.lv - b.lv)[0] || null;

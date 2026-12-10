@@ -15,6 +15,10 @@ function normProfile(p) {
   p.owned = p.owned || []; p.eq = p.eq || {}; p.skin = p.skin || 'default';
   if (p.keeper != null && !(isObj(p.keeper) && (p.keeper.look == null || isObj(p.keeper.look)))) delete p.keeper;   // v17: { look, uni } the shopkeeper's 3D look
   p.room = Object.assign({ wall: 'paint', wc: '', floor: 'wood', door: '', items: [], pos: {}, own: [], rug: '', ws: {} }, p.room || {});
+  /* v23: the room size is bought now; a shop keeps the size it already grew to (v19: Lv5 and Lv8) */
+  if (p.room.sz == null) { const i = tierIx(p), was = i >= 3 ? 2 : i >= 2 ? 1 : 0; p.room.sz = Math.max(was, Math.min(2, p.room.big || 0)); }
+  if (!isObj(p.room.furn)) p.room.furn = {};          // v23: bought furniture: id -> true (in the room) / false (in the storage tray)
+  p.room.dado = p.room.dado || ''; p.room.rugk = p.room.rugk || '';
   if (p.room.floor === 'carpet') { p.room.floor = 'wood'; p.room.rug = p.room.rug || ROOM_RUGS[0]; }   // v12: carpet is now a rug on top of a floor
   p.eq2 = p.eq2 || {}; p.homes = p.homes || {}; p.pets = p.pets || {}; p.stk = p.stk || []; p.stkPg = p.stkPg || [];
   if (p.eq2.pet === 'pet_parrot') { delete p.eq2.pet; p.eq.cage = 'pet_parrot'; }          // v14: the parrot lives in its own cage, not on the floor

@@ -547,6 +547,24 @@ const ACT = {
         pay(p, price, 'decor'); r.own.push('rug'); p.st.decor++; sfx.cha(); checkBadges();
       } else sfx.pop();
       r.rug = v;
+    } else if (k === 'rugk' || k === 'dado') {          // v23: a carpet kind or a lower wall style: bought once each, then free to switch
+      const list = k === 'rugk' ? RUGK.map(x => [x[0], x[5], x[6]]) : DADOS, it = list.find(x => x[0] === v);
+      if (v && !it) return;
+      const key = (k === 'rugk' ? 'k_' : 'd_') + v; r.own = r.own || [];
+      if (k === 'rugk' && v !== 'oval' && !fitsWith(p, () => { r.rugk = v; })) { toast(t('spaceFull'), '📐'); sfx.err(); return; }
+      if (it && it[1] && !r.own.includes(key)) {
+        if (level(p) < it[2]) { toast(t('lockedLevel', { n: it[2] }), '🔒'); sfx.err(); return; }
+        const price = lp(it[1]);
+        if (p.cash < price) { toast(t('notEnough'), '⚠️'); sfx.err(); return; }
+        pay(p, price, 'decor'); r.own.push(key); p.st.decor++; sfx.cha(); checkBadges();
+      } else if (k === 'rugk' && v === 'oval' && !r.own.includes('rug') && !r.own.includes('f_carpet')) {
+        if (level(p) < RUG[1]) { toast(t('lockedLevel', { n: RUG[1] }), '🔒'); sfx.err(); return; }
+        const price = lp(RUG[0]);
+        if (p.cash < price) { toast(t('notEnough'), '⚠️'); sfx.err(); return; }
+        pay(p, price, 'decor'); r.own.push('rug'); p.st.decor++; sfx.cha(); checkBadges();
+      } else sfx.pop();
+      if (k === 'dado') r.dado = r.dado === v ? '' : v;
+      else { r.rugk = v === 'oval' ? '' : v; if (!r.rug) r.rug = r.rug0 || ROOM_RUGS[0]; }
     } else {
       const list = k === 'wall' ? ROOM_WALLS : k === 'floor' ? ROOM_FLOORS : k === 'mat' ? WOODS.map(x => [x[0], x[5], x[6]]) : ROOM_ITEMS.map(x => [x[0], x[2], x[3]]);
       const it = list.find(x => x[0] === v); if (!it) return;
@@ -564,6 +582,33 @@ const ACT = {
     await saveP(); sheet(decorHtml()); render();
   },
   shelves() { sheet(shelvesHtml()); },
+  furn() { sheet(furnHtml()); },
+  /* v23: buy a piece of furniture (it goes into the room at once, where there is a free spot) */
+  async buyFurn(d) {
+    const p = S.cur, r = p.room, f = FURN.find(x => x[0] === d.id); if (!f || !feat(p, 'room')) return;
+    r.furn = r.furn || {};
+    if (r.furn[f[0]] != null) return;
+    if (level(p) < f[3]) { toast(t('lockedLevel', { n: f[3] }), '🔒'); sfx.err(); return; }
+    const price = lp(f[2]);
+    if (p.cash < price) { toast(t('notEnough'), '⚠️'); sfx.err(); return; }
+    const fits = fitsWith(p, () => { r.furn = Object.assign({}, r.furn, { [f[0]]: true }); });
+    pay(p, price, 'decor'); p.st.decor++; r.furn[f[0]] = fits; sfx.cha(); checkBadges();
+    if (fits) { const lo = layOf(p); if (lo.lay[f[0]]) r.lay = Object.assign({}, r.lay || {}, { [f[0]]: lo.lay[f[0]] }); }   // it keeps this place when the room grows
+    const ch = normStock(); if (f[4]) S.products.forEach(x => { if (x.qty < SHELF_MAX && displayed(x) && feat(p, 'autofill') && shelfFill(x)) ch.push(x); });
+    await saveStock(ch, true); sheet(furnHtml()); render();
+    toast(t(fits ? 'fuBought' : 'fuTray', { x: t('fu_' + f[0]) }), fits ? f[1] : '🧺');
+  },
+  /* v23: make the shop room bigger (it no longer grows by itself) */
+  async roomSize(d) {
+    const p = S.cur, r = p.room, z = ROOM_SZ.find(x => x[0] === +d.v); if (!z || !feat(p, 'room')) return;
+    if ((r.sz || 0) >= z[0]) return;
+    if ((r.sz || 0) < z[0] - 1) { toast(t('szFirst'), '📐'); sfx.err(); return; }
+    if (level(p) < z[2]) { toast(t('lockedLevel', { n: z[2] }), '🔒'); sfx.err(); return; }
+    const price = lp(z[1]);
+    if (p.cash < price) { toast(t('notEnough'), '⚠️'); sfx.err(); return; }
+    pay(p, price, 'decor'); p.st.decor++; r.sz = z[0]; r.big = Math.max(r.big || 0, z[0]); sfx.star(); checkBadges();
+    await saveP(); sheet(furnHtml()); render(); toast(t('roomGrew'), '🏠');
+  },
   /* v15: the deals corner, and one choice of event decorations for the tree and the furniture */
   async dealCorner() {
     const p = S.cur; p.room.dealc = !p.room.dealc;
@@ -583,10 +628,11 @@ const ACT = {
     const L = shelves(), at = whereOf(x), to = d.v;
     if (at === to) return;
     if (to === 'w' && at === 'm' && dealCorner(S.cur) && dealBadge(x)) { toast(t('dcKeep'), '🏷️'); sfx.err(); return; }   // v15: deals stay in the deals corner
-    const cap = { w: WALL_CAP, m: MID_CAP }[to];
+    const P = placesOf(S.cur), cap = (P.find(q => q[0] === to) || [])[1];
+    if (to !== 's' && !cap) return;                            // v23: that furniture is not in the room
     if (cap && L[to].length >= cap) { toast(t('shelfFull'), '✋'); sfx.err(); return; }
     const ch = [];
-    ['w', 'm', 's'].forEach(k => L[k].forEach(y => { if (y.shelf !== k) { y.shelf = k; ch.push(y); } }));
+    Object.keys(L).forEach(k => L[k].forEach(y => { if (y.shelf !== k) { y.shelf = k; ch.push(y); } }));
     x.shelf = to; if (!ch.includes(x)) ch.push(x);
     normStock(); if (to !== 's') shelfFill(x);                 // into the warehouse: its shelf units go too; onto a shelf: up to 10 come out
     try { await commit(['products'], os => ch.forEach(y => os.products.put(y))); } catch (e) { failToast(e); }
@@ -641,11 +687,13 @@ const ACT = {
   /* v19: the storage tray, Put away and ready-made layouts (Arrange screen) */
   async trayPut(d) {
     const p = S.cur, before = Object.keys(layItems(p)), ed = window.ROOM3D && ROOM3D.edState && ROOM3D.edState().lay; if (ed) p.room.lay = ed;   // v20: start from the places on screen
-    if (d.k === 'rug') { p.room.rug = p.room.rug0 || ROOM_RUGS[0]; }
+    if (d.k === 'rug') { if (!fitsWith(p, () => { p.room.rug = p.room.rug0 || ROOM_RUGS[0]; })) { toast(t('spaceFull'), '📐'); sfx.err(); return; } p.room.rug = p.room.rug0 || ROOM_RUGS[0]; }
+    else if (d.k === 'furn') { const r = p.room; if (!fitsWith(p, () => { r.furn = Object.assign({}, r.furn, { [d.id]: true }); })) { toast(t('spaceFull'), '📐'); sfx.err(); return; } r.furn = Object.assign({}, r.furn, { [d.id]: true }); }
     else if (d.k === 'item') { if (wallFull(p) || !fitsWith(p, () => { p.room.items = p.room.items.concat(d.id); })) { toast(t('wallFull'), '✋'); sfx.err(); return; } p.room.items = p.room.items.concat(d.id); }
     else if (d.k === 'home') { if (!fitsWith(p, () => { delete p.homes[d.id]; })) { toast(t('spaceFull'), '📐'); sfx.err(); return; } delete p.homes[d.id]; }
     else { const x = DECOR.find(q => q.id === d.id); if (!x) return; const r = placeDecor(p, x);
       if (r !== true) { toast(t(r === 'space' ? 'spaceFull' : r === 'wall' ? 'wallFull' : 'twoMax'), r === 'space' ? '📐' : '✋'); sfx.err(); return; } }
+    if (d.k === 'furn') { const ch = normStock(); S.products.forEach(x => { if (x.qty < SHELF_MAX && displayed(x) && feat(p, 'autofill') && shelfFill(x)) ch.push(x); }); if (ch.length) await saveStock(ch, true); }
     const add = Object.keys(layItems(p)).find(k => !before.includes(k));
     if (window.ROOM3D && ROOM3D.edReload) ROOM3D.edReload(add || null); sfx.pop(); await saveP(); render();
   },
@@ -659,7 +707,9 @@ const ACT = {
     else if (k.startsWith('nest')) { const d = eqOf(p, 'pet', two); if (d) p.homes[d.id] = false; }
     else if (k.startsWith('plant')) { const d = eqOf(p, 'plant', two); if (d) decorOff(p, d); }
     else if (k === 'aqua' || k === 'cage') delete p.eq[k];
+    else if (FURN.some(f => f[0] === k)) p.room.furn = Object.assign({}, p.room.furn, { [k]: false });   // v23: its products go to other places or the warehouse
     if (p.room.lay && !k.startsWith('plant')) delete p.room.lay[k];   // v20: decorOff already moved the second plant's place up (it must not jump)
+    if (FURN.some(f => f[0] === k)) { const ch = normStock(); if (ch.length) await saveStock(ch, true); }
     if (window.ROOM3D && ROOM3D.edReload) ROOM3D.edReload(null); sfx.pop(); await saveP(); render();
     toast(t('lay_awayDone'), '🧺');
   },

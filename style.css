@@ -849,3 +849,7 @@ body.fullv.fill3::before{background:#1B1F3B}
 }
 .avlooks{flex-wrap:nowrap;overflow-x:auto;padding:6px 2px 4px}
 .avlk{flex:none}
+/* v23: furniture sheet, many shelf places */
+.shrow{flex-wrap:wrap}.shrow .seg.segw{flex:1 1 100%;flex-wrap:wrap;gap:4px}.shrow .seg.segw button{flex:1 0 34px;min-width:34px;padding:6px 2px}
+.fucard small{display:block;min-height:2.4em;line-height:1.2}.fucard .pill{margin-top:6px;display:inline-block}
+.szcard{max-width:220px}
