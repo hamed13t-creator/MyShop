@@ -879,7 +879,7 @@ body.fullv.fill3::before{background:#1B1F3B}
 .room .whdoor:not(.a3){display:none}
 @media (orientation:landscape) and (min-width:700px){
   .whmain{flex-direction:row;align-items:flex-start}
-  .whroomw{flex:1.4;position:sticky;top:8px}.whpanel{flex:1;max-height:calc(100vh - 90px);overflow:auto;padding:2px}
+  .whroomw{flex:1.4;position:sticky;top:8px}.room.whr{aspect-ratio:auto;height:min(calc(100vh - 84px),62vw);min-height:250px}.whpanel{flex:1;max-height:calc(100vh - 90px);overflow:auto;padding:2px}
 }
 .whrow .btn.sm,.whbuy .btn.sm{width:auto;flex:none;margin-top:0;padding-inline:14px}
 .hcard .gr>small{display:block;line-height:1.25;margin:2px 0 4px}
