@@ -31,26 +31,36 @@ let G3D = (() => { if (r3dPref() === 'flat') return false; try { const c = docum
 const r3on = () => !!(window.ROOM3D && ROOM3D.on);
 setTimeout(() => { if (G3D && !(window.ROOM3D && ROOM3D.ready)) { G3D = false; if ($('#room')) render(); } }, 4000);
 
-/* which products stand where: kids choose a shelf (x.shelf = 'w' wall, 'm' middle, 's' stockroom);
+/* which products stand where: kids choose a shelf (x.shelf = 'w' wall, 'm' middle, 's' stockroom, v23: or a bought furniture id);
    items without a choice fill the free places in order. Nothing is ever hidden: extra items are listed in the stockroom. */
+const FOOD_FIRST = ['stand', 'fridge'];
+function placesOf(p) {                 // v23: [key, places] of every product place in the room now
+  return [['w', WALL_CAP], ['m', MID_CAP]].concat(furnOn(p).filter(f => f[4] && feat(p, 'room')).map(f => [f[0], f[4]]));
+}
 function shelves() {
-  const w = [], m = [], s = [], auto = [], p = S.cur;
+  const p = S.cur, P = placesOf(p), cap = {}, L = { s: [] }, auto = [];
+  P.forEach(([k, n]) => { cap[k] = n; L[k] = []; });
+  const room = k => L[k] && L[k].length < cap[k];
   /* v15 deals corner: items with a deal stand on the side cabinet first (unless the kid keeps them in the warehouse) */
   const dc = dealCorner(p), first = dc ? S.products.filter(x => x.shelf !== 's' && dealBadge(x)).slice(0, MID_CAP) : [];
-  first.forEach(x => m.push(x));
+  first.forEach(x => L.m.push(x));
   for (const x of S.products) {
     if (first.includes(x)) continue;
-    if (x.shelf === 'w' && w.length < WALL_CAP) w.push(x);
-    else if (x.shelf === 'm' && m.length < MID_CAP) m.push(x);
-    else if (x.shelf === 's') s.push(x);
+    if (x.shelf === 's') L.s.push(x);
+    else if (x.shelf && x.shelf !== 'w' && x.shelf !== 'm' && !cap[x.shelf]) auto.push(x);       // its furniture is put away
+    else if (x.shelf && room(x.shelf)) L[x.shelf].push(x);
     else auto.push(x);
   }
-  for (const x of auto) (w.length < WALL_CAP ? w : m.length < MID_CAP ? m : s).push(x);
-  return { w, m, s };
+  const order = ['w', 'm', 'island', 'side2', 'fridge', 'stand', 'basket'].filter(k => cap[k]);
+  for (const x of auto) {
+    const pref = (x.cat === 'food' ? FOOD_FIRST : []).concat(typeof dealBadge === 'function' && dealBadge(x) ? ['basket'] : []).find(room);
+    const k = pref || order.find(room); (k ? L[k] : L.s).push(x);
+  }
+  return L;
 }
 const dealCorner = p => !!(p && p.room && p.room.dealc && feat(p, 'idel') && feat(p, 'room'));
-const onShow = () => { const L = shelves(); return L.w.concat(L.m); };
-const whereOf = x => { const L = shelves(); return L.w.includes(x) ? 'w' : L.m.includes(x) ? 'm' : 's'; };
+const onShow = () => { const L = shelves(); return [].concat(...Object.keys(L).filter(k => k !== 's').map(k => L[k])); };
+const whereOf = x => { const L = shelves(); return Object.keys(L).find(k => L[k].includes(x)) || 's'; };
 
 /* wall things: the poster plus the bought wall items, each in its own slot */
 const wallCap = p => tierOf(p).ws;
@@ -269,9 +279,9 @@ function roomHtml(p, open) {
   return '<div class="room' + (open ? '' : ' closed') + (ROOM.edit ? ' edit' : '') + (arr ? ' arr' : '') + (isEve() ? ' eve' : '') + (G3D && !(window.ROOM3D && ROOM3D.fail) ? ' r3wait' : '') + '" id="room" data-skin="' + p.skin + '" data-wall="' + r.wall + '"' + (style ? ' style="' + style + '"' : '') + '>' + roomSvg(p) +
     '<div class="rsign ' + (p.eq.sign || (tierOf(p).id === 'mega' ? 'gold' : '')) + '" style="left:50%;top:' + ry(14) + '">' + (tierIx(p) ? tierOf(p).e + ' ' : '') + esc(p.shopName) + '</div>' + wall +
     (ROOM.edit && !arr ? WSLOTS.slice(0, wallCap(p)).map(([x, y]) => '<b class="wslot" style="left:' + rx(x) + ';top:' + ry(y) + '"></b>').join('') : '') +
-    L.w.map((x, i) => spot(x, SPOTS[i])).join('') + sideHtml(L.m, spot) + dealBanner(p) + evtLayer(p, 'shelf', 3) +
+    L.w.map((x, i) => spot(x, SPOTS[i])).join('') + sideHtml(L.m, spot) + (G3D ? furnOn(p).filter(f => f[4] && L[f[0]]).map(f => L[f[0]].map(x => spot(x, [200, 200]).replace('class="rprod', 'class="rprod fx')).join('')).join('') : '') + dealBanner(p) + evtLayer(p, 'shelf', 3) +
     '<button class="rkeeper" data-act="avOpen" data-w="keeper" aria-label="' + t('avKeeper') + '" style="left:' + rx(COUNTER[0] - 6) + ';top:' + ry(COUNTER[1] - 16) + '">' + mas(p.mascot, 54) + '</button>' +
-    '<div class="rcounter" style="left:' + rx(COUNTER[0] - 6) + ';top:' + ry(COUNTER[1]) + '"><span class="creg"><svg viewBox="0 0 40 30"><rect x="4" y="12" width="32" height="16" rx="3" fill="#475569"/><rect x="8" y="2" width="24" height="11" rx="2" fill="#334155"/><rect x="11" y="4.5" width="18" height="6" rx="1" fill="#86EFAC"/><path d="M9 17h4M16 17h4M23 17h4M9 21h4M16 21h4M23 21h4" stroke="#E2E8F0" stroke-width="2"/><rect x="2" y="26" width="36" height="3" rx="1" fill="#1E293B"/></svg></span>' + ctr + '<b class="cname">' + esc(p.shopName) + '</b></div>' + evtLayer(p, 'desk', 6) + floor +
+    '<div class="rcounter" style="left:' + rx(COUNTER[0] - 6) + ';top:' + ry(COUNTER[1]) + '"><span class="creg"><svg viewBox="0 0 40 30"><rect x="4" y="12" width="32" height="16" rx="3" fill="#475569"/><rect x="8" y="2" width="24" height="11" rx="2" fill="#334155"/><rect x="11" y="4.5" width="18" height="6" rx="1" fill="#86EFAC"/><path d="M9 17h4M16 17h4M23 17h4M9 21h4M16 21h4M23 21h4" stroke="#E2E8F0" stroke-width="2"/><rect x="2" y="26" width="36" height="3" rx="1" fill="#1E293B"/></svg></span>' + ctr + '<b class="cname">' + esc(p.shopName) + '</b></div>' + (staffOn(p) && G3D ? '<button class="whdoor" data-act="wh" aria-label="' + esc(t('whT')) + '"></button>' : '') + evtLayer(p, 'desk', 6) + floor +
     aquaHtml(p) + evtLayer(p, 'aqua', 7) + parrotHtml(p) + vipRoomHtml(p) + '<div id="walkers"></div>' + (ROOM.edit ? (arr ? '<div class="edtag" hidden></div><div class="edhint"></div>' : '') : '<button class="fullb" data-act="fullView" aria-label="' + t(S.full ? 'fullOff' : 'fullOn') + '">' + (S.full ? '✕' : '⛶') + '</button>') +
     doorSign(open) +
     (S.products.length ? '' : '<p class="rempty">' + t('emptyShop') + '</p>') + '</div>' +
@@ -391,10 +401,15 @@ function roomMount() {            // after every render: (re)draw the walkers wh
   clearInterval(ROOM.timer);
   const gen = ROOM.gen = (ROOM.gen || 0) + 1;              // a newer render replaces this one
   const room = $('#room'), box = $('#walkers');
+  if (room && room.dataset.mode === 'wh') {                    // v24: the warehouse room (3D only; the panel works without it)
+    fullBar(); const d3 = G3D && window.ROOM3D && ROOM3D.ready ? ROOM3D.mount(room) : false; room.classList.toggle('flat', !d3); return;
+  }
   if (!room || !box) { ROOM.edit = false; ROOM.at = {}; if (S.full) fullOff(); return; }
   fullBar();
   const d3 = G3D && window.ROOM3D && ROOM3D.ready ? ROOM3D.mount(room) : false;     // v16: the 3D room (false: the classic room is drawn)
   if (!d3) room.classList.remove('r3wait');
+  fillSync(d3);                                                                    // v21: the 3D shop fills the whole screen
+  if (!S.full && !ROOM.edit && S.view === 'shop' && !S.fullNo && phoneLand()) setTimeout(autoFull, 0);
   roomDrag(room);
   coinFly();
   if (ROOM.edit) return;
@@ -439,39 +454,66 @@ function roomMount() {            // after every render: (re)draw the walkers wh
 const FULL_W = 720;                       // the room is laid out at tablet size, then scaled to fit the screen
 function fullFit() {
   const r = $('#room'); if (!r || !S.full) return;
-  const k = Math.min(innerWidth / FULL_W, innerHeight / (FULL_W * RH / RW));
+  const k = document.body.classList.contains('fill3') ? 1 : Math.min(innerWidth / FULL_W, innerHeight / (FULL_W * RH / RW));
   r.style.setProperty('--fs', k.toFixed(4));
   const cs = getComputedStyle(r), B = document.body.style;            // the side walls and the floor go on past the edges of the room
   B.setProperty('--fw2', cs.getPropertyValue('--wall2').trim() || '#E9D6BC'); B.setProperty('--ff', cs.getPropertyValue('--floor').trim() || '#E2B887');
   document.body.classList.toggle('portrait', innerHeight > innerWidth * 1.1);
 }
+/* v21: in the full view the shop's buttons wait in a menu that opens from the side (☰); the shop fills the screen */
+function fmenuHtml(p, todo) {
+  const nx = nextStop(p), T = tierOf(p), [xi, xn] = xpIn(p);
+  const it = (v, e, label, badge) => '<button class="fmi" data-act="fmGo" data-v="' + v + '"><i>' + e + '</i><span>' + label + '</span>' + (badge ? '<b class="nb">' + badge + '</b>' : '') + '</button>';
+  return '<div class="fmsh" data-act="fmenu"></div><div class="fmp"><button class="fmlv" data-act="fmGo" data-v="goals"><b>' + T.e + ' ' + t('level', { n: level(p) }) + ' · ' + t('tier_' + T.id) + '</b><div class="xp"><i style="width:' + Math.round(xi / xn * 100) + '%"></i></div>' +
+    (nx ? '<small>' + nx.e + ' ' + t('rdNext', { l: nx.lv }) + ' ' + stopName(nx) + '</small>' : '') + '</button><div class="fmg">' +
+    it('orders', '🛒', t('orders'), todo) + it('addItem', '➕', t('addItem')) + it('custs', '👥', t('customers')) + it('goals', '🎯', t('goals')) +
+    it('decor', '🎨', t('decor')) + (feat(p, 'room') ? it('shelves', '🧺', t('shelvesT'), shelves().s.length || '') + it('furn', '🛒', t('furnT')) : '') + (staffOn(p) ? it('wh', '🏬', t('whT')) + it('staff', '🧑‍🔧', t('staffT')) : '') + (adsOn(p) ? it('ads', '📣', t('adsT')) + it('reviews', '⭐', t('reviewsT')) : '') + (loanOn(p) ? it('bank', '🏦', t('bankT')) : '') + (feat(p, 'jars') ? it('jars', '🫙', t('jars')) : '') +
+    (feat(p, 'coupons') || feat(p, 'idel') || feat(p, 'fee') ? it('deals', '🏷️', t('deals')) : '') + (feat(p, 'exch') ? it('exch', '💱', t('exchange')) : '') + (feat(p, 'ledger') ? it('ledger', '📒', t('ledger')) : '') +
+    '</div></div>';
+}
+function fillSync(d3) {           // the 3D room fills a sideways screen; the classic room (or an upright phone) keeps the scaled room
+  if (!S.full) return; const on = !!d3 && innerWidth >= innerHeight;
+  if (document.body.classList.contains('fill3') !== on) { document.body.classList.toggle('fill3', on); fullFit(); if (window.ROOM3D && ROOM3D.refit) ROOM3D.refit(); }
+}
+const phoneLand = () => innerWidth > innerHeight && innerHeight <= 520;     // v21: a phone turned sideways plays the shop in the full view
 function fullBar() {
   let b = $('#fullbar');
-  if (!S.full) { if (b) b.remove(); document.body.classList.remove('fullv', 'portrait'); return; }
+  if (!S.full) { if (b) b.remove(); const m = $('#fmenu'); if (m) m.remove(); S.fmenu = false; document.body.classList.remove('fullv', 'portrait', 'fill3'); return; }
   document.body.classList.add('fullv');
   if (!b) { b = document.createElement('div'); b.id = 'fullbar'; document.body.appendChild(b); }
   const p = S.cur;
-  b.innerHTML = '<span class="fcash" id="fcash">' + ic('coin', 16) + ' <b>' + money(p.cash) + '</b></span>' + (feat(p, 'jars') ? '<span class="fcash">🐷 ' + money(p.jars.save) + '</span>' : '') +
-    '<button class="fx" data-act="toggleOpen">' + (p.open !== false ? '🟢' : '🔴') + '</button><button class="fx" data-act="fullView" aria-label="' + t('fullOff') + '">✕</button><i class="fturn">📱↻ ' + t('fullTurn') + '</i>';
+  const [xi, xn] = xpIn(p), todo = S.orders.filter(o => o.status !== 'delivered').length;
+  b.innerHTML = '<span class="fcash" id="fcash">' + ic('coin', 16) + ' <b>' + money(p.cash) + '</b></span>' + (feat(p, 'jars') ? '<button class="fcash" data-act="fmGo" data-v="jars">🫙 ' + money(p.jars.save) + '</button>' : '') +
+    '<button class="fcash flv" data-act="fmGo" data-v="goals">⭐ ' + bdi(String(level(p))) + '<i><i style="width:' + Math.round(xi / xn * 100) + '%"></i></i></button>' +
+    '<button class="fx" data-act="toggleOpen">' + (p.open !== false ? '🟢' : '🔴') + '</button><button class="fx fmb" data-act="fmenu" aria-label="' + t('fmenu') + '">☰' + (todo ? '<b class="nb">' + todo + '</b>' : '') + '</button>' +
+    '<button class="fx" data-act="fullView" aria-label="' + t('fullOff') + '">✕</button><i class="fturn">📱↻ ' + t('fullTurn') + '</i>';
+  let m = $('#fmenu'); if (!m) { m = document.createElement('div'); m.id = 'fmenu'; document.body.appendChild(m); }
+  m.innerHTML = fmenuHtml(p, todo); m.classList.toggle('on', !!S.fmenu);
   fullFit();
 }
 async function fullOn() {
-  S.full = true; render();
+  S.full = true; S.autoF = false; render();
   const d = document.documentElement;
   try { if (d.requestFullscreen && !document.fullscreenElement) await d.requestFullscreen({ navigationUI: 'hide' }); } catch (e) { /* not allowed here: the full view still fills the window */ }
   try { if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape'); } catch (e) { /* iPhone and desktop: the kid turns the phone */ }
   fullFit();
 }
-function fullOff() {
+function autoFull() { if (!S.full && !ROOM.edit && S.view === 'shop' && !S.fullNo && phoneLand() && $('#room') && !$('#ov')) { S.full = true; S.autoF = true; render(); } }
+function fullOff(kid) {
   if (!S.full) return;
-  S.full = false;
+  S.full = false; S.fmenu = false; if (kid && phoneLand()) S.fullNo = true;     // closed by the kid: stay out until the phone turns again
   try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) { /* ignore */ }
   try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {}); } catch (e) { /* ignore */ }
   fullBar();
   if ($('#room')) render();
 }
-window.addEventListener('resize', fullFit);
-document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && S.full && S.fsOn) { S.fsExitT = Date.now(); fullOff(); } S.fsOn = !!document.fullscreenElement; });
+window.addEventListener('resize', () => {
+  if (!phoneLand()) { S.fullNo = false; if (S.full && S.autoF && innerHeight > innerWidth) { S.autoF = false; fullOff(); return; } }
+  else if (!S.full) autoFull();
+  fillSync(r3on());
+  fullFit();
+});
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && S.full && S.fsOn) { S.fsExitT = Date.now(); fullOff(true); } S.fsOn = !!document.fullscreenElement; });
 
 /* the door swings open while someone goes in or out; the bell rings when they come in */
 function doorOpen(bell) {
@@ -503,7 +545,7 @@ function coinFly() {
 
 /* put a decoration out: true, or why not ('two' = already two of this kind, 'space' = the shop would be too full, 'wall' = no free wall slot) */
 /* v19: what the Arrange screen's storage tray holds: things the shop owns that are not out now */
-const layAwayOk = k => /^(plant2?|nest2?|aqua|cage|rug)$/.test(k) || k.startsWith('w:');
+const layAwayOk = k => /^(plant2?|nest2?|aqua|cage|rug)$/.test(k) || k.startsWith('w:') || FURN.some(f => f[0] === k);
 function trayList(p) {
   const out = [], r = p.room, own = r.own || [], room = feat(p, 'room');
   if (!room) return out;
@@ -512,13 +554,14 @@ function trayList(p) {
   ['pet', 'pet2'].forEach((s, i) => { const d = eqOf(p, 'pet', i === 1); if (d && p.homes[d.id] === false) out.push({ k: 'home', id: d.id, e: '🏠', name: t('d_' + d.id) }); });
   ROOM_ITEMS.forEach(([id, e]) => { if (own.includes('i_' + id) && !r.items.includes(id)) out.push({ k: 'item', id, e, name: t('ri_' + id) }); });
   if (!r.rug && (own.includes('rug') || own.includes('f_carpet'))) out.push({ k: 'rug', id: 'rug', e: '🧶', name: t('rugT') });
+  FURN.forEach(f => { if ((r.furn || {})[f[0]] === false) out.push({ k: 'furn', id: f[0], e: f[1], name: t('fu_' + f[0]) }); });
   return out;
 }
 /* v18: the floor grid replaces the space meter: a new thing fits when the layout still finds a free spot for everything */
 function fitsWith(p, change) {
-  const keep = JSON.stringify([p.eq, p.eq2, p.homes, p.room.items]); change();
+  const keep = JSON.stringify([p.eq, p.eq2, p.homes, p.room.items, p.room.furn || {}, p.room.rugk || '']); change();
   const ok = typeof layRoomFor !== 'function' || layRoomFor(p);
-  const [a, b, c, d] = JSON.parse(keep); p.eq = a; p.eq2 = b; p.homes = c; p.room.items = d;
+  const [a, b, c, d, e, f] = JSON.parse(keep); p.eq = a; p.eq2 = b; p.homes = c; p.room.items = d; p.room.furn = e; p.room.rugk = f;
   return ok;
 }
 function placeDecor(p, x) {

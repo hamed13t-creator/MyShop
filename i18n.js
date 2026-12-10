@@ -516,3 +516,142 @@ Object.assign(I18N.ar, {
   lp_reset: 'من جديد', lp_walk: 'ممر واسع', lp_cosy: 'ركن مريح', lp_market: 'سوق', lp_done: 'ترتيب جديد! حرّك الأشياء لتجعله خاصًا بك.',
   roomGrew: 'كبر متجرك! أصبحت الغرفة أكبر.'
 });
+/* v21: slower levels, the shop road, the full view's menu, pet sounds */
+Object.assign(I18N.en, {
+  fmenu: 'Menu', rdNext: 'Lv {l}:', rdSoon: 'coming soon', rdAll: 'All the stops on my road', rdCurve: 'XP for one level: Lv 1-10 = 100 · 11-20 = 250 · 21-30 = 500 · 31-50 = 800 · then 1,200',
+  rd_helper1: 'Hire your first helper', rd_side: 'Buy the side shelves', rd_island: 'Buy an island shelf', rd_wh: 'Warehouse racks + a second helper',
+  rd_truck: 'A bigger delivery truck', rd_wh2: 'Make the warehouse bigger', rd_pets: 'Pet houses and a playground', rd_cafe: 'Open a second business: a café',
+  petSndT: 'Pet sounds'
+});
+Object.assign(I18N.ar, {
+  fmenu: 'القائمة', rdNext: 'المستوى {l}:', rdSoon: 'قريبًا', rdAll: 'كل محطات طريقي', rdCurve: 'نقاط الخبرة لكل مستوى: 1-10 = 100 · 11-20 = 250 · 21-30 = 500 · 31-50 = 800 · ثم 1200',
+  rd_helper1: 'وظّف مساعدك الأول', rd_side: 'اشترِ الرفوف الجانبية', rd_island: 'اشترِ رفًّا وسطيًّا', rd_wh: 'رفوف المستودع + مساعد ثانٍ',
+  rd_truck: 'شاحنة توصيل أكبر', rd_wh2: 'كبّر المستودع', rd_pets: 'بيوت للحيوانات وساحة لعب', rd_cafe: 'افتح عملًا ثانيًا: مقهى',
+  petSndT: 'أصوات الحيوانات'
+});
+/* v22: avatar maker 2 (faces, more hair, hats and clothes, patterns, ages, the keeper's greeting, saved looks) */
+Object.assign(I18N.en, {
+  av_t6: 'Body', avEyes: 'Eyes', avMouth: 'Mouth', avBrows: 'Eyebrows', avFx: 'Cheeks', avBeard: 'Beard', avAge: 'Age', avPat: 'Pattern', avPose: 'Greeting',
+  avPoseHint: 'What your shopkeeper does now and then to greet customers.', avLooks: 'My saved looks', avKeep: 'Save this look', avKept: 'Look saved in your list', avDelL: 'Remove this saved look', avFull: 'You can keep 8 looks. Remove one first.',
+  eye_dot: 'Round', eye_happy: 'Happy', eye_big: 'Big', eye_sleepy: 'Sleepy', eye_wink: 'Wink',
+  mou_smile: 'Smile', mou_grin: 'Big grin', mou_open: 'Wow!', mou_tongue: 'Silly', mou_calm: 'Calm',
+  brow_soft: 'Soft', brow_thick: 'Thick', brow_raised: 'Raised', brow_none: 'None',
+  fx_cheeks: 'Pink cheeks', fx_freckles: 'Freckles', fx_both: 'Both', fx_plain: 'None',
+  beard_none: 'None', beard_moustache: 'Moustache', beard_short: 'Short beard', beard_full: 'Big beard',
+  age_kid: 'Kid', age_teen: 'Teen', age_adult: 'Grown-up', age_grand: 'Grandparent',
+  pat_plain: 'Plain', pat_stripes: 'Stripes', pat_dots: 'Dots', pat_checks: 'Checks', pat_stars: 'Stars',
+  pose_stand: 'Wave', pose_wave: 'Big wave', pose_cheer: 'Cheer', pose_thumbs: 'Thumbs up',
+  hair_side: 'Side sweep', hair_mohawk: 'Mohawk', hair_topknot: 'Top knot', hair_wavy: 'Long waves', hair_bald: 'Bald',
+  top_polo: 'Polo shirt', top_overalls: 'Overalls', top_jersey: 'Football shirt', top_gandoura: 'Gandoura',
+  hat_chef: 'Chef hat', hat_beret: 'Beret', hat_sunhat: 'Sun hat', hat_chechia: 'Chechia', hat_kufi: 'Kufi',
+  ex_necklace: 'Necklace', ex_earrings: 'Earrings', ex_watch: 'Watch'
+});
+Object.assign(I18N.ar, {
+  av_t6: 'الجسم', avEyes: 'العيون', avMouth: 'الفم', avBrows: 'الحواجب', avFx: 'الخدود', avBeard: 'اللحية', avAge: 'العمر', avPat: 'النقشة', avPose: 'التحية',
+  avPoseHint: 'ما يفعله صاحب المتجر من حين لآخر ليحيّي الزبائن.', avLooks: 'مظاهري المحفوظة', avKeep: 'احفظ هذا المظهر', avKept: 'حُفظ المظهر في قائمتك', avDelL: 'احذف هذا المظهر', avFull: 'يمكنك حفظ 8 مظاهر. احذف واحدًا أولًا.',
+  eye_dot: 'دائرية', eye_happy: 'سعيدة', eye_big: 'كبيرة', eye_sleepy: 'نعسانة', eye_wink: 'غمزة',
+  mou_smile: 'ابتسامة', mou_grin: 'ضحكة كبيرة', mou_open: 'واو!', mou_tongue: 'مازح', mou_calm: 'هادئ',
+  brow_soft: 'ناعمة', brow_thick: 'كثيفة', brow_raised: 'مرفوعة', brow_none: 'بدون',
+  fx_cheeks: 'خدود وردية', fx_freckles: 'نمش', fx_both: 'الاثنان', fx_plain: 'بدون',
+  beard_none: 'بدون', beard_moustache: 'شارب', beard_short: 'لحية قصيرة', beard_full: 'لحية كبيرة',
+  age_kid: 'طفل', age_teen: 'مراهق', age_adult: 'بالغ', age_grand: 'جد أو جدة',
+  pat_plain: 'سادة', pat_stripes: 'خطوط', pat_dots: 'نقاط', pat_checks: 'مربعات', pat_stars: 'نجوم',
+  pose_stand: 'تلويحة', pose_wave: 'تلويحة كبيرة', pose_cheer: 'هتاف', pose_thumbs: 'إبهام للأعلى',
+  hair_side: 'مائل للجانب', hair_mohawk: 'موهوك', hair_topknot: 'كعكة عالية', hair_wavy: 'طويل مموج', hair_bald: 'أصلع',
+  top_polo: 'قميص بولو', top_overalls: 'سالوبيت', top_jersey: 'قميص كرة القدم', top_gandoura: 'قندورة',
+  hat_chef: 'قبعة طاهٍ', hat_beret: 'بيريه', hat_sunhat: 'قبعة شمس', hat_chechia: 'شاشية', hat_kufi: 'طاقية',
+  ex_necklace: 'قلادة', ex_earrings: 'أقراط', ex_watch: 'ساعة'
+});
+/* v23: the lower wall, carpets, furniture with product places, the pet corner, a bigger room */
+Object.assign(I18N.en, {
+  dadoT: 'Lower wall (both walls)', rd_zel_b: 'Zellige blue', rd_zel_g: 'Zellige green', rd_mosaic: 'Sea mosaic', rd_stripes: 'Painted stripes', rd_wood: 'Wood panels', rd_marble: 'Marble',
+  rr_oval: 'Classic oval', rr_round_s: 'Small round', rr_stripes_m: 'Medium stripes', rr_kilim_m: 'Medium kilim', rr_round_l: 'Large round', rr_kilim_l: 'Large kilim',
+  furnT: 'Furniture and room', furnHint: 'More places = more products on show = more customers. New furniture goes into the shop at once; move it with Arrange.',
+  fuShop: 'Shop furniture', fuPets: 'Pet corner', fu_side2: 'Second side shelf', fu_basket: 'Sale basket', fu_island: 'Island shelf', fu_fridge: 'Cold fridge', fu_stand: 'Fruit & bread stand',
+  fu_dogh: 'Big dog house', fu_cattw: 'Cat tower', fu_play: 'Pet playground', fuh_dogh: 'With your pet’s name', fuh_cattw: 'Three floors to climb and nap', fuh_play: 'A slide and a ball pit',
+  fuPlaces: '+{n} product places', fuIn: 'In the shop', fuTrayB: 'In the tray', fuBought: '{x} is in your shop!', fuTray: 'No free spot: {x} waits in the Arrange tray',
+  szT: 'Shop size', szNow: 'Now:', szDim: '{a} × {b} m', szHint: 'A bigger floor for more furniture', szMax: 'Your shop is as big as it gets', szFirst: 'Buy the size before first',
+  coldT: 'COLD', sh_side2: 'Second side shelf'
+});
+Object.assign(I18N.ar, {
+  dadoT: 'أسفل الجدار (الجداران)', rd_zel_b: 'زليج أزرق', rd_zel_g: 'زليج أخضر', rd_mosaic: 'فسيفساء البحر', rd_stripes: 'خطوط ملونة', rd_wood: 'ألواح خشب', rd_marble: 'رخام',
+  rr_oval: 'بيضاوي كلاسيكي', rr_round_s: 'دائري صغير', rr_stripes_m: 'مخطط متوسط', rr_kilim_m: 'كليم متوسط', rr_round_l: 'دائري كبير', rr_kilim_l: 'كليم كبير',
+  furnT: 'الأثاث والغرفة', furnHint: 'أماكن أكثر = منتجات أكثر معروضة = زبائن أكثر. الأثاث الجديد يدخل المتجر فورًا، وتحرّكه من «رتّب».',
+  fuShop: 'أثاث المتجر', fuPets: 'ركن الحيوانات', fu_side2: 'رف جانبي ثانٍ', fu_basket: 'سلة التخفيضات', fu_island: 'رف وسطي', fu_fridge: 'ثلاجة باردة', fu_stand: 'كشك الفواكه والخبز',
+  fu_dogh: 'بيت كلب كبير', fu_cattw: 'برج القطط', fu_play: 'ملعب الحيوانات', fuh_dogh: 'عليه اسم حيوانك', fuh_cattw: 'ثلاثة طوابق للتسلق والنوم', fuh_play: 'زحليقة وحوض كرات',
+  fuPlaces: '+{n} أماكن للمنتجات', fuIn: 'في المتجر', fuTrayB: 'في الصندوق', fuBought: '{x} في متجرك الآن!', fuTray: 'لا مكان فارغ: {x} ينتظر في صندوق «رتّب»',
+  szT: 'حجم المتجر', szNow: 'الآن:', szDim: '{a} × {b} م', szHint: 'أرضية أكبر لأثاث أكثر', szMax: 'متجرك بأكبر حجم ممكن', szFirst: 'اشترِ الحجم الذي قبله أولًا',
+  coldT: 'بارد', sh_side2: 'رف جانبي ثانٍ'
+});
+/* v24: helpers with a daily wage, the warehouse room, weekly bills and the real profit */
+Object.assign(I18N.en, {
+  ft_staff: 'Helpers, warehouse and bills', h1Name: 'Sara', h2Name: 'Adam', job_fill: 'Shelf helper', job_cash: 'Second till',
+  jobH_fill: 'Fills the shelves from the warehouse when they run low', jobH_cash: 'Serves at the second till: more customers and faster turns',
+  wageDay: '{n} a day', atHome: 'at home today', working: 'working', dress: 'Clothes', letGo: 'Let go', hire: 'Hire',
+  needCounter2: 'Buy the second till first', staffT: 'Helpers', hired: '{n} works in your shop now!', letGoQ: 'Let this helper go? You can hire again later.',
+  wageHint: 'Helpers are paid every day they work. If the cash runs short, they stay at home that day.',
+  billsT: 'Bills every week', rentT: 'Rent', powerT: 'Electricity', wagesWeek: 'Wages this week', oweT: 'Still to pay',
+  billsHint: 'Bills come once a week. A bigger room costs more rent; the cold fridge uses more electricity.',
+  wagesPaid: 'Wages paid: {n}', helperHome: 'Not enough cash: {n} stays at home today', billsPaid: 'Weekly bills paid: {n}', billsOwe: 'Bills: {n}. Still to pay: {o}',
+  backShop: 'Back to the shop', shopT: 'Shop', whDeliv: 'Deliveries', whNew: 'New!', whRackN: 'Rack {n}',
+  whRacks: '{n} of {m} racks · each rack holds {b} more', whH1: '{n} brings things to the shelves', whH1home: '{n} is at home today',
+  whFillB: 'Fill shelf', whOrderB: 'Order', whRackB: 'Buy rack {n}', whRackH: '+{b} places in the warehouse',
+  whBigB: 'Bigger warehouse', whBigH: 'Room for {n} racks', whTruckB: 'Own truck', whTruckH: 'Double packs and 10% off every order',
+  whGot_rack: 'A new rack in the warehouse!', whGot_big: 'Your warehouse is bigger!', whGot_truck: 'Your own truck brings the orders!',
+  racksMax: 'The warehouse is full of racks', racksFull: 'No room for more racks: buy the bigger warehouse',
+  fu_counter2: 'Second till', fuh_counter2: 'Your second helper serves here',
+  lk_wage: 'Wages', lk_rent: 'Rent', lk_power: 'Electricity', realT: 'Real profit this week', goodsProfit: 'Profit on sales', realProfit: 'Real profit', perM2H: 'Money per m² of floor',
+  h1Week: 'Shelves filled by {n}: {k}', h2Week: 'Orders served by {n}: {k}'
+});
+Object.assign(I18N.ar, {
+  ft_staff: 'المساعدون والمستودع والفواتير', h1Name: 'سارة', h2Name: 'آدم', job_fill: 'مساعد الرفوف', job_cash: 'الصندوق الثاني',
+  jobH_fill: 'يملأ الرفوف من المستودع عندما تقلّ', jobH_cash: 'يخدم في الصندوق الثاني: زبائن أكثر ودور أسرع',
+  wageDay: '{n} في اليوم', atHome: 'في البيت اليوم', working: 'يعمل', dress: 'الملابس', letGo: 'إنهاء العمل', hire: 'وظّف',
+  needCounter2: 'اشترِ الصندوق الثاني أولًا', staffT: 'المساعدون', hired: '{n} يعمل في متجرك الآن!', letGoQ: 'هل تُنهي عمل هذا المساعد؟ يمكنك توظيفه لاحقًا.',
+  wageHint: 'يُدفع للمساعد كل يوم يعمل فيه. إذا لم يكفِ المال، يبقى في البيت ذلك اليوم.',
+  billsT: 'الفواتير كل أسبوع', rentT: 'الإيجار', powerT: 'الكهرباء', wagesWeek: 'أجور هذا الأسبوع', oweT: 'باقٍ للدفع',
+  billsHint: 'تأتي الفواتير مرة كل أسبوع. الغرفة الأكبر إيجارها أكثر، والثلاجة تستهلك كهرباء أكثر.',
+  wagesPaid: 'دُفعت الأجور: {n}', helperHome: 'المال لا يكفي: {n} يبقى في البيت اليوم', billsPaid: 'دُفعت فواتير الأسبوع: {n}', billsOwe: 'الفواتير: {n}. باقٍ للدفع: {o}',
+  backShop: 'العودة إلى المتجر', shopT: 'المتجر', whDeliv: 'التوصيل', whNew: 'جديد!', whRackN: 'رف {n}',
+  whRacks: '{n} من {m} رفوف · كل رف يتسع لـ {b} أكثر', whH1: '{n} ينقل الأشياء إلى الرفوف', whH1home: '{n} في البيت اليوم',
+  whFillB: 'املأ الرف', whOrderB: 'اطلب', whRackB: 'اشترِ الرف {n}', whRackH: '+{b} مكانًا في المستودع',
+  whBigB: 'مستودع أكبر', whBigH: 'مكان لـ {n} رفوف', whTruckB: 'شاحنتك الخاصة', whTruckH: 'علب مضاعفة وخصم 10% على كل طلب',
+  whGot_rack: 'رف جديد في المستودع!', whGot_big: 'مستودعك أصبح أكبر!', whGot_truck: 'شاحنتك الخاصة تحضر الطلبات!',
+  racksMax: 'المستودع ممتلئ بالرفوف', racksFull: 'لا مكان لرفوف أخرى: اشترِ المستودع الأكبر',
+  fu_counter2: 'الصندوق الثاني', fuh_counter2: 'مساعدك الثاني يخدم هنا',
+  lk_wage: 'الأجور', lk_rent: 'الإيجار', lk_power: 'الكهرباء', realT: 'الربح الحقيقي هذا الأسبوع', goodsProfit: 'الربح من المبيعات', realProfit: 'الربح الحقيقي', perM2H: 'المال لكل م² من الأرضية',
+  h1Week: 'رفوف ملأها {n}: {k}', h2Week: 'طلبات خدمها {n}: {k}'
+});
+/* v25: advertising, the bank loan, the reviews */
+Object.assign(I18N.en, {
+  ft_ads: 'Advertising and reviews', ft_loan: 'Bank loan',
+  adsT: 'Advertise my shop', adsHint: 'Spend money to bring more customers, then check if it paid off.',
+  ad_flyer: 'Flyers', ad_poster: 'Big street poster', ad_radio: 'Radio ad', ad_social: 'Social post',
+  adEffect: '+{n} customers a day · {d} days', adUntil: 'Running until {d}', adGo: '{x}: more customers are on their way!',
+  adPaidQ: 'Did the {x} pay off?', adSoFar: '{x} so far', adCost: 'Cost', adExtra: 'Extra customers', adProfit: 'Profit from their orders', adResult: 'Result', adYes: 'yes!', adNo: 'not this time',
+  bankT: 'The bank', loanWant: 'I want to borrow', loanGet: 'I get today', loanEachN: 'I pay each week, for {n} weeks', loanBack: 'I pay back in all', loanCost: 'The loan costs me', loanRate: 'interest, {n}%',
+  loanWarn: 'The bank wants its {n} every week, even on quiet weeks with few customers.', loanTake: 'Borrow', loanNo: 'Not now', loanGot: 'The bank gave you {n}',
+  loanNow: 'My loan: {n}', loanWeeks: '{k} of {n} weeks paid', loanEach: 'Each week', loanLeft: 'Still to pay', loanPayAll: 'Pay it all now', loanPaid: 'Loan payment: {n}', loanDone: 'The loan is paid back!',
+  reviewsT: 'Reviews', rvFrom: '{s} from {n}', rvNone: 'No reviews yet. Deliver orders and customers will tell what they think.',
+  rvFx: '4.5 stars or more: +2 customers a day. Under 3.5: customers start to go to other shops.',
+  rvSorryB: 'Say sorry', rvSorried: 'You said sorry', rvSorryT: '{n} feels better', rvToday: 'today', rvYest: 'yesterday', rvDays: '{n} days ago',
+  lost_stars: '{c} went to another shop (low stars)', lk_ad: 'Advertising', lk_loan: 'Loan payment', lk_loanin: 'Bank loan',
+  rl_sale: 'Sales', rl_tip: 'Tips', rl_stock: 'Stock I bought', rl_rent: 'Rent', rl_power: 'Electricity', rl_wage: 'Wages', rl_ad: 'Advertising', rl_loan: 'Loan payment',
+  perM2: '{n} per m² this week', lastWeek: 'last week {n}', h2Q: 'Question: wages were {w}. Was hiring {n} worth it?'
+});
+Object.assign(I18N.ar, {
+  ft_ads: 'الإعلانات والتقييمات', ft_loan: 'قرض البنك',
+  adsT: 'أعلن عن متجري', adsHint: 'أنفق المال لتجلب زبائن أكثر، ثم تحقّق: هل كان مربحًا؟',
+  ad_flyer: 'منشورات', ad_poster: 'ملصق كبير في الشارع', ad_radio: 'إعلان في الراديو', ad_social: 'منشور على الإنترنت',
+  adEffect: '+{n} زبائن في اليوم · {d} أيام', adUntil: 'يستمر حتى {d}', adGo: '{x}: زبائن جدد في الطريق!',
+  adPaidQ: 'هل ربحت من {x}؟', adSoFar: '{x} حتى الآن', adCost: 'التكلفة', adExtra: 'زبائن إضافيون', adProfit: 'الربح من طلباتهم', adResult: 'النتيجة', adYes: 'نعم!', adNo: 'ليس هذه المرة',
+  bankT: 'البنك', loanWant: 'أريد أن أقترض', loanGet: 'آخذ اليوم', loanEachN: 'أدفع كل أسبوع، لمدة {n} أسابيع', loanBack: 'أردّ في المجموع', loanCost: 'القرض يكلّفني', loanRate: 'فائدة {n}%',
+  loanWarn: 'البنك يريد {n} كل أسبوع، حتى في الأسابيع الهادئة القليلة الزبائن.', loanTake: 'اقترض', loanNo: 'ليس الآن', loanGot: 'أعطاك البنك {n}',
+  loanNow: 'قرضي: {n}', loanWeeks: 'دُفع {k} من {n} أسابيع', loanEach: 'كل أسبوع', loanLeft: 'باقٍ للدفع', loanPayAll: 'ادفع الكل الآن', loanPaid: 'دفعة القرض: {n}', loanDone: 'سُدّد القرض!',
+  reviewsT: 'التقييمات', rvFrom: '{s} من {n}', rvNone: 'لا تقييمات بعد. سلّم الطلبات وسيقول الزبائن رأيهم.',
+  rvFx: '4.5 نجوم أو أكثر: +2 زبائن في اليوم. أقل من 3.5: يبدأ الزبائن بالذهاب إلى متاجر أخرى.',
+  rvSorryB: 'اعتذر', rvSorried: 'اعتذرت', rvSorryT: '{n} أصبح أسعد', rvToday: 'اليوم', rvYest: 'أمس', rvDays: 'منذ {n} أيام',
+  lost_stars: 'ذهب {c} إلى متجر آخر (نجوم قليلة)', lk_ad: 'إعلان', lk_loan: 'دفعة القرض', lk_loanin: 'قرض البنك',
+  rl_sale: 'المبيعات', rl_tip: 'البقشيش', rl_stock: 'البضاعة التي اشتريتها', rl_rent: 'الإيجار', rl_power: 'الكهرباء', rl_wage: 'الأجور', rl_ad: 'الإعلانات', rl_loan: 'دفعة القرض',
+  perM2: '{n} لكل م² هذا الأسبوع', lastWeek: 'الأسبوع الماضي {n}', h2Q: 'سؤال: الأجور كانت {w}. هل كان توظيف {n} مفيدًا؟'
+});

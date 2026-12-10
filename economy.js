@@ -2,6 +2,11 @@
 /* MyShop economy: profiles, missions, badges, hidden budgets, costs, cart maths, orders and delivery. */
 /* ---------- profile / game state helpers ---------- */
 function normProfile(p) {
+  if (!p.xpv) {                       // v21: the new level curve keeps the level the kid already reached (nobody goes down)
+    const x = p.xp || 0, old = Math.floor(x / 100) + 1;
+    if (old > 10) p.xp = Math.round(xpAt(old) + (x % 100) / 100 * xpNeed(old));
+    p.xpv = 2;
+  }
   if (p.cash == null) p.cash = p.coins != null ? p.coins : 20;
   delete p.coins;
   p.open = p.open !== false;
@@ -10,6 +15,14 @@ function normProfile(p) {
   p.owned = p.owned || []; p.eq = p.eq || {}; p.skin = p.skin || 'default';
   if (p.keeper != null && !(isObj(p.keeper) && (p.keeper.look == null || isObj(p.keeper.look)))) delete p.keeper;   // v17: { look, uni } the shopkeeper's 3D look
   p.room = Object.assign({ wall: 'paint', wc: '', floor: 'wood', door: '', items: [], pos: {}, own: [], rug: '', ws: {} }, p.room || {});
+  /* v23: the room size is bought now; a shop keeps the size it already grew to (v19: Lv5 and Lv8) */
+  if (p.room.sz == null) { const i = tierIx(p), was = i >= 3 ? 2 : i >= 2 ? 1 : 0; p.room.sz = Math.max(was, Math.min(2, p.room.big || 0)); }
+  if (!isObj(p.room.furn)) p.room.furn = {};          // v23: bought furniture: id -> true (in the room) / false (in the storage tray)
+  p.room.dado = p.room.dado || ''; p.room.rugk = p.room.rugk || '';
+  if (!isObj(p.staff)) p.staff = {};                  // v24: helpers: id -> { name, look, since, home (the day they stay home) }
+  p.ads = Array.isArray(p.ads) ? p.ads.slice(-12) : []; if (!isObj(p.loan)) p.loan = null;   // v25: advertising and the bank loan
+  p.wh = Object.assign({ racks: 0, big: false, truck: false }, isObj(p.wh) ? p.wh : {});   // v24: warehouse racks, the bigger warehouse, the bigger truck
+  if (!isObj(p.bill)) p.bill = { day: dkey(), wk: weekOf(dkey()), owe: 0 };              // v24: the last day wages were settled, the last week bills were paid
   if (p.room.floor === 'carpet') { p.room.floor = 'wood'; p.room.rug = p.room.rug || ROOM_RUGS[0]; }   // v12: carpet is now a rug on top of a floor
   p.eq2 = p.eq2 || {}; p.homes = p.homes || {}; p.pets = p.pets || {}; p.stk = p.stk || []; p.stkPg = p.stkPg || [];
   if (p.eq2.pet === 'pet_parrot') { delete p.eq2.pet; p.eq.cage = 'pet_parrot'; }          // v14: the parrot lives in its own cage, not on the floor
@@ -198,7 +211,7 @@ async function loadProfileData(id) {
     if (!S.customers.length) { await seedCustomers(id); S.customers = (await DB.byPid('customers', id)).sort((a, b) => a.created - b.created); }
     S.cur.seeded = true; await saveP();
   }
-  const sc = new Set(normStock().concat(autoFill()));            // v13: shelf stock (max 10) and the warehouse
+  const sc = new Set(normStock().concat(autoFill(), helperFill(S.cur)));            // v13: shelf stock (max 10) and the warehouse
   if (sc.size) await DB.multi(['products'], os => sc.forEach(x => os.products.put(x)));
   ensureMissions(S.cur);
   await refill();

@@ -8,10 +8,13 @@
 const LAY = { x0: -4.1, x1: 4.4, z0: -3.1, z1: 3.4, g: .25, size: 0 };
 /* v19: the room grows with the shop: the floor goes further to the front and to the right (the back wall, the left wall and the door stay) */
 const LSIZE = [[4.4, 3.4], [5.4, 4.4], [6.4, 5.4]];
-const laySize = p => { const i = typeof tierIx === 'function' ? tierIx(p) : 0; return i >= 3 ? 2 : i >= 2 ? 1 : 0; };
+const laySize = p => Math.max(0, Math.min(2, (p && p.room && p.room.sz) | 0));     // v23: the size the kid bought (economy.js keeps old shops' size)
 function layArea(p) {
   const s = p ? laySize(p) : 0; LAY.size = s; [LAY.x1, LAY.z1] = LSIZE[s];
-  LWALL.b.hi = +(LAY.x1 - .45).toFixed(2); LWALL.l.hi = +(LAY.z1 - .45).toFixed(2);
+  LAY.side = !!(p && typeof staffOn === 'function' && staffOn(p));               // v24: the side door to the warehouse (left wall, at the front)
+  LWALL.b.hi = +(LAY.x1 - .45).toFixed(2); LWALL.l.hi = +(LAY.z1 - (LAY.side ? 2.1 : .45)).toFixed(2);
+  LSHELF.l.hi = LAY.side ? Math.max(LSHELF.l.lo, +(LAY.z1 - 4.0).toFixed(2)) : .9;
+  LDOOR2[0] = LAY.x0; LDOOR2[1] = LAY.z1 - 1.75; LDOOR2[2] = LAY.x0 + 1.25; LDOOR2[3] = LAY.z1;
   return s;
 }
 /* things that stand on the floor: their box around their own centre at no turn [x0, z0, x1, z1]; reach = where a customer stands to use it */
@@ -21,21 +24,34 @@ const LFOOT = {
   shelf: { b: [-2.3, -.3, 2.3, .35], reach: [0, 1.0], wallf: true },            // hangs on a wall; nothing can stand under it
   aqua: { b: [-.75, -.5, .75, .5], turn: true }, cage: { b: [-.375, -.375, .375, .375] },
   pine: { b: [-.75, -.75, .75, .75] }, plant: { b: [-.375, -.375, .375, .375] }, nest: { b: [-.5, -.5, .5, .5], turn: true },
-  rug: { b: [-1.5, -1.05, 1.5, 1.05], flat: true, turn: true },                  // lies under things: it blocks nothing
+  rug: { b: [-1.5, -1.05, 1.5, 1.05], flat: true, turn: true },                  // lies under things: it blocks nothing (v23: its size comes from the carpet kind, rugFoot)
+  // v23: furniture the kid buys (FURN in data.js); the ones with product places have a reach
+  side2: { b: [-.4, -1.5, .6, 1.5], reach: [1.05, 0], turn: true }, basket: { b: [-.5, -.5, .5, .5], reach: [0, .95], turn: true },
+  island: { b: [-1.35, -.6, 1.35, .6], reach: [0, 1.1], turn: true }, fridge: { b: [-.65, -.45, .65, .5], reach: [0, 1.0], turn: true },
+  stand: { b: [-.95, -.5, .95, .5], reach: [0, 1.0], turn: true },
+  counter2: { b: [-1.1, -1.05, 1.1, .5], reach: [0, 1.05], turn: true },          // v24: the second till; its helper stands behind it
+  dogh: { b: [-.8, -.7, .8, .8], turn: true }, cattw: { b: [-.75, -.6, .75, .6], turn: true }, play: { b: [-1.1, -.8, 1.15, .85], turn: true },
 };
+const rugFoot = p => { const k = RUGK.find(x => x[0] === ((p && p.room && p.room.rugk) || 'oval')) || RUGK[0]; LFOOT.rug.b = [-k[2] / 2, -k[3] / 2, k[2] / 2, k[3] / 2]; return k; };
+const furnOn = p => FURN.filter(f => p && p.room && p.room.furn && p.room.furn[f[0]] === true);
 const LDOOR = [2.6, -3.1, 4.4, -1.85];                                           // the door and the way in stay free
-const LIN = [3.3, -2.3];                                                         // where customers come in
+const LIN = [3.3, -2.3];
+const LDOOR2 = [-4.1, 1.65, -2.85, 3.4];                                         // v24: the side door's way stays free (set by layArea)                                                         // where customers come in
 const LWALL = { b: { y: 3.45, lo: -3.65, hi: 3.95, no: [[-2.6, .8]] }, l: { y: 3.0, lo: -2.65, hi: 2.95, no: [[-2.15, .15]] } };   // the shop sign; the window
 const LSHELF = { b: { lo: -1.6, hi: .15 }, l: { lo: -.6, hi: .9 } };            // the wall shelf keeps off the door and the corners
 const LWW = .8;                                                                  // a wall thing is 80 cm wide
 const LDEF = { side: { x: -3.7, z: -.35, r: 0 }, counter: { x: -1.1, z: .65, r: 0 }, shelf: { w: 'b', u: -.85 }, aqua: { x: 3.15, z: 1.65, r: 0 }, cage: { x: 2.15, z: -2.35, r: 0 }, rug: { x: 1.15, z: 2.35, r: 0 } };
 const LWS = [['b', -3.3], ['b', 1.25], ['l', 1.7], ['b', 2.35], ['b', 3.3], ['l', .45]];   // the old wall slots (v12-v17), for old saves
-const LORDER = ['counter', 'shelf', 'side', 'aqua', 'cage', 'rug', 'plant', 'plant2', 'nest', 'nest2'];
+const LORDER = ['counter', 'shelf', 'side', 'aqua', 'cage', 'rug', 'counter2', 'side2', 'island', 'fridge', 'stand', 'basket', 'dogh', 'cattw', 'play', 'plant', 'plant2', 'nest', 'nest2'];
+/* v23: first places of the furniture, spread over this room's floor (the nearest free spot wins) */
+const LFDEF = { counter2: () => [LAY.x1 - 1.4, (LAY.z0 + LAY.z1) / 2 + .6], side2: () => [-3.7, LAY.z1 - (LAY.side ? 3.4 : 1.7)], basket: () => [.6, 2.2], island: () => [(LAY.x0 + LAY.x1) / 2 + .6, (LAY.z0 + LAY.z1) / 2 + .4], fridge: () => [LAY.x1 > 5 ? LAY.x1 - .9 : 1.9, -2.55],
+  stand: () => [LAY.x1 - 1.2, (LAY.z0 + LAY.z1) / 2 + .3], dogh: () => [-3.0, LAY.z1 - 1.0], cattw: () => [-1.2, LAY.z1 - .8], play: () => [LAY.x1 - 1.4, LAY.z1 - 1.0] };
 
 /* what is in this shop's room now: key -> its kind */
 function layItems(p) {
   const out = { counter: 'counter', shelf: 'shelf', side: 'side' };
-  if (p.eq.aqua) out.aqua = 'aqua'; if (p.eq.cage) out.cage = 'cage'; if (p.room.rug) out.rug = 'rug';
+  if (p.eq.aqua) out.aqua = 'aqua'; if (p.eq.cage) out.cage = 'cage'; if (p.room.rug) { out.rug = 'rug'; rugFoot(p); }
+  furnOn(p).forEach(f => { out[f[0]] = f[0]; });
   floorThings(p).forEach(f => { if (f.home) out[f.k] = 'nest'; else if (f.d.slot === 'plant') out[f.k] = f.d.id === 'plant_pine' ? 'pine' : 'plant'; });
   Object.values(wallLayout(p)).forEach(k => { out['w:' + k] = 'wall'; });
   return out;
@@ -43,6 +59,7 @@ function layItems(p) {
 const isWallK = k => k === 'shelf' || k.startsWith('w:');
 function layDefault(p, k, kind) {
   if (LDEF[k]) return Object.assign({}, LDEF[k]);
+  if (LFDEF[k]) { const [x, z] = LFDEF[k](); return { x, z, r: 0 }; }
   if (kind === 'wall') { const i = Object.keys(wallLayout(p)).find(i => wallLayout(p)[i] === k.slice(2)), s = LWS[+i] || LWS[0]; return { w: s[0], u: s[1] }; }
   const at = p.room.pos[k], d = { plant: [1.15, -.1], plant2: [-2.5, 3.0], nest: [-3.4, 1.7], nest2: [-2.1, 2.85] }[k] || [0, 1];
   let xz = at ? [-3.9 + (at[0] - 14) / 372 * 8.1, -2.3 + (at[1] - 150) / 126 * 5.6] : d;      // the old 2D place (same map as room3d.js to3)
@@ -121,7 +138,7 @@ function layWhy(items, lay, k) {
   const b = layBox(kind, o); if (!b) return null;
   if (b[0] < LAY.x0 - 1e-3 || b[2] > LAY.x1 + 1e-3 || b[1] < LAY.z0 - 1e-3 || b[3] > LAY.z1 + 1e-3) return 'over';
   if (kind === 'rug') return null;
-  if (layHit(b, LDOOR)) return 'door';
+  if (layHit(b, LDOOR) || (LAY.side && layHit(b, LDOOR2))) return 'door';
   for (const q in lay) {
     const qk = items[q]; if (q === k || !qk || qk === 'wall' || qk === 'rug') continue;
     const b2 = layBox(qk, lay[q]); if (!b2 || !layHit(b, b2)) continue;
@@ -134,8 +151,8 @@ function layWhy(items, lay, k) {
 /* customers must reach the counter, the wall shelf and the side cabinet from the door */
 function layPaths(items, lay) {
   const B = layGrid(items, lay);
-  for (const [k, why] of [['counter', 'counter'], ['shelf', 'shelf'], ['side', 'shelf']]) {
-    if (!lay[k]) continue; const f = LFOOT[k], to = layAt(k, lay[k], f.reach[0], f.reach[1]);
+  for (const [k, why] of [['counter', 'counter'], ['shelf', 'shelf'], ['side', 'shelf']].concat(Object.keys(lay).filter(q => items[q] && LFOOT[items[q]] && LFOOT[items[q]].reach && !['counter', 'shelf', 'side'].includes(q)).map(q => [q, 'shelf']))) {
+    if (!lay[k]) continue; const f = LFOOT[items[k] || k], to = layAt(k, lay[k], f.reach[0], f.reach[1]);
     if (!layReach(B, LIN, to)) return why;
   }
   return null;
@@ -181,6 +198,7 @@ function layRoomFor(p, extra) { try { return !layOf(p, extra).fail.length; } cat
 function layName(p, k) {
   if (k === 'side') return t('lay_side'); if (k === 'counter') return t('lay_counter'); if (k === 'shelf') return t('lay_shelf');
   if (k === 'aqua') return t('slot_aqua'); if (k === 'cage') return t('slot_cage'); if (k === 'rug') return t('rugT');
+  if (FURN.some(f => f[0] === k)) return t('fu_' + k);
   if (k.startsWith('w:')) { const w = k.slice(2); if (w === 'poster') { const d = eqOf(p, 'poster'); return d ? t('d_' + d.id) : t('slot_poster'); } return t('ri_' + w); }
   const two = k.endsWith('2'), d = eqOf(p, k.startsWith('nest') ? 'pet' : 'plant', two);
   return d ? (k.startsWith('nest') ? '🏠 ' : '') + t('d_' + d.id) : k;

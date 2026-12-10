@@ -37,13 +37,14 @@ function leaveShopBox() {
 function handleBack() {
   if ($('#bye')) { ACT.stayBye(); return; }
   if ($('#ov')) { closeSheet(); return; }           // 1. close an open sheet first
-  if (S.full) { fullOff(); return; }                 // 2. leave the full view
+  if (S.fmenu) { S.fmenu = false; fullBar(); return; }   // v21: close the full view's menu first
+  if (S.full) { fullOff(true); return; }             // 2. leave the full view
   if (Date.now() - (S.fsExitT || 0) < 700) return;  // the same back press already closed the browser's full screen
   const v = S.view;
   if (v === 'shop') { leaveShopBox(); return; }
   if (v === 'picker' || v === 'setup') { toast(t('pressAgain'), '👋'); return; }
   if (v === 'store') { ACT.leaveStore(); return; }
-  const m = { arrange: 'edDone', item: 'cancelItem', pform: 'cancelForm', cform: 'cancelCust', custs: 'toShop', orders: 'toShop', goals: 'toShop', parent: 'parentDone' }[v];
+  const m = { arrange: 'edDone', item: 'cancelItem', pform: 'cancelForm', cform: 'cancelCust', custs: 'toShop', orders: 'toShop', wh: 'toShop', goals: 'toShop', parent: 'parentDone' }[v];
   if (m) ACT[m]();
 }
 window.addEventListener('popstate', () => {

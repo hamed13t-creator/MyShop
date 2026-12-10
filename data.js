@@ -3,13 +3,13 @@
 const LEVELS = ['starter', 'explorer', 'merchant', 'tycoon'];
 const FEATS = ['coupons', 'sum', 'change', 'pct', 'profit', 'profitQ', 'fee', 'exch', 'goal', 'event', 'pic',
   'cpu', 'late', 'invoice', 'report', 'lowstock', 'plan',
-  'jars', 'split', 'interest', 'honest', 'complain', 'ledger', 'quests', 'discdec', 'dplan', 'room', 'idel', 'vips', 'pets', 'autofill'];
+  'jars', 'split', 'interest', 'honest', 'complain', 'ledger', 'quests', 'discdec', 'dplan', 'room', 'idel', 'vips', 'pets', 'autofill', 'staff', 'ads', 'loan'];
 const PRESET = {
   starter: ['pic', 'cpu', 'report', 'jars', 'quests', 'autofill', 'room', 'vips', 'pets'],
   explorer: ['coupons', 'sum', 'change', 'cpu', 'late', 'report', 'lowstock', 'jars', 'split', 'honest', 'quests', 'room', 'vips', 'pets', 'idel'],
-  merchant: ['coupons', 'sum', 'change', 'pct', 'profit', 'cpu', 'late', 'report', 'lowstock', 'plan', 'jars', 'split', 'honest', 'complain', 'ledger', 'quests', 'discdec', 'dplan', 'room', 'vips', 'pets', 'idel'],
+  merchant: ['coupons', 'sum', 'change', 'pct', 'profit', 'cpu', 'late', 'report', 'lowstock', 'plan', 'jars', 'split', 'honest', 'complain', 'ledger', 'quests', 'discdec', 'dplan', 'room', 'vips', 'pets', 'idel', 'staff', 'ads'],
   tycoon: ['coupons', 'sum', 'change', 'pct', 'profit', 'profitQ', 'fee', 'exch', 'goal', 'event', 'cpu', 'late', 'invoice', 'report', 'lowstock', 'plan',
-    'jars', 'split', 'interest', 'honest', 'complain', 'ledger', 'quests', 'discdec', 'dplan', 'room', 'idel', 'vips', 'pets']
+    'jars', 'split', 'interest', 'honest', 'complain', 'ledger', 'quests', 'discdec', 'dplan', 'room', 'idel', 'vips', 'pets', 'staff', 'ads', 'loan']
 };
 // Robot (CPU) customers: balance per profile level. v = visits per customer per day [min, max], cap = robot orders
 // per shop per day, k = price sensitivity, drift = daily market change, busy = waiting robot orders before new ones leave,
@@ -20,7 +20,7 @@ const CPU_LV = {
   merchant: { max: 12, v: [1, 3], cap: 10, k: 1.0, drift: 0, busy: 20, late: [[24, 1], [48, 2]] },
   tycoon: { max: 12, v: [2, 4], cap: 14, k: 1.3, drift: 0.1, busy: 20, late: [[24, 1], [48, 2]] }
 };
-const LOST_E = { stock: '🚫', price: '💸', budget: '👛', closed: '🔒', busy: '⏳' };
+const LOST_E = { stock: '🚫', price: '💸', budget: '👛', closed: '🔒', busy: '⏳', stars: '⭐' };
 const EVENTS = [{ id: 'sale', m: 1.3, e: '🎉' }, { id: 'rain', m: 0.7, e: '🌧️' }, { id: 'holiday', m: 1.5, e: '🎈' }];
 
 // Game catalogs. Prices are in USD (shown in each kid's currency).
@@ -47,6 +47,27 @@ const ROOM_WALLS = [['paint', 0, 1], ['stripes', 4, 1], ['dots', 4, 2], ['bricks
 const ROOM_FLOORS = [['wood', 0, 1], ['checker', 4, 1], ['tiles', 5, 2], ['stone', 7, 3], ['marble', 10, 4]];
 // v12: the carpet is a rug laid on any floor; bought once (old 'carpet' floor owners keep it), then any colour is free
 const RUG = [5, 2], ROOM_RUGS = ['#C0392B', '#2563EB', '#16A34A', '#7C3AED', '#F59E0B', '#DB2777', '#0F766E', '#7C4A1E'];
+/* v23: the lower wall band (both walls): [id, price in USD, level]; the carpets: [id, shape (o round, e oval, r rectangle), width, depth (m), pattern, price, level].
+   The carpet colour stays free; the patterns are painted in it. 'oval' is the old carpet (bought once since v12). */
+const DADOS = [['zel_b', 11, 1], ['zel_g', 11, 1], ['mosaic', 9, 1], ['stripes', 4.5, 1], ['wood', 6.5, 1], ['marble', 15, 30]];
+const RUGK = [['oval', 'e', 3, 2.1, 'plain', 0, 1], ['round_s', 'o', 1.6, 1.6, 'rings', 3, 1], ['stripes_m', 'r', 2.6, 1.7, 'stripes', 5, 1], ['kilim_m', 'r', 2.6, 1.7, 'kilim', 6, 1],
+  ['round_l', 'o', 3, 3, 'rings', 8, 1], ['kilim_l', 'r', 4.4, 2.8, 'kilim', 10, 25]];
+/* v23: furniture the kid buys and places with Arrange: [id, emoji, price in USD, level, product places]. The pet corner has no places. */
+const FURN = [['side2', '🗄️', 15, 10, 6], ['basket', '🧺', 6, 10, 4], ['island', '🛒', 30, 15, 12], ['fridge', '🧊', 26, 20, 9], ['stand', '🍎', 18, 25, 6],
+  ['counter2', '🧾', 37, 20, 0], ['dogh', '🏠', 13, 40, 0], ['cattw', '🐈', 11, 40, 0], ['play', '🛝', 18, 40, 0]];
+const FURN_PET = ['dogh', 'cattw', 'play'];
+/* v23: the shop room grows when the kid buys it (it grew by itself with the shop tier in v19-v22): [size, price in USD, level] */
+const ROOM_SZ = [[1, 20, 5], [2, 40, 8]];
+/* v24 (feature 'staff', Merchant and Tycoon): helpers [id, job, level, wage in USD a day], warehouse racks, the bigger warehouse,
+   the bigger truck, and the weekly bills (rent by room size, electricity) */
+const HELPERS = [['h1', 'fill', 5, 2], ['h2', 'cash', 20, 2.5]];
+const RACK = { usd: 15, lv: 20, box: 60, max: [5, 8] }, WH2 = [25, 30], TRUCK = [22, 25];
+const RENT = [4, 7, 11], POWER = { base: 1.5, fridge: 1 };
+/* v25 (feature 'ads': Merchant and Tycoon; 'loan': Tycoon): advertising [id, emoji, price in USD, extra customers a day, days, level],
+   the bank loan (10 weekly payments, 10% interest) and what the stars do (4.5 or more: +2 customers a day; under 3.5 some go to other shops) */
+const ADS = [['flyer', '📄', 3, 2, 3, 5], ['poster', '🪧', 8, 1, 14, 10], ['radio', '📻', 12, 5, 5, 15], ['social', '📱', 5, 3, 4, 30]];
+const LOAN = { lv: 20, min: 10, max: 100, step: 10, weeks: 10, rate: 10 };
+const STARS_FX = { good: 4.5, add: 2, bad: 3.5 };
 const ROOM_PAINT = ['#F6E9D6', '#FDE2E4', '#DDF1FB', '#E3F3D8', '#FFF3C4', '#ECE6FB', '#FFE6CF', '#E2E8F0'];
 const ROOM_ITEMS = [['clock', '🕰️', 5, 1], ['frame', '🖼️', 5, 1], ['mirror', '🪞', 6, 1], ['lights', '🏮', 8, 2], ['lamp', '🪔', 6, 2], ['books', '📚', 6, 3], ['globe', '🌍', 9, 4],
   ['sg_sale', '🔖', 3, 2], ['sg_disc', '🏷️', 3, 2], ['sg_new', '✨', 3, 2], ['sg_half', '💥', 4, 2]];   // wall items (v15: shop signs, drawn as signs with words)
