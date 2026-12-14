@@ -76,7 +76,7 @@ async function supBuy(p, x, sid) {
   if (whUsed(p) + n > whCap(p)) { toast(t('whFull', { n: whCap(p) }), '🏬'); sfx.err(); return; }
   if (p.cash < total) { toast(t('notEnough'), '⚠️'); sfx.err(); return; }
   pay(p, total, 'restock'); p.st.restock++; track('restock', 1);
-  if (s.days === 0) arrive(x, n, unit);
+  if (s.days === 0) { arrive(x, n, unit); if (helperWorks(p, 'h1')) { hlog(p, 'h1', 'u'); whGo('unload'); } }
   else { p.inbox = (p.inbox || []).concat([{ id: uid(), x: x.id, n, unit, due: addDays(today(), s.days), sup: s.id }]); }
   if (feat(p, 'autofill') || (helperWorks(p, 'h1') && x.qty < 3)) shelfFill(x);
   checkBadges();
@@ -96,6 +96,7 @@ async function arrivals(p) {                  // deliveries whose day has come g
   const ch = new Set();
   due.forEach(o => { const x = S.products.find(y => y.id === o.x); if (x) { arrive(x, o.n, o.unit); ch.add(x); } });
   p.inbox = p.inbox.filter(o => o.due > d);
+  if (helperWorks(p, 'h1')) { hlog(p, 'h1', 'u', due.length); whGo('unload'); }          // v27: Sara unloads the truck
   autoFill().concat(helperFill(p)).forEach(x => ch.add(x));
   await saveStock(Array.from(ch), true);
   toast(t('supCame', { n: due.reduce((a, o) => a + o.n, 0) }), '🚚');
