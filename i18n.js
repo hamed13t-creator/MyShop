@@ -658,3 +658,8 @@ Object.assign(I18N.ar, {
 /* v26: the warehouse door in the shop */
 Object.assign(I18N.en, { empOnly: 'Employees only' });
 Object.assign(I18N.ar, { empOnly: 'للموظفين فقط' });
+/* v27: Sara at work, the truck, the ad sign and the star board */
+Object.assign(I18N.en, { rvBoard: 'Our stars', saraDay: "{n}'s day", sdFill: 'Shelves filled', sdUnload: 'Boxes unloaded from the truck', sdLoad: 'Parcels loaded on the truck',
+  sdHint: 'When a parcel is shipped or new supplies come, watch the warehouse: the truck comes to the door.', sdNone: 'Nothing yet today.' });
+Object.assign(I18N.ar, { rvBoard: 'نجومنا', saraDay: 'يوم {n}', sdFill: 'رفوف ملأتها', sdUnload: 'صناديق أنزلتها من الشاحنة', sdLoad: 'طرود حمّلتها في الشاحنة',
+  sdHint: 'عندما يُشحن طرد أو تصل بضاعة جديدة، انظر إلى المستودع: الشاحنة تأتي إلى الباب.', sdNone: 'لا شيء بعد اليوم.' });

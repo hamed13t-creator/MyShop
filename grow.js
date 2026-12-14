@@ -261,8 +261,21 @@ function hlog(p, id, k, n) {          // a little diary per day (14 days): what 
 function helperFill(p) {              // helper 1 at work: shelves under 3 are filled from the warehouse
   if (!helperWorks(p, 'h1')) return [];
   const out = S.products.filter(x => x.qty < 3 && displayed(x) && shelfFill(x) > 0);
-  if (out.length) hlog(p, 'h1', 'f', out.length);
+  if (out.length) { hlog(p, 'h1', 'f', out.length); saraGo('fill'); }
   return out;
+}
+/* v27: the 3D room shows Sara at work when it is on screen (the warehouse plays the truck the next time it is opened) */
+const saraGo = k => { try { if (G3D && window.ROOM3D && ROOM3D.sara) ROOM3D.sara(k); } catch (e) { } };
+const whGo = k => { try { if (G3D && window.ROOM3D && ROOM3D.whEv) ROOM3D.whEv(k); } catch (e) { } };
+function saraDayHtml() {
+  const p = S.cur, D = (p.hlog || {})[gameDay(p)] || {}, n = helperName(p, 'h1'), L = helperLook(p, 'h1');
+  const u = L && typeof PEOPLE !== 'undefined' && PEOPLE.snap ? PEOPLE.snap(Object.assign({}, L, { hat: 'cap', hatc: PEOPLE.hexOf(getComputedStyle(document.documentElement).getPropertyValue('--accent')) }), { w: 96, h: 96, frame: 'head', ry: .25 }) : null;
+  const rows = [['📦', 'sdFill', D.h1f], ['🚚', 'sdUnload', D.h1u], ['📮', 'sdLoad', D.h1l]];
+  return '<div class="oh"><h2 style="margin:0">' + (u ? '<img class="sdpic" src="' + u + '" alt=""> ' : '🧑‍🔧 ') + t('saraDay', { n: esc(n) }) + '</h2><span class="pill">' + t('job_fill') + '</span></div>' +
+    rows.map(([e, k, v]) => '<div class="tot"><span>' + e + ' ' + t(k) + '</span><b>' + (v || 0) + '</b></div>').join('') +
+    (rows.some(r => r[2]) ? '' : '<p class="muted">' + t('sdNone') + '</p>') + '<div class="hintbox">💡 ' + t('sdHint') + '</div>' +
+    '<div class="row"><button class="btn ghost" data-act="staff">👥 ' + t('staffT') + '</button><button class="btn ghost" data-act="wh">🏬 ' + t('whT') + '</button></div>' +
+    '<button class="btn ghost big" data-act="closeSheet">' + t('done') + '</button>';
 }
 /* once per game day: the wages of the last day the shop was open; once per week: rent and electricity. Returns what happened (for a toast). */
 function settleBills(p) {

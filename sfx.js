@@ -60,6 +60,7 @@ const sfx = {
   },
   bubble() { [0, 0.09, 0.2].forEach((at, i) => _tone(500 + i * 180, at, 0.08, 'sine', 0.09, 1200 + i * 200)); },
   beep() { _tone(1850, 0, 0.09, 'square', 0.035); },
+  backup() { _tone(1046, 0, 0.16, 'sine', 0.035); },                    // v27: the truck backing up (soft)
   door() { _tone(1568, 0, 0.5, 'sine', 0.07); _tone(2093, 0.12, 0.6, 'sine', 0.05); },
   // the parrot speaks with the phone's own voice (works offline on most phones), high and fast like a bird
   say(text) {

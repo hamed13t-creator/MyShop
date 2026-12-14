@@ -162,12 +162,14 @@ function buildShell(p, cs) {
   if (staffOn(p)) {                                      // v24: the side door to the warehouse (left wall, at the front)
     const sd = grp(-4.05, 0, LAY.z1 - 1.0, g), dc = col(cs.door || '#14B8A6'); sd.rotation.y = Math.PI / 2;     // v26: closed, in the shop door's colour, staff only
     [[-.7, 1.25, .1, 2.55], [.7, 1.25, .1, 2.55], [0, 2.5, 1.5, .1]].forEach(([x, y, w, h]) => add(RB(w, h, .12, .03), M(shade(dc, 1.5)), x, y, .02, sd));
-    add(RB(1.28, 2.4, .1, .06), M(dc), 0, 1.2, .03, sd); add(SPH(.06, 10, 8), M('#FFC300'), .5, 1.15, .1, sd); add(RB(.9, 1.0, .02, .03), M(shade(dc, .9)), 0, .75, .09, sd);
+    add(RB(1.3, 2.4, .04, .02), M('#3B2F25'), 0, 1.2, -.04, sd);                       // v27: the dark doorway behind the door (seen when Sara goes through)
+    const hg = part(grp(.64, 0, .03, sd)); G.whLeaf = hg;                                // v27: the door swings on its hinge (it swings away into the warehouse)
+    add(RB(1.28, 2.4, .1, .06), M(dc), -.64, 1.2, 0, hg); add(SPH(.06, 10, 8), M('#FFC300'), -1.14, 1.15, .07, hg); add(RB(.9, 1.0, .02, .03), M(shade(dc, .9)), -.64, .75, .06, hg);
     const eo = plane(.98, .62, tex(392, 248, (q, W, H) => { q.fillStyle = '#FFFFFF'; q.beginPath(); q.roundRect(4, 4, W - 8, H - 8, 26); q.fill(); q.strokeStyle = '#B91C1C'; q.lineWidth = 10; q.stroke();
       q.fillStyle = '#B91C1C'; q.textAlign = 'center'; q.textBaseline = 'middle'; const L = t('empOnly').toUpperCase().split(' '), a = L.length > 1 ? [L.slice(0, -1).join(' '), L[L.length - 1]] : L;
-      a.forEach((w, i) => { fitText(q, w, W - 50, 84); q.fillText(w, W / 2, H / 2 + (i - (a.length - 1) / 2) * 92 + 4); }); }), sd); own(eo.material); eo.position.set(0, 1.72, .1);
+      a.forEach((w, i) => { fitText(q, w, W - 50, 84); q.fillText(w, W / 2, H / 2 + (i - (a.length - 1) / 2) * 92 + 4); }); }), hg); own(eo.material); eo.position.set(-.64, 1.72, .07);
     signPlane(sd, 1.4, .38, '🏬 ' + t('whT'), '#264653', '#FFFFFF', 0, 2.85, .08); G.whDoor = grp(0, 1.2, .1, sd); G.whDoor.userData.part = true;
-  } else G.whDoor = null;
+  } else { G.whDoor = null; G.whLeaf = null; }
   // floor with its pattern
   const ftx = floorTex(r.floor || 'wood', fl, fl2); ftx.repeat.set(ftx.repeat.x * kw, ftx.repeat.y * kd);
   const ft = own(new THREE.MeshStandardMaterial({ color: '#fff', roughness: .85, map: ftx }));
@@ -607,10 +609,18 @@ function buildWh(p, cs) {
   add(RB(8.5, .6, 6.5, .3), M('#B8B0A4'), 0, -.3, 0, g);
   const f = new THREE.Mesh(geo('plwhf', () => new THREE.PlaneGeometry(8, 6)), own(new THREE.MeshStandardMaterial({ map: fl, roughness: .9 }))); f.rotation.x = -Math.PI / 2; f.position.y = .004; f.receiveShadow = true; g.add(f);
   const wt = pattern('panels', '#E8E1D5', 9, 4.4, [5, 1]), wm = own(new THREE.MeshStandardMaterial({ color: '#fff', roughness: .9, map: wt }));
-  add(RB(8.5, 4.2, .3, .15), M('#E8E1D5'), 0, 2.1, -3.15, g); add(RB(.3, 4.2, 6.5, .15), M('#DCD4C6'), -4.15, 2.1, 0, g);
-  const bw = new THREE.Mesh(geo('plwhb', () => new THREE.PlaneGeometry(8.1, 4.1)), wm); bw.position.set(0, 2.05, -2.995); g.add(bw);
-  // the delivery door (back wall, right) with yellow and black stripes and a sign
-  add(RB(2.7, 2.8, .1, .03), M('#1E2A5A'), 2.75, 1.4, -2.95, g); for (let i = 0; i < 9; i++) add(RB(2.6, .04, .04, .01), M('#2C3B78'), 2.75, .25 + i * .3, -2.89, g);
+  // v27: the back wall has a real opening for the delivery door (x 1.45..4.05, up to 2.75 m), so the truck can be seen behind it
+  add(RB(5.7, 4.2, .3, .15), M('#E8E1D5'), -1.4, 2.1, -3.15, g); add(RB(.2, 4.2, .3, .05), M('#E8E1D5'), 4.15, 2.1, -3.15, g); add(RB(2.6, 1.45, .3, .05), M('#E8E1D5'), 2.75, 3.475, -3.15, g);
+  add(RB(.3, 4.2, 6.5, .15), M('#DCD4C6'), -4.15, 2.1, 0, g);
+  const bwA = new THREE.Mesh(uvPlane(5.5, 4.1, [0, 0, 5.5 / 8.1, 1]), wm); bwA.position.set(-1.3, 2.05, -2.995); g.add(bwA);
+  const bwC = new THREE.Mesh(uvPlane(2.6, 1.35, [5.5 / 8.1, 2.75 / 4.1, 2.6 / 8.1, 1.35 / 4.1]), wm); bwC.position.set(2.75, 3.425, -2.995); g.add(bwC);
+  const eve = isEve();
+  // outside: a yard with a road where the truck backs in (only seen through the open door)
+  const yd = new THREE.Mesh(geo('plwhy', () => new THREE.PlaneGeometry(2.7, 9)), own(new THREE.MeshStandardMaterial({ color: eve ? '#3A4256' : '#6B7280', roughness: 1 }))); yd.rotation.x = -Math.PI / 2; yd.position.set(2.75, .002, -7.6); g.add(yd);
+  for (let i = 0; i < 4; i++) add(RB(.12, .01, .8, .01), M('#FACC15'), 2.75, .01, -4.0 - i * 1.6, g);
+  // the delivery door (back wall, right) with yellow and black stripes and a sign; v27: it rolls up when the truck comes
+  const roll = part(grp(2.75, 2.8, -2.95, g)); G.whRoll = roll;
+  add(RB(2.7, 2.8, .1, .03), M('#1E2A5A'), 0, -1.4, 0, roll); for (let i = 0; i < 9; i++) add(RB(2.6, .04, .04, .01), M('#2C3B78'), 0, -2.55 + i * .3, .06, roll);
   const st = plane(2.9, .26, tex(512, 46, (q, W, H) => { for (let x = -H; x < W; x += 40) { q.fillStyle = (x / 40) % 2 ? '#1F2937' : '#FACC15'; q.beginPath(); q.moveTo(x, H); q.lineTo(x + 20, 0); q.lineTo(x + 40, 0); q.lineTo(x + 20, H); q.fill(); } }), g); own(st.material); st.position.set(2.75, 2.95, -2.94);
   signPlane(g, 1.9, .42, '🚚 ' + t('whDeliv'), '#F97316', '#FFFFFF', 2.75, 3.45, -2.93);
   // the door back to the shop (left wall, front)
@@ -629,11 +639,14 @@ function buildWh(p, cs) {
     else { const o = add(geo('plrk', () => new THREE.PlaneGeometry(1.35, .65)), own(new THREE.MeshBasicMaterial({ color: '#14B8A6', transparent: true, opacity: .25, depthWrite: false })), 0, .01, 0, r); o.rotation.x = -Math.PI / 2;
       signPlane(r, .9, .28, '🔒 ' + t('whRackN', { n: i + 1 }), '#5B6B9A', '#FFFFFF', 0, .45, .34).rotation.x = -.6; } }
   // new deliveries wait on a pallet by the door
-  if ((p.inbox || []).length) { const pl = grp(2.75, 0, -1.7, g); add(RB(1.1, .14, 1.1, .02), M('#B98C54'), 0, .07, 0, pl); for (let j = 0; j < Math.min(6, p.inbox.length + 1); j++) add(RB(.45, .4, .45, .04), M('#D9B37D'), (j % 2 ? .24 : -.24), .34 + ((j / 4) | 0) * .42, ((j >> 1) % 2 ? .24 : -.24), pl);
+  if ((p.inbox || []).length) { const pl = grp(3.5, 0, -.7, g); pl.scale.setScalar(.85);         // v27: beside the door, so the way to the truck stays free add(RB(1.1, .14, 1.1, .02), M('#B98C54'), 0, .07, 0, pl); for (let j = 0; j < Math.min(6, p.inbox.length + 1); j++) add(RB(.45, .4, .45, .04), M('#D9B37D'), (j % 2 ? .24 : -.24), .34 + ((j / 4) | 0) * .42, ((j >> 1) % 2 ? .24 : -.24), pl);
     signPlane(pl, .8, .26, '✨ ' + t('whNew'), '#E63946', '#FFFFFF', 0, 1.25, .3); }
   const h = staffOn(p) && helperWorks(p, 'h1') ? helperModel(p, 'h1') : null;
   if (h) { h.userData.part = true; h.position.set(.9, 0, 1.6); h.rotation.y = -.5; g.add(h); const tr = grp(.55, 0, 2.0, g); tr.rotation.y = -.5; add(RB(.8, .06, .5, .02), M('#334155'), 0, .15, 0, tr); add(RB(.05, .9, .05, .02), M('#334155'), -.38, .6, 0, tr);
-    [-.3, .3].forEach(x => add(CYL(.07, .07, .05, 10), M('#111827'), x, .07, .22, tr).rotation.x = Math.PI / 2); add(RB(.4, .36, .4, .04), M('#C8A06A'), .1, .38, 0, tr); G.whHelper = h; } else G.whHelper = null;
+    [-.3, .3].forEach(x => add(CYL(.07, .07, .05, 10), M('#111827'), x, .07, .22, tr).rotation.x = Math.PI / 2); add(RB(.4, .36, .4, .04), M('#C8A06A'), .1, .38, 0, tr); G.whHelper = h;
+    const tb = part(grp(0, 0, 0, tr)); G.whTrolley = tb; [[-.2, .38, 0], [.1, .76, 0]].forEach(([x, y, z]) => { const b = part(grp(x, y, z, tb)); add(RB(.38, .34, .38, .04), M('#D9B37D'), 0, 0, 0, b); b.visible = false; });   // each its own group, so it can show on its own   // v27: the boxes Sara brings from the truck
+    h.userData.home = [.9, 1.6, -.5]; } else { G.whHelper = null; G.whTrolley = null; }
+  G.whTruck = truck3(g, eve);
   bake(g); return g;
 }
 function helperModel(p, id) {                         // a helper in the shop cap and apron (the shop colour)
@@ -646,10 +659,145 @@ function syncHelpers(p, L) {
   const want = {}; if (staffOn(p) && !ROOM.edit) HELPERS.forEach(([id]) => { if (helperWorks(p, id)) want[id] = JSON.stringify([helperLook(p, id), getComputedStyle(roomEl).getPropertyValue('--a1')]); });
   for (const [id, o] of helpers) if (want[id] !== o.userData.key) { drop(o); helpers.delete(id); }
   for (const id in want) { if (helpers.has(id)) continue; const o = helperModel(p, id); if (!o) continue; o.userData.key = want[id]; scene.add(o); helpers.set(id, o); }
-  const h1 = helpers.get('h1'); if (h1) { const [x, z] = LP(L, 'shelf', 1.9, .85), [i, j] = nearFree(...cell(x, z)); h1.position.set(GX0 + (i + .5) * GS, 0, GZ0 + (j + .5) * GS); h1.rotation.y = poseOf(L, 'shelf').ry + Math.PI - .5; }   // by the shelf, looking at it
+  const h1 = helpers.get('h1'); if (h1) { const [x, z] = LP(L, 'shelf', 1.9, .85), [i, j] = nearFree(...cell(x, z)); h1.userData.home = [GX0 + (i + .5) * GS, GZ0 + (j + .5) * GS, poseOf(L, 'shelf').ry + Math.PI - .5];   // by the shelf, looking at it
+    if (!SARA.cur) { h1.position.set(h1.userData.home[0], 0, h1.userData.home[1]); h1.rotation.y = h1.userData.home[2]; } }   // v27: not while she is busy
   const h2 = helpers.get('h2'); if (h2 && L.lay.counter2) { const [x, z] = LP(L, 'counter2', 0, -.75), P = poseOf(L, 'counter2'); h2.position.set(x, .0, z); h2.rotation.y = P.ry; }
   helpers.forEach(o => { o.visible = !WHM; });
+  if (ROOM.edit) { SARA.cur = null; SARA.q.length = 0; }
 }
+
+/* ---------- v27: the running ads on a chalk sign by the door, the stars on a little board on the counter ---------- */
+function buildSigns(p, L) {
+  const g = grp(); G.adSign = null; G.starBoard = null; if (ROOM.edit) return g;          // not while the kid arranges the shop
+  const act = adsOn(p) ? adsActive(p, gameDay(p)) : [];
+  if (act.length) {
+    const s = grp(LAY.x1 - .4, 0, -1.95, g); s.rotation.y = .5; G.adSign = s;
+    [[-1, .3], [1, -.3]].forEach(([k, z]) => { const b = grp(0, 0, z * .5, s); b.rotation.x = k * .2; b.rotation.y = k < 0 ? 0 : Math.PI;
+      add(RB(.92, 1.2, .05, .02), M('#8B5E34'), 0, .64, 0, b);
+      const fc = plane(.82, 1.08, tex(240, 316, (q, W, H) => { q.fillStyle = '#1F3B2D'; q.fillRect(0, 0, W, H); q.textAlign = 'center'; q.textBaseline = 'middle';
+        q.font = '96px ' + FONT; q.fillText('📣', W / 2, 78); q.strokeStyle = 'rgba(255,255,255,.55)'; q.lineWidth = 4; q.setLineDash([10, 8]); q.beginPath(); q.moveTo(24, 146); q.lineTo(W - 24, 146); q.stroke(); q.setLineDash([]);
+        const em = act.slice(0, 4).map(a => (adOf(a.id) || [0, '📣'])[1]), n = em.length, sz = n > 2 ? 64 : 84; q.font = sz + 'px ' + FONT;
+        em.forEach((e, i) => { const c = n > 2 ? i % 2 : 0, r = n > 2 ? (i / 2) | 0 : i, cols = n > 2 ? 2 : 1, rows = Math.ceil(n / cols); q.fillText(e, cols > 1 ? W * (.3 + .4 * c) : W / 2, 160 + (H - 160) * (r + .5) / rows); }); }), b); own(fc.material); fc.position.set(0, .66, .03); });
+  }
+  if (adsOn(p) && rvCount(p) > 0) {
+    const P = poseOf(L, 'counter'), [x, z] = LP(L, 'counter', .3, .12), b = grp(x, 1.23, z, g); b.rotation.y = P.ry; G.starBoard = b;
+    const e = grp(0, 0, 0, b); e.rotation.x = -.22; add(RB(.84, .6, .04, .02), M('#8B5E34'), 0, .32, 0, e); add(RB(.05, .4, .05, .01), M('#8B5E34'), 0, .19, -.15, b);
+    const r = round1(p.rr || 4), fc = plane(.76, .52, tex(280, 190, (q, W, H) => { q.fillStyle = '#FFFBEB'; q.fillRect(0, 0, W, H); q.textAlign = 'center'; q.textBaseline = 'middle';
+      q.fillStyle = '#92400E'; fitText(q, t('rvBoard'), W - 20, 30); q.fillText(t('rvBoard'), W / 2, 28);
+      q.fillStyle = '#1F2A44'; fitText(q, r.toFixed(1), 120, 64); q.fillText(r.toFixed(1), W / 2, 86);
+      for (let i = 0; i < 5; i++) { const cx = W / 2 + (i - 2) * 44, f = Math.max(0, Math.min(1, r - i)); STAR(q, cx, 150, 19, '#E5E7EB'); if (f > 0) { q.save(); q.beginPath(); q.rect(cx - 20, 125, 40 * f, 50); q.clip(); STAR(q, cx, 150, 19, '#F59E0B'); q.restore(); } } }), e); own(fc.material); fc.position.set(0, .32, .025);
+  }
+  bake(g); return g;
+}
+
+/* ---------- v27: Sara (helper 1) at work. In the shop she fetches a box through the side door and fills the low shelf, or takes a parcel
+   from the counter out to the warehouse; in the warehouse the truck comes: she unloads new supplies onto her trolley or loads the parcels. ---------- */
+const SARA = { q: [], cur: null, door: 0 }, WT = { q: [], cur: null, beep: 0 };
+const WALK = 1.5;                                        // metres a second
+function legsB(start) {                                  // a little plan of walks and stops
+  const B = { L: [], at: [start[0], start[1]], c: '' };
+  B.go = P => { const Q = [B.at.slice()].concat(P); B.L.push({ P: Q, d: Math.max(.25, plen(Q) / WALK), c: B.c }); B.at = P[P.length - 1].slice(); return B; };
+  B.stay = (d, ry, act, box, on) => { B.L.push({ s: [B.at[0], B.at[1], ry], d, c: B.c, act, box, on }); return B; };
+  B.hide = d => { B.L.push({ s: [B.at[0], B.at[1], 0], d, c: '', hide: 1 }); return B; };
+  B.carry = c => { B.c = c; return B; };
+  return B;
+}
+const legSum = L => L.reduce((a, l) => a + l.d, 0);
+function carryBox(o, kind) {                             // the box in her arms (made once; red tape = a parcel for a customer)
+  const U = o.userData; if (!U.box) { U.box = part(grp(0, .84, .42, U.body)); add(RB(.5, .34, .36, .04), M('#C8A06A'), 0, 0, 0, U.box); add(RB(.51, .05, .1, .01), M('#E9D8A6'), 0, .17, 0, U.box); U.tag = add(RB(.16, .11, .01, .01), M('#4D9BFF'), 0, 0, .185, U.box); }
+  U.box.visible = !!kind; if (kind) U.tag.material = M(kind === 'ship' ? '#E63946' : '#4D9BFF');
+}
+function playLeg(o, leg, k, T) {
+  const U = o.userData, ph = T * 9; let walking = false;
+  if (leg.P) { const [x, z, ry] = along(leg.P, k); o.position.set(x, 0, z); o.rotation.y = ry; walking = true; }
+  else { o.position.set(leg.s[0], 0, leg.s[1]); if (!leg.hide) o.rotation.y = leg.s[2]; }
+  let box = leg.c; if (leg.act === 'pick') box = k > .45 ? leg.box : ''; else if (leg.act === 'put') box = k < .55 ? leg.box : '';
+  carryBox(o, box);
+  const reach = leg.act ? Math.sin(Math.min(1, k) * Math.PI) : 0;
+  U.legs.forEach((l, i) => l.rotation.x = walking ? Math.sin(ph + i * Math.PI) * .55 : 0);
+  U.arms.forEach((a, i) => { a.rotation.z = (i ? 1 : -1) * (box ? .04 : .12); a.rotation.x = box ? -1.15 - reach * .35 : walking ? Math.sin(ph + i * Math.PI + Math.PI) * .5 : -reach * 1.1; });
+  U.body.position.y = walking ? Math.abs(Math.sin(ph)) * .05 : 0;
+  if (U.head) { U.head.rotation.y = 0; U.head.rotation.x = leg.act ? .25 * reach : 0; }
+  blink(U, T, 3);
+}
+function rest(o) {                                       // back to standing still
+  const U = o.userData; carryBox(o, ''); U.legs.forEach(l => l.rotation.x = 0); U.arms.forEach((a, i) => { a.rotation.x = 0; a.rotation.z = (i ? 1 : -1) * .12; }); if (U.head) U.head.rotation.x = 0;
+}
+const runLegs = (C, t) => { let a = 0; for (const l of C.L) { if (t < a + l.d) return [l, (t - a) / l.d]; a += l.d; } return null; };
+const freeAt = (x, z) => { const [i, j] = nearFree(...cell(x, z)); return [GX0 + (i + .5) * GS, GZ0 + (j + .5) * GS]; };
+function saraPlan(kind, o) {
+  const H = o.userData.home; if (!H || !S.cur) return null;
+  const L = layout(S.cur), dz = LAY.z1 - 1.0, IN = freeAt(-3.5, dz), OUT = [-4.55, dz], B = legsB(H);
+  const walk = to => B.go(route(B.at, to).slice(1));
+  const through = back => { walk(IN); B.stay(.35, -Math.PI / 2).go([OUT]).hide(1.4); B.carry(back); B.stay(.45, Math.PI / 2).go([IN]); };
+  if (kind === 'fill') {
+    through('fill'); const [sp, face] = [freeAt(...LP(L, 'side', 1.05, 0)), poseOf(L, 'side').ry - Math.PI / 2];
+    walk(sp); B.carry(''); B.stay(1.6, face, 'put', 'fill'); walk([H[0], H[1]]);
+  } else {
+    const cp = freeAt(...LP(L, 'counter', -1.0, 1.15)); walk(cp); B.stay(1.3, poseOf(L, 'counter').ry + Math.PI, 'pick', 'ship'); B.carry('ship');
+    through(''); walk([H[0], H[1]]);
+  }
+  B.stay(.01, H[2]); return B.L;
+}
+R3.sara = kind => { if (reduce() || SARA.q.length >= 3) return; SARA.q.push(kind); kick(); };   // 'fill' or 'ship'
+function animSara(now, T) {
+  const o = helpers.get('h1');
+  if (!SARA.cur && SARA.q.length && o && !WHM && !ROOM.edit && !ED.on && o.userData.home) { const kind = SARA.q.shift(), L = saraPlan(kind, o); if (L) SARA.cur = { kind, L, t0: now, d: legSum(L) }; }
+  let open = 0;
+  if (SARA.cur) {
+    const C = SARA.cur, r = o && runLegs(C, (now - C.t0) / 1000);
+    if (!o || !r) { SARA.cur = null; if (o) { rest(o); const H = o.userData.home; if (H) { o.position.set(H[0], 0, H[1]); o.rotation.y = H[2]; } o.visible = !WHM; } }
+    else { playLeg(o, r[0], r[1], T); o.visible = !WHM && !r[0].hide; open = o.visible && Math.hypot(o.position.x + 4.05, o.position.z - (LAY.z1 - 1.0)) < 1.05 ? 1 : 0; }
+  }
+  SARA.door += (open - SARA.door) * .18; if (SARA.door < .002) SARA.door = 0;
+  if (G.whLeaf) G.whLeaf.rotation.y = -1.45 * SARA.door;                 // it opens into the warehouse side, so it never hits the cabinet
+}
+
+/* the truck: its back comes to the opening of the warehouse */
+function truck3(g, eve) {
+  const T = part(grp(2.75, 0, -9.5, g)); T.visible = false;            // the origin is the middle of its back, on the ground
+  add(RB(2.0, .3, 4.7, .05), M('#1F2937'), 0, .5, -2.35, T);
+  add(RB(2.2, 2.1, 3.0, .08), M('#F8FAFC'), 0, 1.72, -1.55, T); add(RB(2.22, .26, 3.02, .02), M('#F97316'), 0, 1.3, -1.55, T);
+  add(RB(2.1, 1.55, 1.45, .22), M('#2563EB'), 0, 1.3, -3.8, T); add(RB(1.9, .55, .05, .05), M('#93C5FD'), 0, 1.7, -4.52, T);
+  [-.6, -2.45, -3.85].forEach(z => [-1, 1].forEach(sx => { add(CYL(.42, .42, .3, 14), M('#111827'), sx * 1.0, .42, z, T).rotation.z = Math.PI / 2; }));
+  add(RB(1.96, 1.9, .03, .02), M('#7A6650'), 0, 1.7, -.04, T); add(RB(1.6, .05, .05, .01), GLOW('#FFF3C4'), 0, 2.58, -.08, T);   // inside the box, with its little light
+  [[-.55, .85], [0, .85], [.5, .85], [-.3, 1.25], [.3, 1.25]].forEach(([x, y]) => add(RB(.4, .36, .3, .04), M('#C8A06A'), x, y, -.18, T));
+  const pc = part(grp(.55, 1.25, -.18, T)); pc.visible = false; add(RB(.4, .34, .3, .04), M('#C8A06A'), 0, 0, 0, pc); add(RB(.14, .1, .01, .01), M('#E63946'), 0, 0, .155, pc);
+  [[-1.08, 1.7, .1, 2.1], [1.08, 1.7, .1, 2.1], [0, 2.74, 2.26, .12], [0, .62, 2.26, .14]].forEach(([x, y, w, h]) => add(RB(w, h, .12, .03), M('#CBD5E1'), x, y, 0, T));
+  add(RB(2.2, .18, .28, .04), M('#111827'), 0, .5, .08, T);                                           // the bumper
+  const sh = part(grp(0, 2.68, .03, T)); add(RB(2.06, 1.98, .04, .02), M('#E2E8F0'), 0, -.99, 0, sh); for (let i = 0; i < 6; i++) add(RB(2.0, .03, .02, .01), M('#94A3B8'), 0, -.2 - i * .32, .03, sh);
+  const lit = c => eve ? GLOW(c) : M(c);
+  [-1, 1].forEach(sx => { add(RB(.22, .14, .05, .02), lit('#EF4444'), sx * .9, .85, .09, T); add(RB(.12, .1, .05, .02), lit('#FDE68A'), sx * .62, .85, .09, T); add(SPH(.08, 10, 8), lit('#F59E0B'), sx * .85, 2.86, -.25, T); });
+  T.userData.sh = sh; T.userData.pc = pc; return T;
+}
+R3.whEv = kind => { if (reduce() || WT.q.length >= 3) return; WT.q.push(kind); kick(); };          // 'unload' (supplies came) or 'load' (a parcel goes out)
+const WH_A = [2.75, .75], WH_T = [2.75, -2.25], WH_S = [-3.25, 1.6];
+function whPlan(kind, H) {
+  const B = legsB(H), face = (a, b) => Math.atan2(b[0] - a[0], b[1] - a[1]), toTruck = () => B.go([WH_A, WH_T]), back = () => B.go([WH_A, [H[0], H[1]]]);
+  if (kind === 'unload') for (let i = 0; i < 2; i++) { toTruck(); B.stay(.8, Math.PI, 'pick', 'fill'); B.carry('fill'); back(); B.carry(''); B.stay(.7, face(H, [.55, 2.0]), 'put', 'fill', 'tb' + i); }
+  else { B.go([WH_S]); B.stay(.8, -Math.PI / 2, 'pick', 'ship'); B.carry('ship'); B.go([[H[0], H[1]]]); toTruck(); B.carry(''); B.stay(.8, Math.PI, 'put', 'ship', 'pc'); back(); }
+  B.stay(.01, H[2]); return B.L;
+}
+function animWh(now, T) {
+  const tr = G.whTruck, h = G.whHelper; if (!tr || !G.whRoll) return;
+  if (!WT.cur && WT.q.length && WHM && h) { const kind = WT.q.shift(), L = whPlan(kind, h.userData.home); WT.cur = { kind, L, t0: now, s: legSum(L), done: {} }; }
+  const C = WT.cur;
+  if (!C) { tr.visible = false; G.whRoll.scale.y = 1; return; }
+  const t = (now - C.t0) / 1000, a = 1.2, b = a + 3.2, c = b + .6, d = c + C.s, e = d + .6, f = e + 3.0, g2 = f + 1.2, ease = x => x * x * (3 - 2 * x), cl = x => Math.max(0, Math.min(1, x));
+  if (t > g2) { WT.cur = null; tr.visible = false; G.whRoll.scale.y = 1; tr.userData.pc.visible = false; if (G.whTrolley) G.whTrolley.children.forEach(x => x.visible = false); if (h) { rest(h); const H = h.userData.home; h.position.set(H[0], 0, H[1]); h.rotation.y = H[2]; } return; }
+  G.whRoll.scale.y = 1 - .94 * (t < a ? ease(t / a) : t < f ? 1 : 1 - ease(cl((t - f) / 1.2)));
+  const zr = -3.05, far = -9.5; tr.visible = t > a * .5 && t < f + 1;
+  tr.position.z = t < b ? far + (zr - far) * ease(cl((t - a) / (b - a))) : t < e ? zr : zr + (far - zr) * ease(cl((t - e) / (f - e)));
+  tr.userData.sh.scale.y = t < b ? 1 : t < c ? 1 - .94 * (t - b) / .6 : t < d ? .06 : t < e ? .06 + .94 * (t - d) / .6 : 1;
+  if (t > a && t < b && WT.beep < now && typeof sfx !== 'undefined' && sfx.backup) { sfx.backup(); WT.beep = now + 650; }
+  if (h && t >= c && t < d) { const r = runLegs(C, t - c); if (r) { playLeg(h, r[0], r[1], T); const on = r[0].on; if (on && r[1] > .55 && !C.done[on]) { C.done[on] = 1; if (on === 'pc') tr.userData.pc.visible = true; else if (G.whTrolley) { const x = G.whTrolley.children[+on.slice(2)]; if (x) x.visible = true; } } } }
+  else if (h && t >= d) rest(h);
+}
+R3.saraState = () => { const o = helpers.get('h1'); return { q: SARA.q.slice(), cur: SARA.cur && SARA.cur.kind, door: +SARA.door.toFixed(2), leaf: G.whLeaf ? +G.whLeaf.rotation.y.toFixed(2) : null, vis: !!o && o.visible, box: !!(o && o.userData.box && o.userData.box.visible), x: o ? +o.position.x.toFixed(2) : null, z: o ? +o.position.z.toFixed(2) : null,
+  wq: WT.q.slice(), wcur: WT.cur && WT.cur.kind, truck: !!(G.whTruck && G.whTruck.visible), tz: G.whTruck ? +G.whTruck.position.z.toFixed(2) : null, roll: G.whRoll ? +G.whRoll.scale.y.toFixed(2) : null,
+  pc: !!(G.whTruck && G.whTruck.userData.pc.visible), tb: G.whTrolley ? G.whTrolley.children.filter(x => x.visible).length : 0, wx: G.whHelper ? +G.whHelper.position.x.toFixed(2) : null, wz: G.whHelper ? +G.whHelper.position.z.toFixed(2) : null,
+  wbox: !!(G.whHelper && G.whHelper.userData.box && G.whHelper.userData.box.visible), ad: !!G.adSign, stars: !!G.starBoard }; };   // for the tests
+R3.queueSpot = k => queueSpot(k);
 
 /* ---------- the keeper, customers, VIP and pets (kept between renders) ---------- */
 let keeper = null, keeperKey = '';
@@ -678,10 +826,10 @@ function sync() {
   const cs0 = getComputedStyle(roomEl), cs = {}; ['--a1', '--wall', '--wall2', '--floor', '--floor2', '--door', '--w1', '--w2', '--w3', '--w4'].forEach(k => cs[k.slice(2)] = cs0.getPropertyValue(k).trim());
   const eve = isEve(), r = p.room;
   WHM = roomEl.dataset.mode === 'wh';
-  const SHOP = ['shell', 'furn', 'extra', 'banner', 'prod', 'decor'];
+  const SHOP = ['shell', 'furn', 'extra', 'banner', 'prod', 'decor', 'signs'];
   SHOP.forEach(k => { if (G['_' + k]) G['_' + k].visible = !WHM; }); if (keeper) keeper.visible = !WHM; if (G.vip) G.vip.visible = !WHM;
   if (WHM) {                                            // v24: the warehouse room
-    const ws = sig([p.wh, cs.door, staffOn(p), whUsed(p), whCap(p), tierIx(p), (p.inbox || []).length, S.products.map(x => x.id), helperWorks(p, 'h1') && helperLook(p, 'h1'), S.lang, R3.light]);
+    const ws = sig([p.wh, cs.door, isEve(), staffOn(p), whUsed(p), whCap(p), tierIx(p), (p.inbox || []).length, S.products.map(x => x.id), helperWorks(p, 'h1') && helperLook(p, 'h1'), S.lang, R3.light]);
     if (built.wh !== ws || !G._wh) { drop(G._wh); G._wh = buildWh(p, cs); G._wh.userData.pk = 'wh'; scene.add(G._wh); built.wh = ws; RN.shadowMap.needsUpdate = true; R3.lastChanged = ['wh']; }
     G._wh.visible = true; scene.background = G._bg || (G._bg = sky());
     hemi.intensity = 1.9; hemi.color.set('#FFFFFF'); sun.intensity = 2.6; sun.color.set('#FFE7C4'); lampL.intensity = 4;
@@ -696,9 +844,10 @@ function sync() {
     banner: sig([p.shopName, p.eq.sign, tierOf(p).id, tierIx(p), cs.a1]),
     extra: sig([furnOn(p).map(f => [f[0], L.lay[f[0]]]), cs.w1, cs.w2, cs.w3, cs.w4, R3.light, ROOM.edit, S.lang, p.eq.pet, p.eq2.pet]),
     prod: sig([[].concat(...Object.keys(SH).filter(k => k !== 's').map(k => SH[k].map(x => k))), furnOn(p).map(f => L.lay[f[0]]), [].concat(...Object.keys(SH).filter(k => k !== 's').map(k => SH[k])).map(x => [x.id, x.qty > 0, !!x.img, x.img && photoUrl(x), x.price, x.cat, typeof dealBadge === 'function' && dealBadge(x), money(x.price)]), R3.light, L.lay.shelf, L.lay.side, ROOM.edit]),
+    signs: sig([adsOn(p) && adsActive(p, gameDay(p)).map(a => a.id), adsOn(p) && rvCount(p) > 0 && round1(p.rr || 4), S.lang, L.lay.counter, LAY.x1, R3.light, ROOM.edit]),
     decor: sig([wallLayout(p), p.eq, p.eq2, p.homes, r.items, r.rug, r.rugk, treeTheme(p), aquaDirty(p), cs.w3, feat(p, 'room'), R3.light, document.dir, Object.keys(L.lay).filter(k => !['shelf', 'side', 'counter'].includes(k)).map(k => [k, L.lay[k]]), ROOM.edit]),
   };
-  const B = { shell: () => buildShell(p, cs), furn: () => buildFurniture(p, cs, L), extra: () => buildExtra(p, cs, L), banner: () => buildBanner(p, cs), prod: () => buildProducts(p, L), decor: () => buildDecor(p, cs, L) };
+  const B = { shell: () => buildShell(p, cs), furn: () => buildFurniture(p, cs, L), extra: () => buildExtra(p, cs, L), banner: () => buildBanner(p, cs), prod: () => buildProducts(p, L), decor: () => buildDecor(p, cs, L), signs: () => buildSigns(p, L) };
   let changed = false; R3.lastChanged = [];
   for (const k in parts) if (built[k] !== parts[k]) { R3.lastChanged.push(k); drop(G['_' + k]); G['_' + k] = B[k](); G['_' + k].userData.pk = k; scene.add(G['_' + k]); built[k] = parts[k]; changed = true; }
   scene.background = G._bg && built.bg === String(eve) ? G._bg : (G._bg = sky(), built.bg = String(eve), G._bg);
@@ -732,6 +881,8 @@ function bindAnchors() {
   A(roomEl.querySelector('.aqbox'), an.aqua, .75, .45, 1.1); A(roomEl.querySelector('.pcage'), an.cage, .35, .6, 2.1);
   A(roomEl.querySelector('.rkeeper'), keeper, .45, .7, 1.4); A(roomEl.querySelector('.rcounter'), G.counter, 1.3, .55, .6, { dz: .25 });
   A(roomEl.querySelector('.whdoor'), G.whDoor, .75, 1.25, 0);                                  // v24: the side door to the warehouse
+  A(roomEl.querySelector('.rhelper'), helpers.get('h1'), .4, .9, 1.0);                          // v27: tap Sara for her day
+  A(roomEl.querySelector('.radsign'), G.adSign, .5, .65, .65); A(roomEl.querySelector('.rstars'), G.starBoard, .42, .32, .32);
   A(roomEl.querySelector('.rsign'), G._banner, 1.3, .3, 0); A(roomEl.querySelector('.signhit'), G.doorSign, .4, .18, 0);
   const vip = roomEl.querySelector('.rvip'); if (vip) { const v = typeof vipNow === 'function' && vipNow(S.cur), vid = v ? v.id : 'x';
     if (G.vip && G.vipId !== vid) { drop(G.vip); G.vip = null; }
@@ -761,7 +912,9 @@ function shelfSpot(k) {                                // v18: in front of the s
   if (mid) return [LP(L, 'side', 1.05, 0), poseOf(L, 'side').ry - Math.PI / 2];
   const i = k % 4; return [LP(L, 'shelf', -1.65 + i * 1.1, .75), poseOf(L, 'shelf').ry + Math.PI];
 }
-const queueSpot = k => { const L = layout(S.cur); return [LP(L, 'counter', ...[[.35, 1.35], [1.3, 1.55]][k % 2]), poseOf(L, 'counter').ry + Math.PI]; };
+const queueSpot = k => { const L = layout(S.cur);
+  if (k % 2 && L.lay.counter2 && staffOn(S.cur) && helperWorks(S.cur, 'h2')) return [LP(L, 'counter2', -.1, 1.05), poseOf(L, 'counter2').ry + Math.PI];   // v27: Adam's till takes every second customer
+  return [LP(L, 'counter', ...[[.35, 1.35], [1.3, 1.55]][k % 2]), poseOf(L, 'counter').ry + Math.PI]; };
 R3.walker = (w, el) => {
   let q = people.get(w); if (!q) { const c = w.c, lk = lookFor(c), o = person(lk); o.scale.setScalar(.85 + (hash(c.id) % 15) / 100); o.userData.tall = { teen: 1.14, adult: 1.3, grand: 1.22 }[lk.age] || 1; scene.add(o);
     const [sp, face] = shelfSpot(w.k), [qp, qf] = queueSpot(w.k), a = route(DOOR3, sp), b = route(sp, qp), d = route(qp, DOOR3);
@@ -865,14 +1018,14 @@ document.addEventListener('click', () => R3.hold(250), true);   // after a tap t
 function loop(now) {
   raf = 0; if (!R3.on || !roomEl || !roomEl.isConnected || !visible) return;
   if (now < holdT) { setTimeout(kick, holdT - now + 5); return; }
-  const busy = !reduce() && (people.size || pets.size || G.coins || roomEl.classList.contains('dopen') || Math.abs((G.doorA || 0) - .5) < .49);
+  const busy = !reduce() && (people.size || pets.size || G.coins || roomEl.classList.contains('dopen') || Math.abs((G.doorA || 0) - .5) < .49 || SARA.cur || SARA.q.length || SARA.door > 0 || WT.cur || (WHM && WT.q.length));
   const moving = busy || (!reduce() && !ED.on && !!(keeper || G.fish || G.tree));      // idle life: the keeper blinks, the fish swim (fewer pictures a second)
   const gap = busy ? (R3.light ? 40 : 31) : 66;
   if (moving && now - fpsT < gap && need <= 0) { raf = requestAnimationFrame(loop); return; }
   const dt = Math.min(.1, (now - clock.prev) / 1000); clock.prev = now;
   if (busy && lastT && now - lastT < 400) slow(now - lastT); lastT = busy ? now : 0; if (!RN || !R3.on) return;
   fpsT = now; clock.t += dt; const T = clock.t;
-  frameCam(T); animWorld(now, T); animPeople(now, T); animPets(now, dt, T);
+  frameCam(T); animWorld(now, T); animPeople(now, T); animPets(now, dt, T); animSara(now, T); animWh(now, T);
   RN.render(scene, cam); placeAnchors(); if (ED.on) edTagPlace(); need--; R3.frames = (R3.frames || 0) + 1;
   if (moving || need > 0) raf = requestAnimationFrame(loop);
 }

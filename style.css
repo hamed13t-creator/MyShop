@@ -875,8 +875,8 @@ body.fullv.fill3::before{background:#1B1F3B}
 .hcard{display:flex;gap:10px;align-items:flex-start;background:var(--card);border-radius:16px;padding:10px 12px;margin:8px 0;box-shadow:var(--sh)}
 .hcard.on{outline:2px solid #2A9D8F}
 .hpic{flex:none;width:64px;height:64px;border-radius:14px;background:#EAF4FF;display:grid;place-items:center;overflow:hidden;font-size:36px}.hpic img{width:100%;height:100%}
-.room .whdoor{position:absolute;border:0;background:transparent;cursor:pointer;padding:0}
-.room .whdoor:not(.a3){display:none}
+.room .whdoor,.room .r3hit{position:absolute;border:0;background:transparent;cursor:pointer;padding:0}
+.room .whdoor:not(.a3),.room .r3hit:not(.a3){display:none}
 @media (orientation:landscape) and (min-width:700px){
   .whmain{flex-direction:row;align-items:flex-start}
   .whroomw{flex:1.4;position:sticky;top:8px}.room.whr{aspect-ratio:auto;height:min(calc(100vh - 84px),62vw);min-height:250px}.whpanel{flex:1;max-height:calc(100vh - 90px);overflow:auto;padding:2px}
@@ -897,3 +897,4 @@ body.fullv.fill3::before{background:#1B1F3B}
 .rvfx{background:#134E4A;color:#CCFBF1;border-radius:14px;padding:10px 12px;margin:10px 0;font-weight:700;font-size:14px}
 .m2box{background:var(--card);border-radius:14px;padding:10px 12px;margin:8px 0;font-weight:800}
 .askbox{background:#4C1D95;color:#EDE9FE;border-radius:14px;padding:10px 12px;margin:8px 0;font-weight:700;line-height:1.7}.askbox .pill{font-size:12px}
+.sdpic{width:40px;height:40px;border-radius:50%;vertical-align:middle;background:#fff}

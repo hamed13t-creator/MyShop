@@ -424,9 +424,12 @@ const ACT = {
     o.status = ST[ST.indexOf(o.status) + 1];
     let hon = false;
     if (o.status === 'delivered') { deliver(o); complaintCheck(o); hon = honestyCheck(o); }
+    const sara = o.status === 'shipped' && staffOn(S.cur) && helperWorks(S.cur, 'h1');            // v27: Sara takes the parcel out to the truck
+    if (sara) hlog(S.cur, 'h1', 'l');
     try { await commit(['orders', 'profiles'], os => { os.orders.put(o); os.profiles.put(S.cur); }); }
     catch (e) { failToast(e); closeSheet(); await reloadCur(); render(); return; }
     if (o.status === 'delivered') { sfx.bell(); toast('⭐ ' + o.review.stars + '/5' + (o.tip ? ' · ' + iso('+' + money(o.tip, o.cur)) : '')); } else sfx.whoosh();
+    if (sara) { saraGo('ship'); whGo('load'); }
     sheet(hon ? honestyHtml(o) : orderHtml(o)); render();
   },
 
@@ -594,6 +597,7 @@ const ACT = {
   furn() { sheet(furnHtml()); },
   /* v24: helpers, the warehouse, the bigger truck */
   staff() { sheet(staffHtml()); },
+  saraDay() { sfx.pop(); sheet(saraDayHtml()); },
   /* v25: advertising, the bank loan, the reviews */
   ads() { sheet(adsHtml()); },
   async adBuy(d) {
