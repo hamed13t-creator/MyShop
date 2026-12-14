@@ -655,3 +655,6 @@ Object.assign(I18N.ar, {
   rl_sale: 'المبيعات', rl_tip: 'البقشيش', rl_stock: 'البضاعة التي اشتريتها', rl_rent: 'الإيجار', rl_power: 'الكهرباء', rl_wage: 'الأجور', rl_ad: 'الإعلانات', rl_loan: 'دفعة القرض',
   perM2: '{n} لكل م² هذا الأسبوع', lastWeek: 'الأسبوع الماضي {n}', h2Q: 'سؤال: الأجور كانت {w}. هل كان توظيف {n} مفيدًا؟'
 });
+/* v26: the warehouse door in the shop */
+Object.assign(I18N.en, { empOnly: 'Employees only' });
+Object.assign(I18N.ar, { empOnly: 'للموظفين فقط' });

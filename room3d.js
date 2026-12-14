@@ -160,10 +160,12 @@ function buildShell(p, cs) {
   add(RB(W + .1, .9, .06, .03), M(shade(wall, .93)), cx + .1, .45, -3.06, g); add(RB(.06, .9, D + .1, .03), M(shade(wall2, .93)), -4.06, .45, cz + .1, g);
   if (r.dado && feat(p, 'room')) dadoBands(g, r.dado, cs, W, D, cx, cz);                   // v23: the lower wall the kid chose
   if (staffOn(p)) {                                      // v24: the side door to the warehouse (left wall, at the front)
-    const sd = grp(-4.05, 0, LAY.z1 - 1.0, g); sd.rotation.y = Math.PI / 2; add(RB(1.3, 2.4, .06, .03), M('#5A4632'), 0, 1.2, -.01, sd);
-    [[-.7, 1.25, .1, 2.55], [.7, 1.25, .1, 2.55], [0, 2.5, 1.5, .1]].forEach(([x, y, w, h]) => add(RB(w, h, .12, .03), M('#F5F5F5'), x, y, .02, sd));
-    const lf = grp(-.62, 0, .05, sd); lf.rotation.y = -1.0; add(RB(1.25, 2.35, .07, .04), M('#F4A261'), .62, 1.18, 0, lf); add(SPH(.05, 10, 8), M('#FFC300'), 1.1, 1.15, .06, lf);
-    [[-.3, .22, -.25, '#C8A06A'], [.28, .22, -.35, '#D9B37D'], [-.05, .62, -.3, '#B98C54']].forEach(([x, y, z, c]) => add(RB(.4, .4, .4, .03), M(c), x, y, z, sd));
+    const sd = grp(-4.05, 0, LAY.z1 - 1.0, g), dc = col(cs.door || '#14B8A6'); sd.rotation.y = Math.PI / 2;     // v26: closed, in the shop door's colour, staff only
+    [[-.7, 1.25, .1, 2.55], [.7, 1.25, .1, 2.55], [0, 2.5, 1.5, .1]].forEach(([x, y, w, h]) => add(RB(w, h, .12, .03), M(shade(dc, 1.5)), x, y, .02, sd));
+    add(RB(1.28, 2.4, .1, .06), M(dc), 0, 1.2, .03, sd); add(SPH(.06, 10, 8), M('#FFC300'), .5, 1.15, .1, sd); add(RB(.9, 1.0, .02, .03), M(shade(dc, .9)), 0, .75, .09, sd);
+    const eo = plane(.98, .62, tex(392, 248, (q, W, H) => { q.fillStyle = '#FFFFFF'; q.beginPath(); q.roundRect(4, 4, W - 8, H - 8, 26); q.fill(); q.strokeStyle = '#B91C1C'; q.lineWidth = 10; q.stroke();
+      q.fillStyle = '#B91C1C'; q.textAlign = 'center'; q.textBaseline = 'middle'; const L = t('empOnly').toUpperCase().split(' '), a = L.length > 1 ? [L.slice(0, -1).join(' '), L[L.length - 1]] : L;
+      a.forEach((w, i) => { fitText(q, w, W - 50, 84); q.fillText(w, W / 2, H / 2 + (i - (a.length - 1) / 2) * 92 + 4); }); }), sd); own(eo.material); eo.position.set(0, 1.72, .1);
     signPlane(sd, 1.4, .38, '🏬 ' + t('whT'), '#264653', '#FFFFFF', 0, 2.85, .08); G.whDoor = grp(0, 1.2, .1, sd); G.whDoor.userData.part = true;
   } else G.whDoor = null;
   // floor with its pattern
@@ -612,8 +614,8 @@ function buildWh(p, cs) {
   const st = plane(2.9, .26, tex(512, 46, (q, W, H) => { for (let x = -H; x < W; x += 40) { q.fillStyle = (x / 40) % 2 ? '#1F2937' : '#FACC15'; q.beginPath(); q.moveTo(x, H); q.lineTo(x + 20, 0); q.lineTo(x + 40, 0); q.lineTo(x + 20, H); q.fill(); } }), g); own(st.material); st.position.set(2.75, 2.95, -2.94);
   signPlane(g, 1.9, .42, '🚚 ' + t('whDeliv'), '#F97316', '#FFFFFF', 2.75, 3.45, -2.93);
   // the door back to the shop (left wall, front)
-  const sd = grp(-3.97, 0, 1.6, g); sd.rotation.y = Math.PI / 2; add(RB(1.4, 2.5, .08, .04), M('#F4A261'), 0, 1.25, 0, sd); add(SPH(.06, 10, 8), M('#FFC300'), .5, 1.2, .07, sd);
-  [[-.75, 1.3, .1, 2.7], [.75, 1.3, .1, 2.7], [0, 2.6, 1.6, .1]].forEach(([x, y, ww, hh]) => add(RB(ww, hh, .12, .03), M('#F5F5F5'), x, y, .02, sd));
+  const dc = col(cs.door || '#14B8A6'), sd = grp(-3.97, 0, 1.6, g); sd.rotation.y = Math.PI / 2; add(RB(1.4, 2.5, .08, .04), M(dc), 0, 1.25, 0, sd); add(SPH(.06, 10, 8), M('#FFC300'), .5, 1.2, .07, sd);   // v26: the shop door's colour
+  [[-.75, 1.3, .1, 2.7], [.75, 1.3, .1, 2.7], [0, 2.6, 1.6, .1]].forEach(([x, y, ww, hh]) => add(RB(ww, hh, .12, .03), M(shade(dc, 1.5)), x, y, .02, sd));
   signPlane(sd, 1.3, .36, '🏪 ' + t('shopT'), '#14B8A6', '#FFFFFF', 0, 3.0, .06);
   // pallets with the boxes the warehouse held before the racks (its base size), along the left wall
   const hue = S.products.map(x => '#' + new THREE.Color().setHSL((hash(x.id) % 360) / 360, .65, .6).getHexString()).concat(['#4D9BFF']);
@@ -679,7 +681,7 @@ function sync() {
   const SHOP = ['shell', 'furn', 'extra', 'banner', 'prod', 'decor'];
   SHOP.forEach(k => { if (G['_' + k]) G['_' + k].visible = !WHM; }); if (keeper) keeper.visible = !WHM; if (G.vip) G.vip.visible = !WHM;
   if (WHM) {                                            // v24: the warehouse room
-    const ws = sig([p.wh, staffOn(p), whUsed(p), whCap(p), tierIx(p), (p.inbox || []).length, S.products.map(x => x.id), helperWorks(p, 'h1') && helperLook(p, 'h1'), S.lang, R3.light]);
+    const ws = sig([p.wh, cs.door, staffOn(p), whUsed(p), whCap(p), tierIx(p), (p.inbox || []).length, S.products.map(x => x.id), helperWorks(p, 'h1') && helperLook(p, 'h1'), S.lang, R3.light]);
     if (built.wh !== ws || !G._wh) { drop(G._wh); G._wh = buildWh(p, cs); G._wh.userData.pk = 'wh'; scene.add(G._wh); built.wh = ws; RN.shadowMap.needsUpdate = true; R3.lastChanged = ['wh']; }
     G._wh.visible = true; scene.background = G._bg || (G._bg = sky());
     hemi.intensity = 1.9; hemi.color.set('#FFFFFF'); sun.intensity = 2.6; sun.color.set('#FFE7C4'); lampL.intensity = 4;
@@ -689,7 +691,7 @@ function sync() {
   if (G._wh) G._wh.visible = false;
   const L = layout(p), SH = shelves();
   const parts = {
-    shell: sig([cs.wall, cs.wall2, cs.floor, cs.floor2, r.wall, r.floor, eve, p.skin, R3.light, LAY.size, r.dado, r.dado === 'wood' && [cs.w2, cs.w3], feat(p, 'room'), staffOn(p), S.lang]),
+    shell: sig([cs.wall, cs.wall2, cs.floor, cs.floor2, r.wall, r.floor, eve, p.skin, R3.light, LAY.size, r.dado, r.dado === 'wood' && [cs.w2, cs.w3], feat(p, 'room'), staffOn(p), S.lang, staffOn(p) && cs.door]),
     furn: sig([cs.w1, cs.w2, cs.w3, cs.w4, cs.door, eve, R3.light, L.lay.shelf, L.lay.side, L.lay.counter, evtTheme(p), feat(p, 'room'), dealCorner(p), p.eq.counter, p.eq2.counter, S.lang, ROOM.edit]),
     banner: sig([p.shopName, p.eq.sign, tierOf(p).id, tierIx(p), cs.a1]),
     extra: sig([furnOn(p).map(f => [f[0], L.lay[f[0]]]), cs.w1, cs.w2, cs.w3, cs.w4, R3.light, ROOM.edit, S.lang, p.eq.pet, p.eq2.pet]),
