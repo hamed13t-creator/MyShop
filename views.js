@@ -577,7 +577,7 @@ function layoutsHtml() {
 function whView() {
   const p = S.cur;
   return '<div class="whwrap">' + head('🏬 ' + t('whT'), '<span class="pill gold">' + ic('coin', 14) + ' ' + money(p.cash) + '</span>', 'toShop') +
-    '<div class="whmain"><div class="whroomw"><div class="room whr" id="room" data-mode="wh"><button class="whback" data-act="toShop">🏪 ' + t('backShop') + '</button>' +
+    '<div class="whmain"><div class="whroomw"><div class="room whr" id="room" data-mode="wh"' + (p.room.door ? ' style="--door:' + esc(p.room.door) + '"' : '') + '><button class="whback" data-act="toShop">🏪 ' + t('backShop') + '</button>' +
     (G3D ? '' : '<div class="wh2d">' + '📦'.repeat(Math.min(12, Math.ceil(whUsed(p) / 10))) + '</div>') + '</div></div><div class="whpanel">' + whPanelHtml(p) + '</div></div></div>';
 }
 function whPanelHtml(p) {
