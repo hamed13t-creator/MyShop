@@ -83,10 +83,18 @@ function shopView() {
     (feat(p, 'room') ? roomHtml(p, open) : sceneHtml(p, open)) +
     '<div class="quicks">' + quick('decor', '🎨', t('decor')) + (feat(p, 'room') ? quick('shelves', '🧺', t('shelvesT'), shelves().s.length || '') : '') + (staffOn(p) ? quick('wh', '🏬', t('whT')) + quick('staff', '🧑‍🔧', t('staffT')) + (adsOn(p) ? quick('ads', '📣', t('adsT')) + quick('reviews', '⭐', t('reviewsT')) : '') + (loanOn(p) ? quick('bank', '🏦', t('bankT')) : '') : '') + (typeof lgShow === 'function' && lgShow(p) ? quick('lounge', '🍽️', t('lgT')) : '') + (feat(p, 'jars') ? quick('jars', '🫙', t('jars')) : '') + (feat(p, 'coupons') || feat(p, 'idel') || feat(p, 'fee') ? quick('deals', '🏷️', t('deals')) : '') +
     (feat(p, 'exch') ? quick('exch', '💱', t('exchange')) : '') + (feat(p, 'ledger') ? quick('ledger', '📒', t('ledger')) : '') + '</div>' +
+    (S.full ? prodDrawer(p, low) :                      // v31: sideways, the cards live in the bell and the products in a drawer
     (ev ? '<div class="evt">' + ev.e + ' ' + t('ev_' + ev.id) + '</div>' : '') + growCards(p) + goalHtml(p) + shopCards(p) +
     (low ? '<p class="lowline">⚠️ ' + t('lowStock', { n: low }) + '</p>' : '') +
-    (S.products.length ? '<div class="shelf">' + S.products.map(productCard).join('') + '</div>' : '<div class="empty">' + ic('box', 48) + '<p>' + t('emptyShop') + '</p></div>') +
+    (S.products.length ? '<div class="shelf">' + S.products.map(productCard).join('') + '</div>' : '<div class="empty">' + ic('box', 48) + '<p>' + t('emptyShop') + '</p></div>')) +
     tabBar('shop', todo || (unseen ? '•' : ''), unseen);
+}
+/* v31: the products drawer under the full-screen shop (one tap opens it) */
+function prodDrawer(p, low) {
+  return '<div class="fdraw' + (S.fdraw ? ' on' : '') + '" id="fdraw"><button class="fdt" data-act="fdraw" aria-expanded="' + !!S.fdraw + '"><i class="fdh"></i>🧺 <span>' + t('nProducts') + '</span><b class="fdn">' + bdi(String(S.products.length)) + '</b>' +
+    (low ? '<b class="fdlow">⚠️ ' + bdi(String(low)) + '</b>' : '') + '<i class="fda">' + (S.fdraw ? '▼' : '▲') + '</i></button>' +
+    '<div class="fdb"><div class="fdrow"><button class="fdadd" data-act="addItem">' + ic('plus', 22) + '<span>' + t('addItem') + '</span></button>' +
+    (S.products.length ? S.products.map(productCard).join('') : '<p class="muted fdempty">' + t('emptyShop') + '</p>') + '</div></div></div>';
 }
 /* bottom tab bar on the shop's main screens, with the add-item button in the middle */
 function tabBar(on, badge, dot) {
@@ -605,7 +613,9 @@ function render() {
     if (S.lastCash && S.lastCash.id === S.cur.id && S.cur.cash > S.lastCash.v + 1e-9) S.flyFrom = S.lastCash.v;
     S.lastCash = { id: S.cur.id, v: S.cur.cash };
   }
+  if (S.cur && S.view === 'shop' && feat(S.cur, 'room') && landOn() && !ROOM.edit && !S.full) { S.full = true; S.autoF = true; }   // v31: sideways, the shop always fills the screen
   $('#app').innerHTML = VIEWS[S.view]() + (S.cur && ['custs', 'orders', 'goals'].includes(S.view) ? tabBar(S.view) : '');
+  turnCard();
   roomMount();
   window.scrollTo(0, S.view === lastView ? y : 0);
   lastView = S.view;

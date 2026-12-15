@@ -629,11 +629,12 @@ function buildWh(p, cs) {
   signPlane(sd, 1.3, .36, '🏪 ' + t('shopT'), '#14B8A6', '#FFFFFF', 0, 3.0, .06);
   // pallets with the boxes the warehouse held before the racks (its base size), along the left wall
   const hue = S.products.map(x => '#' + new THREE.Color().setHSL((hash(x.id) % 360) / 360, .65, .6).getHexString()).concat(['#4D9BFF']);
-  const onBase = Math.min(used, base), nb = Math.ceil(onBase / 10), np = Math.ceil(base / 40);
-  for (let k = 0; k < np; k++) { const px = -3.35, pz = -1.6 + k * 1.05; if (pz > 1.0) break; add(RB(.9, .14, .9, .02), M('#B98C54'), px, .07, pz, g);
-    for (let j = 0; j < 4; j++) { const n = k * 4 + j; if (n >= nb) break; add(RB(.4, .36, .4, .04), M('#C8A06A'), px + (j % 2 ? .21 : -.21), .32 + (j >> 1) * .38, pz + (j % 2 ? .2 : -.2), g); add(RB(.12, .1, .01, .01), M(hue[n % hue.length]), px + (j % 2 ? .21 : -.21), .32 + (j >> 1) * .38, pz + (j % 2 ? .2 : -.2) + .205, g); } }
+  const inRk = Math.min(used, racks * RACK.box), onBase = Math.min(base, used - inRk), nb = Math.ceil(onBase / 10), np = Math.ceil(base / 40);   // v31: bought racks fill first; the floor only keeps what does not fit (Ak: boxes stayed on the floor)
+  const rkHit = (px, pz) => { for (let i = 0; i < racks; i++) { const [x, z] = RACK_AT(i); if (Math.abs(px - x) < 1.12 && Math.abs(pz - z) < .75) return true; } return false; };   // v31: a bought rack stands there
+  for (let k = 0, n0 = 0; k < np; k++) { const px = -3.35, pz = -1.6 + k * 1.05; if (pz > 1.0) break; if (rkHit(px, pz)) continue; add(RB(.9, .14, .9, .02), M('#B98C54'), px, .07, pz, g);
+    for (let j = 0; j < 4; j++) { const n = n0++; if (n >= nb) break; add(RB(.4, .36, .4, .04), M('#C8A06A'), px + (j % 2 ? .21 : -.21), .32 + (j >> 1) * .38, pz + (j % 2 ? .2 : -.2), g); add(RB(.12, .1, .01, .01), M(hue[n % hue.length]), px + (j % 2 ? .21 : -.21), .32 + (j >> 1) * .38, pz + (j % 2 ? .2 : -.2) + .205, g); } }
   // the racks: bought ones with their boxes (one box = 5 things), the free places as dashed outlines
-  let left = Math.max(0, used - base);
+  let left = inRk;
   for (let i = 0; i < mx; i++) { const [x, z] = RACK_AT(i), r = grp(x, 0, z, g);
     if (i < racks) { const n = Math.min(12, Math.ceil(Math.min(left, RACK.box) / 5)); left -= Math.min(left, RACK.box); rack3(r, n, hue); }
     else { const o = add(geo('plrk', () => new THREE.PlaneGeometry(1.35, .65)), own(new THREE.MeshBasicMaterial({ color: '#14B8A6', transparent: true, opacity: .25, depthWrite: false })), 0, .01, 0, r); o.rotation.x = -Math.PI / 2;

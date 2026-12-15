@@ -764,3 +764,14 @@ Object.assign(I18N.ar, {
   lk_lgwage: 'أجر في المطعم', lk_lgrent: 'إيجار المطعم', rl_lgwage: 'أجور المطعم', rl_lgrent: 'إيجار المطعم',
   bizShop: 'المتجر', bizLounge: 'المطعم', bizProfit: 'الربح', bizNone: 'لا شيء هذا الأسبوع.', bizWin: '{n} ربح أكثر هذا الأسبوع.'
 });
+// v31: the game plays sideways; Go to Lounge; notifications; the products drawer
+Object.assign(I18N.en, {
+  turnT: 'Turn your phone sideways to play', turnH: 'The shop and the lounge play in landscape, like most games. Forms and parent screens still work upright.',
+  turnUp: 'Play upright anyway', goLounge: 'Go to Lounge', goShop: 'Go to Shop', nTitle: 'Notifications', nNone: 'Nothing new. Your shop is running fine!',
+  nOrders: '{n} orders waiting', nOpen: 'Open', nProducts: 'Products', lgTablesT: 'Tables'
+});
+Object.assign(I18N.ar, {
+  turnT: 'أدِر هاتفك جانبيًا لتلعب', turnH: 'المتجر والمطعم يُلعبان بالعرض، مثل معظم الألعاب. الاستمارات وشاشات الوالدين تعمل والهاتف قائم.',
+  turnUp: 'العب والهاتف قائم', goLounge: 'إلى المطعم', goShop: 'إلى المتجر', nTitle: 'الإشعارات', nNone: 'لا جديد. متجرك يعمل جيدًا!',
+  nOrders: '{n} طلبات تنتظر', nOpen: 'افتح', nProducts: 'المنتجات', lgTablesT: 'الطاولات'
+});

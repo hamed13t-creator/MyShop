@@ -709,10 +709,13 @@ const ACT = {
   },
   /* v14: the full view, the aquarium, the parrot and the big pine tree */
   fullView() { if (S.full) fullOff(true); else { sfx.pop(); return fullOn(); } },
-  fmenu() { S.fmenu = !S.fmenu; sfx.tick(); fullBar(); },                           // v21: the full view's side menu
+  fmenu() { S.fmenu = !S.fmenu; S.fbell = false; const q = $('#fpop'); if (q) q.classList.remove('on'); sfx.tick(); fullBar(); },                           // v21: the full view's side menu
+  fdraw() { S.fdraw = !S.fdraw; const d = $('#fdraw'); if (d) { d.classList.toggle('on', S.fdraw); d.querySelector('.fda').textContent = S.fdraw ? '▼' : '▲'; d.querySelector('.fdt').setAttribute('aria-expanded', String(S.fdraw)); } },   // v31: the products drawer
+  fbell() { S.fbell = !S.fbell; S.fmenu = false; const q = $('#fpop'); if (q) q.classList.remove('on'); if (S.full) fullBar(); },                                    // v31: the notifications
+  upright() { try { localStorage.setItem('myshop.upright', '1'); } catch (e) { S.uprightMem = true; } turnCard(); render(); },                                       // v31: play with the phone upright after all
   fmGo(d) {
-    S.fmenu = false; const v = d.v;
-    if (['orders', 'custs', 'goals', 'addItem', 'wh', 'lounge'].includes(v)) S.full = false;          // a new screen: the full view comes back with the shop (phone sideways)
+    S.fmenu = false; S.fbell = false; const v = d.v;
+    if (['orders', 'custs', 'goals', 'addItem', 'wh', 'lounge', 'customize'].includes(v)) S.full = false;          // a new screen: the full view comes back with the shop (phone sideways)
     fullBar();
     return ACT[v]();
   },

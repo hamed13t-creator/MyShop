@@ -409,12 +409,12 @@ function roomMount() {            // after every render: (re)draw the walkers wh
   if (room && room.dataset.mode === 'wh') {                    // v24: the warehouse room (3D only; the panel works without it)
     fullBar(); const d3 = G3D && window.ROOM3D && ROOM3D.ready ? ROOM3D.mount(room) : false; room.classList.toggle('flat', !d3); return;
   }
-  if (!room || !box) { ROOM.edit = false; ROOM.at = {}; if (S.full) fullOff(); return; }
+  if (!room || !box) { ROOM.edit = false; ROOM.at = {}; if (S.full) fullOff(); else fullBar(); return; }
   fullBar();
   const d3 = G3D && window.ROOM3D && ROOM3D.ready ? ROOM3D.mount(room) : false;     // v16: the 3D room (false: the classic room is drawn)
   if (!d3) room.classList.remove('r3wait');
   fillSync(d3);                                                                    // v21: the 3D shop fills the whole screen
-  if (!S.full && !ROOM.edit && S.view === 'shop' && !S.fullNo && phoneLand()) setTimeout(autoFull, 0);
+  if (!S.full && !ROOM.edit && S.view === 'shop' && landOn()) setTimeout(autoFull, 0);
   roomDrag(room);
   coinFly();
   if (ROOM.edit) return;
@@ -474,6 +474,7 @@ function fmenuHtml(p, todo) {
     it('orders', '🛒', t('orders'), todo) + it('addItem', '➕', t('addItem')) + it('custs', '👥', t('customers')) + it('goals', '🎯', t('goals')) +
     it('decor', '🎨', t('decor')) + (feat(p, 'room') ? it('shelves', '🧺', t('shelvesT'), shelves().s.length || '') + it('furn', '🛒', t('furnT')) : '') + (staffOn(p) ? it('wh', '🏬', t('whT')) + it('staff', '🧑‍🔧', t('staffT')) : '') + (adsOn(p) ? it('ads', '📣', t('adsT')) + it('reviews', '⭐', t('reviewsT')) : '') + (loanOn(p) ? it('bank', '🏦', t('bankT')) : '') + (typeof lgShow === 'function' && lgShow(p) ? it('lounge', '🍽️', t('lgT')) : '') + (feat(p, 'jars') ? it('jars', '🫙', t('jars')) : '') +
     (feat(p, 'coupons') || feat(p, 'idel') || feat(p, 'fee') ? it('deals', '🏷️', t('deals')) : '') + (feat(p, 'exch') ? it('exch', '💱', t('exchange')) : '') + (feat(p, 'ledger') ? it('ledger', '📒', t('ledger')) : '') +
+    it('sound', S.sound ? '🔊' : '🔇', t('sound')) + it('customize', '⚙️', t('customize')) + (feat(p, 'pic') ? it('msgLog', '💬', t('msgLog')) : '') + it('back', '🚪', t('toProfiles')) +   // v31: sideways there is no page header, so these live here
     '</div></div>';
 }
 function fillSync(d3) {           // the 3D room fills a sideways screen; the classic room (or an upright phone) keeps the scaled room
@@ -481,19 +482,79 @@ function fillSync(d3) {           // the 3D room fills a sideways screen; the cl
   if (document.body.classList.contains('fill3') !== on) { document.body.classList.toggle('fill3', on); fullFit(); if (window.ROOM3D && ROOM3D.refit) ROOM3D.refit(); }
 }
 const phoneLand = () => innerWidth > innerHeight && innerHeight <= 520;     // v21: a phone turned sideways plays the shop in the full view
+/* v31: the game plays sideways (landscape), like most games. An upright phone shows a "turn your phone" card;
+   "play upright" (kept on this device) brings back the old upright page instead. */
+const landOn = () => innerWidth > innerHeight;
+function upright() { try { return localStorage.getItem('myshop.upright') === '1'; } catch (e) { return !!S.uprightMem; } }
+const gameView = () => !!S.cur && (S.view === 'lounge' || (S.view === 'shop' && feat(S.cur, 'room')));
+function turnCard() {
+  let c = $('#turnph'); const on = gameView() && !landOn() && !upright();
+  document.body.classList.toggle('turnon', on);
+  if (!on) { if (c) c.remove(); return; }
+  if (!c) { c = document.createElement('div'); c.id = 'turnph'; document.body.appendChild(c); }
+  c.innerHTML = '<div class="tpbox"><div class="tpph"><i></i></div><b>' + t('turnT') + '</b><p>' + t('turnH') + '</p><button class="btn ghost sm" data-act="upright">' + t('turnUp') + '</button></div>';
+}
+/* v31: the top bar of the game screens (shop and lounge) */
+function topBarHtml(p, mode) {
+  const [xi, xn] = xpIn(p), lg = mode === 'lounge';
+  let go = '';
+  if (lg) go = '<button class="fgo shop" data-act="toShop">🏪 ' + t('goShop') + '</button>';
+  else if (lgOn(p)) go = '<button class="fgo" data-act="lounge">🍽️ ' + (p.lg && p.lg.own ? t('goLounge') : lgOpenOk(p) ? t('goLounge') + ' ✨' : t('goLounge') + ' 🔒 ' + bdi(t('level', { n: LG_BUY.lv }))) + '</button>';
+  return '<span class="fcash" id="fcash">' + ic('coin', 16) + ' <b>' + money(p.cash) + '</b></span>' + (feat(p, 'jars') ? '<button class="fcash fjar" data-act="fmGo" data-v="jars">🫙 ' + money(p.jars.save) + '</button>' : '') +
+    '<button class="fcash flv" data-act="fmGo" data-v="goals">⭐ ' + bdi(String(level(p))) + '<i><i style="width:' + Math.round(xi / xn * 100) + '%"></i></i></button>' +
+    (lg ? '' : '<button class="fx" data-act="toggleOpen" aria-label="' + t(p.open !== false ? 'open' : 'closed') + '">' + (p.open !== false ? '🟢' : '🔴') + '</button>') + '<span class="fsp"></span>' + go;
+}
+/* v31: the notifications: the cards that used to sit under the shop (events, daily goals, pets, plans, low stock) */
+function notesOf(p) {
+  if (!p) return [];
+  const todo = S.orders.filter(o => o.status !== 'delivered').length, ev = todayEvent(p), low = feat(p, 'lowstock') ? S.products.filter(x => x.qty > 0 && x.qty <= 2) : [];
+  const h = (todo ? '<div class="card2 nord"><span class="te2">🛒</span><span class="gr"><b>' + t('nOrders', { n: todo }) + '</b></span><button class="btn sm" style="width:auto;margin:0" data-act="fmGo" data-v="orders">' + t('nOpen') + '</button></div>' : '') +
+    (ev ? '<div class="evt">' + ev.e + ' ' + t('ev_' + ev.id) + '</div>' : '') + growCards(p) + goalHtml(p) + shopCards(p) +
+    (low.length ? '<div class="card2 nlow"><span class="te2">⚠️</span><span class="gr"><b>' + t('lowStock', { n: low.length }) + '</b><small class="muted"> ' + low.slice(0, 3).map(x => esc(x.name) + ' ×' + x.qty).join(' · ') + '</small></span><button class="btn sm" style="width:auto;margin:0" data-act="shelves">🧺</button></div>' : '');
+  const d = document.createElement('div'); d.innerHTML = h;
+  return [...d.children].map(el => { const c = el.cloneNode(true); c.querySelectorAll('button,input,.seg').forEach(x => { if (x !== c) x.remove(); }); const tx = ((el.tagName === 'BUTTON' ? el : c).textContent || '').replace(/\s+/g, ' ').trim();
+    return { html: el.outerHTML, text: tx, k: el.tagName + '.' + el.className + '|' + (el.dataset.act || '') + '|' + tx.replace(/[\d٠-٩.,:/×%-]+/g, '#').slice(0, 80) }; });
+}
+function noteSeen(p) { const k = 'ns' + p.id; return (S[k] = S[k] || new Set()); }
+function bellSync(p) {
+  if (!p) { ['#fbell', '#fpop'].forEach(q => { const e = $(q); if (e) e.remove(); }); S.fbell = false; return; }
+  const N = S.full ? notesOf(p) : [], seen = noteSeen(p);
+  if (S.fbell) N.forEach(n => seen.add(n.k));                     // the list is open: everything in it is seen
+  const fresh = N.filter(n => !seen.has(n.k));
+  const bb = $('#fbellb'); if (bb) bb.innerHTML = '🔔' + (fresh.length ? '<b class="nb">' + fresh.length + '</b>' : '');
+  let w = $('#fbell');
+  if (!S.full) { if (w) w.remove(); S.fbell = false; const q = $('#fpop'); if (q) q.remove(); return; }
+  if (!w) { w = document.createElement('div'); w.id = 'fbell'; w.innerHTML = '<div class="fbsh" data-act="fbell"></div><div class="fbp"><div class="fbh"><b>🔔 ' + t('nTitle') + '</b><button class="fx" data-act="fbell" aria-label="' + t('done') + '">✕</button></div><div class="fbl"></div></div>'; document.body.appendChild(w); }
+  w.classList.toggle('on', !!S.fbell);
+  const L = w.querySelector('.fbl'), html = N.length ? N.map(n => '<div class="fbi' + (seen.has(n.k) ? '' : ' new') + '">' + n.html + '</div>').join('') : '<p class="muted center">' + t('nNone') + '</p>';
+  if (L.dataset.h !== html && !(document.activeElement && L.contains(document.activeElement))) { L.innerHTML = html; L.dataset.h = html; }
+  if (S.fbell) return;
+  const popped = S.npop = S.npop || new Set(), nw = fresh.filter(n => !popped.has(n.k));
+  if (nw.length && !$('#ov')) { nw.forEach(n => popped.add(n.k)); notePop(nw[0].text, nw.length - 1); }
+}
+function notePop(text, more) {
+  let q = $('#fpop'); if (!q) { q = document.createElement('button'); q.id = 'fpop'; q.dataset.act = 'fbell'; document.body.appendChild(q); }
+  q.innerHTML = '<span>' + esc(text.length > 90 ? text.slice(0, 88) + '…' : text) + '</span>' + (more > 0 ? '<small>+' + bdi(String(more)) + '</small>' : '');
+  q.classList.remove('on'); void q.offsetWidth; q.classList.add('on'); sfx.pop();
+  clearTimeout(S.npopT); S.npopT = setTimeout(() => { const z = $('#fpop'); if (z) z.classList.remove('on'); }, 4500);
+}
 function fullBar() {
   let b = $('#fullbar');
-  if (!S.full) { if (b) b.remove(); const m = $('#fmenu'); if (m) m.remove(); S.fmenu = false; document.body.classList.remove('fullv', 'portrait', 'fill3'); return; }
-  document.body.classList.add('fullv');
+  if (!S.full && !(S.view === 'lounge' && S.lgFull)) {
+    if (b) b.remove(); const m = $('#fmenu'); if (m) m.remove(); S.fmenu = false; document.body.classList.remove('fullv', 'portrait', 'fill3', 'lgfull'); bellSync(S.cur); return; }
   if (!b) { b = document.createElement('div'); b.id = 'fullbar'; document.body.appendChild(b); }
   const p = S.cur;
-  const [xi, xn] = xpIn(p), todo = S.orders.filter(o => o.status !== 'delivered').length;
-  b.innerHTML = '<span class="fcash" id="fcash">' + ic('coin', 16) + ' <b>' + money(p.cash) + '</b></span>' + (feat(p, 'jars') ? '<button class="fcash" data-act="fmGo" data-v="jars">🫙 ' + money(p.jars.save) + '</button>' : '') +
-    '<button class="fcash flv" data-act="fmGo" data-v="goals">⭐ ' + bdi(String(level(p))) + '<i><i style="width:' + Math.round(xi / xn * 100) + '%"></i></i></button>' +
-    '<button class="fx" data-act="toggleOpen">' + (p.open !== false ? '🟢' : '🔴') + '</button><button class="fx fmb" data-act="fmenu" aria-label="' + t('fmenu') + '">☰' + (todo ? '<b class="nb">' + todo + '</b>' : '') + '</button>' +
-    '<button class="fx" data-act="fullView" aria-label="' + t('fullOff') + '">✕</button><i class="fturn">📱↻ ' + t('fullTurn') + '</i>';
+  if (!S.full) {                                                   // v31: the lounge's bar
+    const m = $('#fmenu'); if (m) m.remove(); S.fmenu = false; document.body.classList.remove('fullv', 'portrait', 'fill3'); bellSync(p);
+    b.innerHTML = topBarHtml(p, 'lounge'); return; }
+  document.body.classList.add('fullv'); document.body.classList.remove('lgfull');
+  const todo = S.orders.filter(o => o.status !== 'delivered').length, land = landOn();
+  b.innerHTML = topBarHtml(p, 'shop') + '<button class="fx fbellb" id="fbellb" data-act="fbell" aria-label="' + t('nTitle') + '">🔔</button>' +
+    '<button class="fx fmb" data-act="fmenu" aria-label="' + t('fmenu') + '">☰' + (todo ? '<b class="nb">' + todo + '</b>' : '') + '</button>' +
+    (land ? '' : '<button class="fx" data-act="fullView" aria-label="' + t('fullOff') + '">✕</button><i class="fturn">📱↻ ' + t('fullTurn') + '</i>');
   let m = $('#fmenu'); if (!m) { m = document.createElement('div'); m.id = 'fmenu'; document.body.appendChild(m); }
   m.innerHTML = fmenuHtml(p, todo); m.classList.toggle('on', !!S.fmenu);
+  bellSync(p);
   fullFit();
 }
 async function fullOn() {
@@ -503,7 +564,7 @@ async function fullOn() {
   try { if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape'); } catch (e) { /* iPhone and desktop: the kid turns the phone */ }
   fullFit();
 }
-function autoFull() { if (!S.full && !ROOM.edit && S.view === 'shop' && !S.fullNo && phoneLand() && $('#room') && !$('#ov')) { S.full = true; S.autoF = true; render(); } }
+function autoFull() { if (!S.full && !ROOM.edit && S.view === 'shop' && landOn() && $('#room')) { S.full = true; S.autoF = true; render(); } }   // v31: any sideways screen
 function fullOff(kid) {
   if (!S.full) return;
   S.full = false; S.fmenu = false; if (kid && phoneLand()) S.fullNo = true;     // closed by the kid: stay out until the phone turns again
@@ -513,7 +574,9 @@ function fullOff(kid) {
   if ($('#room')) render();
 }
 window.addEventListener('resize', () => {
-  if (!phoneLand()) { S.fullNo = false; if (S.full && S.autoF && innerHeight > innerWidth) { S.autoF = false; fullOff(); return; } }
+  turnCard();
+  if (S.view === 'lounge' && S.cur && !!S.lgFull !== landOn()) { render(); return; }       // v31: the lounge turns between its full screen and the page
+  if (!landOn()) { S.fullNo = false; if (S.full && S.autoF) { S.autoF = false; fullOff(); return; } }
   else if (!S.full) autoFull();
   fillSync(r3on());
   fullFit();

@@ -38,7 +38,10 @@ function handleBack() {
   if ($('#bye')) { ACT.stayBye(); return; }
   if ($('#ov')) { closeSheet(); return; }           // 1. close an open sheet first
   if (S.fmenu) { S.fmenu = false; fullBar(); return; }   // v21: close the full view's menu first
-  if (S.full) { fullOff(true); return; }             // 2. leave the full view
+  if (S.fbell) { ACT.fbell(); return; }               // v31: close the notifications, then the drawers
+  if (S.full && S.fdraw) { ACT.fdraw(); return; }
+  if (S.view === 'lounge' && S.lgFull && S.lgDraw && S.cur && S.cur.lg && S.cur.lg.own) { ACT.lgDraw(); return; }
+  if (S.full && !landOn()) { fullOff(true); return; }  // 2. leave the full view (sideways the shop always fills the screen: back goes on to leaving the shop)
   if (Date.now() - (S.fsExitT || 0) < 700) return;  // the same back press already closed the browser's full screen
   const v = S.view;
   if (v === 'shop') { leaveShopBox(); return; }
