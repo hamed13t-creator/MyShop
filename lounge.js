@@ -10,12 +10,14 @@
 const LG_BUY = { usd: 150, lv: 50 };                                  // the lounge itself
 const LG_TABLES = 4;
 // meal times: id, picture, length in lounge seconds (one lounge day = all of them)
-const LG_MEALS = [['bk', '🍳', 180], ['cafe', '☕', 180]];
+const LG_MEALS = [['bk', '🍳', 150], ['lunch', '🍝', 150], ['cafe', '☕', 150], ['dinner', '🌙', 150]];   // v29: lunch and dinner
 const LG_DAY = LG_MEALS.reduce((a, m) => a + m[2], 0);
-// ingredients: id, picture, pack price (USD), servings in one pack
+// ingredients: id, picture, pack price (USD), servings in one pack, v29: lounge days it stays fresh (0 = keeps)
 const LG_ING = [
-  ['milk', '🥛', 1.5, 6], ['cocoa', '🍫', 3, 15], ['sugar', '🍬', 1, 20], ['orange', '🍊', 3, 6], ['dough', '🥐', 4, 8], ['butter', '🧈', 2, 10],
-  ['egg', '🥚', 2.4, 12], ['bread', '🍞', 2, 10], ['tea', '🌿', 2, 20], ['cake', '🎂', 6, 8], ['cookie', '🍪', 3, 12], ['icecream', '🍨', 4, 8], ['berry', '🍓', 3, 6]
+  ['milk', '🥛', 1.5, 6, 3], ['cocoa', '🍫', 3, 15, 0], ['sugar', '🍬', 1, 20, 0], ['orange', '🍊', 3, 6, 4], ['dough', '🥐', 4, 8, 3], ['butter', '🧈', 2, 10, 6],
+  ['egg', '🥚', 2.4, 12, 5], ['bread', '🍞', 2, 10, 2], ['tea', '🌿', 2, 20, 0], ['cake', '🎂', 6, 8, 2], ['cookie', '🍪', 3, 12, 0], ['icecream', '🍨', 4, 8, 0], ['berry', '🍓', 3, 6, 2],
+  ['cheese', '🧀', 3, 10, 5], ['tomato', '🍅', 2, 8, 3], ['lettuce', '🥬', 1.5, 6, 2], ['chicken', '🍗', 8, 6, 2], ['semolina', '🌾', 2, 10, 0], ['carrot', '🥕', 1.5, 10, 4],
+  ['pizzadough', '🫓', 3, 6, 2], ['potato', '🥔', 2, 10, 6], ['pasta', '🍝', 1.5, 8, 0]
 ];
 // dishes: id, picture, market price (USD), meal times, recipe (the steps in order; one serving of each)
 const LG_DISH = [
@@ -26,27 +28,47 @@ const LG_DISH = [
   ['minttea', '🍵', 1.5, ['bk', 'cafe'], ['tea', 'sugar']],
   ['cakeslice', '🍰', 3, ['cafe'], ['cake', 'berry']],
   ['cookies', '🍪', 1.5, ['cafe'], ['cookie', 'cookie']],
-  ['shake', '🥤', 3.5, ['cafe'], ['milk', 'icecream', 'berry']]
+  ['shake', '🥤', 3.5, ['cafe'], ['milk', 'icecream', 'berry']],
+  // v29: lunch and dinner
+  ['sandwich', '🥪', 3.5, ['lunch'], ['bread', 'cheese', 'tomato', 'lettuce']],
+  ['pizza', '🍕', 3, ['lunch', 'dinner'], ['pizzadough', 'tomato', 'cheese']],
+  ['salad', '🥗', 2.5, ['lunch', 'dinner'], ['lettuce', 'tomato', 'carrot']],
+  ['couscous', '🍲', 5, ['lunch', 'dinner'], ['semolina', 'carrot', 'chicken']],
+  ['soup', '🥣', 2.5, ['dinner'], ['carrot', 'tomato', 'potato', 'bread']],
+  ['grill', '🍗', 6, ['dinner'], ['chicken', 'potato', 'lettuce']],
+  ['pastadish', '🍝', 4, ['dinner'], ['pasta', 'tomato', 'cheese']],
+  ['flan', '🍮', 2.5, ['dinner'], ['milk', 'egg', 'sugar']]
 ];
 // robot diners: picture, age (3D look), people at the table, patience (lounge seconds), tip factor, budget factor, meal times
 const LG_KINDS = {
-  worker: { e: '🧑‍💼', age: 'adult', n: [1, 1], pat: 70, tip: 1, bud: 1.35, two: .6, meals: ['bk'] },
-  student: { e: '🧑‍🎓', age: 'teen', n: [1, 2], pat: 95, tip: .5, bud: .95, two: .2, meals: ['bk', 'cafe'] },
-  grand: { e: '👵', age: 'grand', n: [1, 2], pat: 150, tip: 1.5, bud: 1.15, two: .3, meals: ['bk', 'cafe'] },
-  friends: { e: '👫', age: 'kid', n: [2, 2], pat: 105, tip: .5, bud: .85, two: .25, meals: ['cafe'] },
-  couple: { e: '💑', age: 'adult', n: [2, 2], pat: 120, tip: 1.2, bud: 1.25, two: .45, meals: ['cafe'] }
+  worker: { e: '🧑‍💼', age: 'adult', n: [1, 2], pat: 70, tip: 1, bud: 1.35, two: .6, meals: ['bk', 'lunch'] },
+  student: { e: '🧑‍🎓', age: 'teen', n: [1, 2], pat: 95, tip: .5, bud: .95, two: .2, meals: ['bk', 'lunch', 'cafe'] },
+  grand: { e: '👵', age: 'grand', n: [1, 2], pat: 150, tip: 1.5, bud: 1.15, two: .3, meals: ['bk', 'lunch', 'cafe'] },
+  friends: { e: '👫', age: 'kid', n: [2, 3], pat: 105, tip: .5, bud: .85, two: .25, meals: ['cafe', 'dinner'] },
+  couple: { e: '💑', age: 'adult', n: [2, 2], pat: 120, tip: 1.2, bud: 1.25, two: .45, meals: ['cafe', 'dinner'] },
+  family: { e: '👨‍👩‍👧', age: 'family', n: [3, 4], pat: 130, tip: 1, bud: 1.1, two: .2, meals: ['lunch', 'dinner'] }   // v29: grown-ups with children, up to 4 at a table
 };
+const LG_SEATS = 4;
 const lgIng = id => LG_ING.find(x => x[0] === id);
 const lgDish = id => LG_DISH.find(x => x[0] === id);
 
 /* ---------- state ---------- */
 function lgNorm(p) {
-  const g = p.lg = Object.assign({ own: false, open: true, day: 1, t: 0, nx: 6, seq: 0, menu: {}, ing: {}, know: {}, tables: [], td: null, hist: [], done: false }, isObj(p.lg) ? p.lg : {});
+  const D = { own: false, open: true, day: 1, t: 0, nx: 6, seq: 0, menu: {}, ing: {}, know: {}, tables: [], td: null, hist: [], done: false }, g = p.lg = isObj(p.lg) ? p.lg : {};
+  for (const k in D) if (g[k] == null) g[k] = D[k];                     // filled in place: the same object stays (callers keep their reference)
   if (!isObj(g.menu)) g.menu = {}; if (!isObj(g.ing)) g.ing = {}; if (!isObj(g.know)) g.know = {};
   if (!Array.isArray(g.tables)) g.tables = []; while (g.tables.length < LG_TABLES) g.tables.push(null); g.tables.length = LG_TABLES;
   g.tables = g.tables.map(x => isObj(x) && Array.isArray(x.want) && x.want.length ? x : null);
   if (!Array.isArray(g.hist)) g.hist = [];
   if (!isObj(g.td)) g.td = lgToday();
+  if (!isObj(g.lot)) g.lot = {};
+  LG_ING.forEach(x => { const id = x[0], n = g.ing[id] | 0, L = g.lot[id] = Array.isArray(g.lot[id]) ? g.lot[id] : [], s = L.reduce((a, l) => a + l[0], 0);   // v28 saves: what is in the pantry is fresh today
+    if (s !== n) { g.lot[id] = n ? [[n, g.day]] : []; } });
+  if (g.own && (g.v | 0) < 29) {           // v29: lunch and dinner come to a lounge bought in v28: their dishes go on the menu, a pack of each new ingredient is a present
+    LG_DISH.forEach(d => { if (!d[3].some(m => ['bk', 'cafe'].includes(m)) && g.menu[d[0]] == null) g.menu[d[0]] = lp(d[2]); });
+    LG_ING.forEach(x => { if (g.ing[x[0]] == null) lgAdd(p, x[0], x[3]); });
+  }
+  g.v = 29;
   return g;
 }
 const lgToday = () => ({ n: 0, sales: 0, tips: 0, used: 0, waste: 0, lost: 0, price: 0 });
@@ -62,6 +84,18 @@ const lgPrice = (p, id) => p.lg.menu[id] != null ? p.lg.menu[id] : lp(lgDish(id)
 const lgOnMenu = (p, id) => p.lg.menu[id] != null;
 const lgMenuFor = (p, meal) => LG_DISH.filter(d => d[3].includes(meal) && lgOnMenu(p, d[0]));
 function lgStock(p, id) { return p.lg.ing[id] | 0; }
+/* v29: fresh food goes off. Each ingredient keeps its packs as lots [servings, lounge day bought]; the oldest is used first */
+const lgLife = id => lgIng(id)[4] | 0;
+function lgAdd(p, id, n) { const g = p.lg; g.ing[id] = lgStock(p, id) + n; (g.lot[id] = g.lot[id] || []).push([n, g.day]); }
+function lgUse(p, id) { const g = p.lg, L = g.lot[id] || []; g.ing[id] = Math.max(0, lgStock(p, id) - 1); if (L.length) { L[0][0]--; if (L[0][0] <= 0) L.shift(); } }
+function lgFreshLeft(p, id) { const L = p.lg.lot[id] || [], life = lgLife(id); return life && L.length ? life - (p.lg.day - L[0][1]) : null; }   // days before the oldest pack goes off
+function lgSpoil(p) {                     // a new lounge day: packs that are too old are thrown away (their cost is waste)
+  const g = p.lg, out = [];
+  LG_ING.forEach(x => { const life = x[4]; if (!life) return; const L = g.lot[x[0]] || []; let n = 0;
+    while (L.length && g.day - L[0][1] >= life) n += L.shift()[0];
+    if (n) { g.ing[x[0]] = Math.max(0, lgStock(p, x[0]) - n); const w = rnd(n * lgOne(x[0])); g.td.waste = rnd(g.td.waste + w); g.td.used = rnd(g.td.used + w); out.push([x[0], n]); } });
+  g.td.off = out; return out;
+}
 function lgCanMake(p, id) { const need = {}; lgDish(id)[4].forEach(k => { need[k] = (need[k] || 0) + 1; }); return Object.keys(need).filter(k => lgStock(p, k) < need[k]); }   // missing ingredients
 function lgMood(g, t) { const left = 1 - lgWaited(g, t) / lgPat(g); return left > .66 ? '😄' : left > .4 ? '🙂' : left > .18 ? '😬' : '😠'; }
 const lgPat = g => (g.st === 'order' ? .6 : 1) * g.pat;
@@ -77,7 +111,7 @@ function lgBuy(p) {
   pay(p, price, 'decor'); p.st.decor++;
   g.own = true; g.open = true; g.day = 1; g.t = 0; g.nx = 6; g.td = lgToday(); g.done = false;
   LG_DISH.forEach(d => { g.menu[d[0]] = lp(d[2]); });                                  // the whole menu at market prices to start with
-  LG_ING.forEach(x => { g.ing[x[0]] = (g.ing[x[0]] | 0) + x[3]; });                     // and one pack of everything in the pantry (a present)
+  LG_ING.forEach(x => lgAdd(p, x[0], x[3]));                                             // and one pack of everything in the pantry (a present)
   return true;
 }
 
@@ -89,7 +123,9 @@ function lgTick() {
   const p = S.cur;
   if (!p || S.view !== 'lounge') { clearInterval(lgTimer); lgTimer = 0; if (p && p.lg && lgSaveN) { lgSaveN = 0; lgSave(); } return; }
   if (!p.lg || !p.lg.own || !p.lg.open || p.lg.done || lgPaused()) return;
-  const ch = lgStep(p, 1);
+  const ch = lgStep(p, 1), m = lgMeal(Math.min(p.lg.t, LG_DAY - 1)).id;
+  if (S.lgMeal && S.lgMeal !== m) { S.lgMeal = m; render(); if (lgMealSay(m)) sfx.bell(); return; }   // v29: a new meal time: the menu board and the light change
+  S.lgMeal = m;
   lgClockPaint(p);
   if (ch) { lgRefresh(); }
   if (++lgSaveN >= 10 || ch === 'save') { lgSaveN = 0; lgSave(); }
@@ -129,7 +165,7 @@ function lgStep(p, n) {
 function lgNewGroup(p, meal, r) {
   const g = p.lg, ks = Object.keys(LG_KINDS).filter(k => LG_KINDS[k].meals.includes(meal)), kind = ks[Math.floor(r() * ks.length)], K = LG_KINDS[kind];
   const menu = lgMenuFor(p, meal); if (!menu.length) return null;
-  const n = K.n[0] + Math.floor(r() * (K.n[1] - K.n[0] + 1)), want = [], seed = ++g.seq;
+  const n = Math.min(LG_SEATS, K.n[0] + Math.floor(r() * (K.n[1] - K.n[0] + 1))), want = [], seed = ++g.seq;
   for (let i = 0; i < n; i++) {
     const bud = K.bud * (.9 + r() * .4);                                                     // hidden: how much they pay for a dish compared with its market price
     const ok = menu.filter(d => lgPrice(p, d[0]) <= lp(d[2]) * bud);
@@ -138,7 +174,7 @@ function lgNewGroup(p, meal, r) {
     if (r() < K.two) { const drinks = ok.filter(x => x[0] !== d[0]); if (drinks.length) want.push(drinks[Math.floor(r() * drinks.length)][0]); }
   }
   if (!want.length) { if (S.view === 'lounge') toast(t('lgDear'), '💸'); return null; }
-  return { id: g.day + '-' + seed, seed, kind, n, st: 'in', t0: g.t, tk: 0, te: 0, want: want.slice(0, 4), made: want.slice(0, 4).map(() => false), pat: K.pat * (lgEasy(p) ? 2 : 1), mad: 0 };
+  return { id: g.day + '-' + seed, seed, kind, n, st: 'in', t0: g.t, tk: 0, te: 0, want: want.slice(0, 6), made: want.slice(0, 6).map(() => false), pat: K.pat * (lgEasy(p) ? 2 : 1), mad: 0 };
 }
 
 /* ---------- the screen ---------- */
@@ -166,6 +202,7 @@ function lgClockHtml(p) {
     '<div class="lgbar"><div class="lgsegs">' + seg + '</div><div class="xp"><i style="width:' + pc.toFixed(1) + '%"></i></div></div>' +
     (!g.open ? '<small class="muted">' + t('lgPaused') + '</small>' : '') + '</div>';
 }
+function lgMealSay(m) { if (S.view !== 'lounge') return false; toast(t('lgNowMeal', { n: t('lgm_' + m) }), LG_MEALS.find(x => x[0] === m)[1]); return true; }
 const lgMin = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 function lgClockPaint(p) { const el = $('#lgclock'); if (el) el.outerHTML = lgClockHtml(p); }
 function lgPanelHtml(p) {
@@ -184,7 +221,7 @@ function lgPanelHtml(p) {
 function lgSaleHtml(p) {
   const ok = lgOpenOk(p), price = lp(LG_BUY.usd);
   return '<div class="whbuy lgsale"><span class="te2">🍽️</span><div class="gr"><b>' + t('lgSaleT') + '</b><small class="muted">' + t('lgSaleH') + '</small></div></div>' +
-    '<div class="whcap"><p class="small" style="margin:0">🍳 ' + t('lgm_bk') + ' · ☕ ' + t('lgm_cafe') + ' · <span class="muted">🍝 ' + t('lgm_lunch') + ' · 🌙 ' + t('lgm_dinner') + ' (' + t('rdSoon') + ')</span></p>' +
+    '<div class="whcap"><p class="small" style="margin:0">' + LG_MEALS.map(m => m[1] + ' ' + t('lgm_' + m[0])).join(' · ') + '</p>' +
     '<p class="small">' + t('lgSaleL') + '</p>' +
     (ok ? '<button class="btn big gold" data-act="lgBuy">' + t('lgBuyB', { n: money(price) }) + '</button>' + (p.cash < price ? '<p class="muted small center">' + t('lgSave', { n: money(price - p.cash) }) + (loanOn(p) ? ' ' + t('lgBank') : '') + '</p>' : '')
       : '<button class="btn big" disabled>🔒 ' + t('level', { n: LG_BUY.lv }) + '</button><p class="muted small center">' + t('lgEarlyH') + '</p>') + '</div>';
@@ -276,7 +313,8 @@ function lgCostHtml(p, id) {
 function lgPantryHtml(p) {
   return '<div data-lgp="1"><h2>🧺 ' + t('lgPantryT') + '</h2><p class="muted small">' + t('lgPantryH') + '</p>' +
     LG_ING.map(x => { const n = lgStock(p, x[0]), uses = LG_DISH.filter(d => d[4].includes(x[0])).map(d => d[1]).join('');
-      return '<div class="whrow"><b class="gr">' + x[1] + ' ' + t('lgi_' + x[0]) + ' <small class="muted">' + uses + '</small></b><small class="' + (n < 3 ? 'neg' : 'muted') + '">' + bdi(String(n)) + '</small>' +
+      const fr = n ? lgFreshLeft(p, x[0]) : null, fresh = fr == null ? (x[4] ? '' : ' · ♾️') : ' · ' + (fr <= 1 ? '<b class="neg">⏳ ' + t(fr <= 0 ? 'lgOffToday' : 'lgOffTmw') + '</b>' : '⏳ ' + t('lgFreshN', { n: bdi(String(fr)) }));
+      return '<div class="whrow"><b class="gr">' + x[1] + ' ' + t('lgi_' + x[0]) + ' <small class="muted">' + uses + fresh + '</small></b><small class="' + (n < 3 ? 'neg' : 'muted') + '">' + bdi(String(n)) + '</small>' +
         '<button class="btn sm gold" data-act="lgPack" data-v="' + x[0] + '">+' + bdi(String(x[3])) + ' · ' + money(lgPack(x[0])) + '</button></div>'; }).join('') +
     '<button class="btn big" data-act="closeSheet">' + t('done') + '</button></div>';
 }
@@ -285,10 +323,10 @@ function lgDayHtml(p) {
   const r = (e, k, v, neg) => '<div class="tot"><span>' + e + ' ' + t(k) + '</span><b class="' + (neg ? 'neg' : '') + '">' + v + '</b></div>';
   return '<div data-lgp="1"><h2>🌙 ' + t('lgDayT', { n: bdi(String(g.day)) }) + '</h2>' +
     r('🍽️', 'lgServed', bdi(String(d.n))) + r('🛒', 'lgSales', '+' + money(d.sales)) + r('💛', 'lgTips', '+' + money(d.tips)) + r('🥣', 'lgFood', '−' + money(d.used), true) +
-    (d.waste ? '<p class="muted small">🗑️ ' + t('lgWasteL', { n: money(d.waste) }) + '</p>' : '') +
+    (d.waste ? '<p class="muted small">🗑️ ' + t('lgWasteL', { n: money(d.waste) }) + '</p>' : '') + (d.off && d.off.length ? '<p class="muted small">🥀 ' + t('lgOffL', { e: d.off.map(([k, n]) => lgIng(k)[1] + '×' + n).join(' ') }) + '</p>' : '') +
     '<div class="tot big"><span>' + (prof >= 0 ? '✅ ' : '⚠️ ') + t('lgProfitDay') + '</span><b class="' + (prof < 0 ? 'neg' : 'pos') + '">' + (prof < 0 ? '−' : '+') + money(Math.abs(prof)) + '</b></div>' +
     (d.lost ? '<p class="small">😠 ' + t('lgLostL', { n: bdi(String(d.lost)) }) + '</p>' : '') + (d.price ? '<p class="small">💸 ' + t('lgDearL', { n: bdi(String(d.price)) }) + '</p>' : '') +
-    '<p class="muted small">' + t(d.lost ? 'lgTipFast' : d.used > d.sales * .6 ? 'lgTipPrice' : 'lgTipGood') + '</p>' +
+    '<p class="muted small">' + t(d.off && d.off.length ? 'lgTipFresh' : d.lost ? 'lgTipFast' : d.used > d.sales * .6 ? 'lgTipPrice' : 'lgTipGood') + '</p>' +
     '<button class="btn big gold" data-act="lgNext">☀️ ' + t('lgNextB') + '</button></div>';
 }
 
@@ -323,7 +361,7 @@ Object.assign(ACT, {
     const R = lgDish(x.want[M.j])[4], k = d.v;
     if (!lgStock(p, k)) { toast(t('lgNeed', { e: lgIng(k)[1] }), '🧺'); sfx.err(); return; }
     if (R[M.k] === k) {
-      p.lg.ing[k] = lgStock(p, k) - 1; M.used.push(k); M.k++; sfx.pop();
+      lgUse(p, k); M.used.push(k); M.k++; sfx.pop();
       if (M.k >= R.length) {                                                                     // the dish is ready
         x.made[M.j] = true; p.lg.td.used = rnd(p.lg.td.used + lgCost(x.want[M.j])); S.lgMk = null; sfx.star();
         await lgSave(); lgRefresh(); sheet(lgTableHtml(p, M.i)); return;
@@ -393,7 +431,7 @@ Object.assign(ACT, {
   async lgPack(d) {
     const p = S.cur, x = lgIng(d.v); if (!x) return;
     const price = lgPack(x[0]); if (p.cash < price) { toast(t('notEnough'), '⚠️'); sfx.err(); return; }
-    pay(p, price, 'lgbuy'); p.lg.ing[x[0]] = lgStock(p, x[0]) + x[3]; sfx.cha();
+    pay(p, price, 'lgbuy'); lgAdd(p, x[0], x[3]); sfx.cha();
     await lgSave(); sheet(lgPantryHtml(p)); lgRefresh();
   },
   lgDay() { sheet(lgDayHtml(S.cur)); },
@@ -401,14 +439,16 @@ Object.assign(ACT, {
     const p = S.cur, g = p.lg; if (!g.done) return;
     g.hist = g.hist.concat([Object.assign({ day: g.day }, g.td)]).slice(-14);
     g.day++; g.t = 0; g.nx = 6; g.td = lgToday(); g.done = false; g.tables = g.tables.map(() => null);
+    const off = lgSpoil(p);
     sfx.up(); await lgSave(); closeSheet(); render(); toast(t('lgNewDay', { n: g.day }), '☀️');
+    if (off.length) toast(t('lgWentOff', { e: off.map(([k, n]) => lgIng(k)[1] + '×' + n).join(' ') }), '🗑️');
   }
 });
 function lgFocus() { setTimeout(() => { const i = $('#lgin'); if (i) i.focus(); }, 60); }
 /* Starter: missing packs are bought by the app (it still costs money) */
 function lgAutoBuy(p) {
   if (!lgEasy(p) || !p.lg || !p.lg.own) return false; let ch = false;
-  LG_ING.forEach(x => { if (lgStock(p, x[0]) < 2 && LG_DISH.some(d => lgOnMenu(p, d[0]) && d[4].includes(x[0])) && p.cash >= lgPack(x[0])) { pay(p, lgPack(x[0]), 'lgbuy'); p.lg.ing[x[0]] = lgStock(p, x[0]) + x[3]; ch = true; } });
+  LG_ING.forEach(x => { if (lgStock(p, x[0]) < 2 && LG_DISH.some(d => lgOnMenu(p, d[0]) && d[4].includes(x[0])) && p.cash >= lgPack(x[0])) { pay(p, lgPack(x[0]), 'lgbuy'); lgAdd(p, x[0], x[3]); ch = true; } });
   return ch;
 }
 VIEWS.lounge = loungeView;

@@ -722,3 +722,16 @@ Object.assign(I18N.ar, {
   lgTipFast: 'نصيحة: خذ الطلبات بسرعة عندما يصل الزبائن. الخدمة السريعة تعني بقشيشًا أكبر.', lgTipPrice: 'نصيحة: أكلك يكلّف كثيرًا مقارنة بأسعارك. راجع القائمة.', lgTipGood: 'يوم رائع! كان زبائنك سعداء.',
   lgSaleSign: 'للبيع', lgNextB: 'ابدأ اليوم التالي', lgNewDay: 'بدأ اليوم {n}. وقت الفطور!'
 });
+/* v29: lunch and dinner, families, fresh food goes off */
+Object.assign(I18N.en, {
+  lgd_sandwich: 'Cheese sandwich', lgd_pizza: 'Pizza slice', lgd_salad: 'Salad', lgd_couscous: 'Chicken couscous', lgd_soup: 'Vegetable soup', lgd_grill: 'Grilled chicken', lgd_pastadish: 'Pasta', lgd_flan: 'Caramel flan',
+  lgi_cheese: 'Cheese', lgi_tomato: 'Tomatoes', lgi_lettuce: 'Lettuce', lgi_chicken: 'Chicken', lgi_semolina: 'Semolina', lgi_carrot: 'Carrots', lgi_pizzadough: 'Pizza dough', lgi_potato: 'Potatoes', lgi_pasta: 'Dry pasta',
+  lgk_family: 'a family', lgNowMeal: '{n} time!', lgWentOff: 'Old food went off and was thrown away: {e}', lgOffToday: 'goes off today', lgOffTmw: 'goes off tomorrow', lgFreshN: 'fresh {n} days',
+  lgOffL: 'Thrown away this morning (too old): {e}', lgTipFresh: 'Tip: fresh food only keeps a few days. Buy what you will use soon.'
+});
+Object.assign(I18N.ar, {
+  lgd_sandwich: 'ساندويتش بالجبن', lgd_pizza: 'قطعة بيتزا', lgd_salad: 'سلطة', lgd_couscous: 'كسكس بالدجاج', lgd_soup: 'شوربة خضار', lgd_grill: 'دجاج مشوي', lgd_pastadish: 'معكرونة', lgd_flan: 'فلان بالكراميل',
+  lgi_cheese: 'جبن', lgi_tomato: 'طماطم', lgi_lettuce: 'خس', lgi_chicken: 'دجاج', lgi_semolina: 'سميد', lgi_carrot: 'جزر', lgi_pizzadough: 'عجينة البيتزا', lgi_potato: 'بطاطا', lgi_pasta: 'معكرونة جافة',
+  lgk_family: 'عائلة', lgNowMeal: 'وقت {n}!', lgWentOff: 'فسد أكل قديم ورُمي: {e}', lgOffToday: 'يفسد اليوم', lgOffTmw: 'يفسد غدًا', lgFreshN: 'طازج {n} أيام',
+  lgOffL: 'رُمي هذا الصباح (قديم جدًا): {e}', lgTipFresh: 'نصيحة: الأكل الطازج يبقى أيامًا قليلة فقط. اشترِ ما ستستعمله قريبًا.'
+});

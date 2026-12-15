@@ -669,9 +669,10 @@ function syncHelpers(p, L) {
 /* ---------- v28: the lounge, a room of its own next door (lounge.js runs the game; this draws it and moves the diners) ---------- */
 let LGM = false;                                        // the lounge is on screen (the shop's things wait hidden)
 const LGB = { x0: -4, x1: 4, z0: -3, z1: 3 };
-const LG_T3 = [[-2.4, -.25], [.3, -.25], [-2.4, 1.85], [.3, 1.85]];    // the 4 tables (centres)
+const LG_T3 = [[-2.4, -.25], [.3, -.25], [-2.4, 2.0], [.3, 2.0]];      // the 4 tables (centres)
 const LG_IN = [2.7, -2.75], LG_LANE = [2.2, .85];                     // the door on the back wall, the walkway between the rows
-const lgSeat = (i, s) => { const [x, z] = LG_T3[i]; return [x + (s ? .78 : -.78), z, s ? -Math.PI / 2 : Math.PI / 2]; };
+// v29: 4 seats a table: left, right, back, front (families)
+const lgSeat = (i, s) => { const [x, z] = LG_T3[i]; return s === 0 ? [x - .78, z, Math.PI / 2] : s === 1 ? [x + .78, z, -Math.PI / 2] : s === 2 ? [x, z - .78, 0] : [x, z + .78, Math.PI]; };
 function lgBand(g, id, len, x, z, ry) {                 // the lower wall (zellige) on one stretch of wall
   const d = DADO[id], t = tex(512, 128, (q, w, h) => d.p(q, w, h, {})); t.wrapS = THREE.RepeatWrapping; t.repeat.set(len / 3.6, 1);
   const b = new THREE.Mesh(new THREE.PlaneGeometry(len, .9), own(new THREE.MeshStandardMaterial({ color: '#fff', roughness: .6, map: t }))); b.geometry.userData.own = true; b.position.set(x, .45, z); b.rotation.y = ry; b.receiveShadow = true; g.add(b);
@@ -713,8 +714,8 @@ function buildLounge(p) {
   G.lgTabs = LG_T3.map(([x, z], i) => { const tb = part(grp(x, 0, z, g)), cl = ['#FFFFFF', '#FDE2E4', '#E0F2F1', '#FFF3C4'][i];
     add(CYL(.56, .56, .06, 24), M('#B7794A'), 0, .76, 0, tb); add(CYL(.6, .6, .02, 24), M(cl), 0, .8, 0, tb); add(CYL(.06, .08, .72, 10), M('#5B3A23'), 0, .38, 0, tb); add(CYL(.3, .32, .04, 16), M('#5B3A23'), 0, .02, 0, tb);
     add(CYL(.05, .05, .1, 8), M('#FFFFFF'), .18, .86, -.18, tb); add(SPH(.06, 8, 6), M('#E63946'), .18, .95, -.18, tb);               // a little flower in a vase
-    [0, 1].forEach(s => { const [cx] = lgSeat(i, s), ch = grp(cx - x, 0, 0, tb), k = s ? 1 : -1;
-      add(RB(.46, .07, .46, .03), M('#C98B4F'), 0, .46, 0, ch); add(RB(.07, .55, .46, .03), M('#8B5A33'), k * .22, .78, 0, ch);
+    [0, 1, 2, 3].forEach(s => { const [cx, cz, cr] = lgSeat(i, s), ch = grp(cx - x, 0, cz - z, tb); ch.rotation.y = cr - Math.PI / 2;
+      add(RB(.46, .07, .46, .03), M('#C98B4F'), 0, .46, 0, ch); add(RB(.07, .55, .46, .03), M('#8B5A33'), -.22, .78, 0, ch);
       [[-.19, -.19], [.19, -.19], [-.19, .19], [.19, .19]].forEach(([a, b]) => add(CYL(.025, .025, .44, 6), M('#5B3A23'), a, .22, b, ch)); });
     const lmp = grp(x, 3.95, z, g); add(CYL(.01, .01, .5, 4), M('#374151'), 0, .25, 0, lmp); add(CONE(.28, .25, 16), M('#E9C46A'), 0, -.05, 0, lmp); add(SPH(.08, 8, 6), GLOW('#FFE8A8'), 0, -.17, 0, lmp);
     tb.userData.plates = part(grp(0, 0, 0, tb)); return tb; });
@@ -738,7 +739,7 @@ function lgPlates(tb, x) {
   const P = tb.userData.plates, k = x && (x.st === 'eat' || x.st === 'bill') ? x.st + x.want.join() : '';
   if (P.userData.k === k) return; P.userData.k = k; P.children.slice().forEach(c => { P.remove(c); if (c.material && c.material.map && c.material.userData.own) { c.material.map.dispose(); c.material.dispose(); } });
   if (!k) return;
-  x.want.slice(0, 4).forEach((d, j) => { const a = (j / Math.max(1, x.want.length)) * Math.PI * 2 + .6, px = Math.cos(a) * .3, pz = Math.sin(a) * .3;
+  x.want.slice(0, 6).forEach((d, j) => { const a = (j / Math.max(1, Math.min(6, x.want.length))) * Math.PI * 2 + .6, px = Math.cos(a) * .33, pz = Math.sin(a) * .33;
     add(CYL(.15, .12, .03, 16), M('#FFFFFF'), px, .83, pz, P);
     if (x.st === 'eat') { const e = plane(.26, .26, tex(96, 96, (q, w, h) => { q.font = '76px ' + FONT; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText((lgDish(d) || ['', '🍽️'])[1], w / 2, h / 2 + 4); }), P); own(e.material); e.position.set(px, .98, pz); e.rotation.y = .5; } });
   if (x.st === 'bill') { add(RB(.16, .01, .24, .005), M('#FFFFFF'), .05, .83, .05, P); add(RB(.1, .012, .02, .005), M('#E63946'), .05, .84, .0, P); }
@@ -746,11 +747,15 @@ function lgPlates(tb, x) {
 const diners = new Map();                              // group id -> { ps, ti, ph: 'walk' | 'sit' | 'leave', t0, paths }
 function dinerLook(x, k) {
   const L = randomLook(hash(x.id + ':' + k), true), K = LG_KINDS[x.kind] || {};
-  L.age = x.kind === 'couple' || x.kind === 'grand' || x.kind === 'worker' ? (x.kind === 'grand' ? 'grand' : 'adult') : K.age || L.age; L.pose = 'stand';
+  L.age = x.kind === 'family' ? (k === 0 || (k === 1 && x.n > 3) ? 'adult' : 'kid') : x.kind === 'couple' || x.kind === 'grand' || x.kind === 'worker' ? (x.kind === 'grand' ? 'grand' : 'adult') : K.age || L.age; L.pose = 'stand';
   if (L.age === 'kid' || L.age === 'teen') L.beard = 'none'; if (L.hat === 'cap') L.hat = 'none';
   return L;
 }
-function lgPath(i, s, out) { const [sx, sz, ry] = lgSeat(i, s), P = [LG_IN, [LG_LANE[0], -2.2], [LG_LANE[0], LG_LANE[1]], [sx, LG_LANE[1]], [sx, sz]]; return out ? P.slice().reverse() : P; }
+function lgPath(i, s, out) {
+  const [sx, sz] = lgSeat(i, s), [tx] = LG_T3[i], P = [LG_IN, [LG_LANE[0], -2.2], [LG_LANE[0], LG_LANE[1]]];
+  if (s < 2) P.push([sx, LG_LANE[1]], [sx, sz]); else P.push([tx - 1.25, LG_LANE[1]], [tx - 1.25, sz], [sx, sz]);      // v29: the back and front seats are reached from the side
+  return out ? P.slice().reverse() : P;
+}
 function syncDiners(p) {
   const T = (p.lg && p.lg.tables) || [], want = new Map(); T.forEach((x, i) => { if (x) want.set(x.id, [x, i]); });
   for (const [id, d] of diners) if (!want.has(id)) { d.ps.forEach(drop); diners.delete(id); }
@@ -765,7 +770,7 @@ function syncDiners(p) {
   diners.forEach(d => d.ps.forEach(o => { o.visible = LGM; }));
 }
 function lgSit(o, i, k) {
-  const [x, z, ry] = lgSeat(i, k % 2), U = o.userData; o.position.set(x, .48 - .52 * U.body.scale.y, z); o.rotation.y = ry;
+  const [x, z, ry] = lgSeat(i, k % LG_SEATS), U = o.userData; o.position.set(x, .48 - .52 * U.body.scale.y, z); o.rotation.y = ry;
   U.legs.forEach(l => l.rotation.x = -1.45); U.arms.forEach((a, n) => { a.rotation.x = -.95; a.rotation.z = (n ? 1 : -1) * .1; }); U.body.position.y = 0;
 }
 function animDiners(now, T) {
@@ -776,7 +781,7 @@ function animDiners(now, T) {
       if (d.ph === 'sit' || (d.ph === 'walk' && d.done && d.done[k])) { lgSit(o, d.ti, k);
         if (x && x.st === 'eat') { U.arms[k % 2 ? 1 : 0].rotation.x = -1.2 + Math.sin(T * 5 + k) * .35; }
         if (U.head) U.head.rotation.y = Math.sin(T * .7 + k * 2) * .3; blink(U, T, k + 5); return; }
-      const P = lgPath(d.ti, k % 2, d.ph === 'leave'), len = plen(P), kk = Math.max(0, el) * WALK / len;
+      const P = lgPath(d.ti, k % LG_SEATS, d.ph === 'leave'), len = plen(P), kk = Math.max(0, el) * WALK / len;
       if (el < 0) { o.visible = d.ph === 'leave'; if (d.ph === 'leave') lgSit(o, d.ti, k); else o.position.set(LG_IN[0], 0, LG_IN[1]); return; }
       o.visible = true;
       if (kk >= 1) { if (d.ph === 'walk') { (d.done = d.done || {})[k] = 1; lgSit(o, d.ti, k); } else o.visible = false; return; }
@@ -961,7 +966,7 @@ function sync() {
     const lm = p.lg && typeof lgMeal === 'function' ? lgMeal(Math.min(p.lg.t || 0, LG_DAY - 1)) : null, bs = sig([lm && lm.id, p.lg && p.lg.menu, S.lang, curCode(), document.dir]);
     if (built.lgb !== bs || !G._lgb) { drop(G._lgb); G._lgb = buildLgBoard(p); scene.add(G._lgb); built.lgb = bs; }
     G._lg.visible = true; G._lgb.visible = true; scene.background = G._bg || (G._bg = sky());
-    const eve = isEve(); hemi.intensity = eve ? 1.0 : 1.9; hemi.color.set(eve ? '#E9D8FF' : '#FFFFFF'); sun.intensity = eve ? .7 : 2.4; sun.color.set('#FFE7C4'); lampL.intensity = eve ? 10 : 4; lampL.distance = 9;
+    const eve = isEve() || (lm && lm.id === 'dinner'); hemi.intensity = eve ? 1.0 : 1.9; hemi.color.set(eve ? '#E9D8FF' : '#FFFFFF'); sun.intensity = eve ? .7 : 2.4; sun.color.set(eve ? '#AFC3FF' : '#FFE7C4'); lampL.intensity = eve ? 10 : 4; lampL.distance = 9;   // v29: dinner is in the evening light
     syncKeeper(p, cs); keeper.position.set(-2.0, 0, -2.72); keeper.rotation.y = 0; keeper.visible = true;
     for (const [, q] of pets) q.o.visible = false; helpers.forEach(o => { o.visible = false; });
     syncDiners(p);
