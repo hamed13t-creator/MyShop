@@ -6,6 +6,7 @@ document.addEventListener('click', e => {
   if (!el || el.disabled || S.busy) return;
   const f = ACT[el.dataset.act];
   if (!f) return;
+  if (S.fbell && el.closest('#fbell .fbl')) { S.fbell = false; const w = $('#fbell'); if (w) w.classList.remove('on'); }    // v31: a button in a notification closes the list
   sfx.tick();
   const r = f(el.dataset, el, e);
   if (r && typeof r.then === 'function') {        // async actions lock the screen until done, so a double tap cannot repeat them

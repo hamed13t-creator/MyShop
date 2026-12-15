@@ -137,7 +137,7 @@ function lgBuy(p) {
 /* ---------- the lounge clock: one lounge second per real second, only while the lounge screen shows and nothing pauses it ---------- */
 let lgTimer = 0, lgSaveN = 0;
 function lgStart() { if (!lgTimer) lgTimer = setInterval(lgTick, 1000); }
-function lgPaused() { return document.hidden || !!document.querySelector('#ov [data-lgp]'); }   // sheets with maths or shopping stop the clock
+function lgPaused() { return document.hidden || !!S.lgArr || !!document.querySelector('#ov [data-lgp]'); }   // v33: and while the kid arranges the lounge   // sheets with maths or shopping stop the clock
 function lgTick() {
   const p = S.cur;
   if (!p || S.view !== 'lounge') { clearInterval(lgTimer); lgTimer = 0; if (p && p.lg && lgSaveN) { lgSaveN = 0; lgSave(); } return; }
@@ -228,10 +228,19 @@ function lgNewGroup(p, meal, r) {
 
 /* ---------- the screen ---------- */
 function loungeView() {
-  const p = S.cur, g = lgNorm(p);
-  return '<div class="whwrap lgwrap">' + head('🍽️ ' + t('lgT'), '<span class="pill gold">' + ic('coin', 14) + ' ' + money(p.cash) + '</span>', 'toShop') +
+  const p = S.cur, g = lgNorm(p), F = S.lgFull = landOn();          // v31: sideways, the lounge fills the screen (bar on top, the clock, the tables in a drawer)
+  if (S.lgArr && !g.own) S.lgArr = false;
+  document.body.classList.toggle('lgfull', F); document.body.classList.toggle('lgarr', !!S.lgArr);     // v33: the Arrange screen
+  if (F && !g.own) { S.lgDraw = true; S.lgSale = true; } else if (g.own && S.lgSale) { S.lgDraw = false; S.lgSale = false; }    // the sale opens the drawer; once bought it starts closed
+  return '<div class="whwrap lgwrap' + (F ? ' lgf' : '') + (S.lgArr ? ' lgarr' : '') + '">' + head('🍽️ ' + t('lgT'), '<span class="pill gold">' + ic('coin', 14) + ' ' + money(p.cash) + '</span>', 'toShop') +
     '<div class="whmain"><div class="whroomw"><div class="room whr lgr" id="room" data-mode="lounge"><button class="whback" data-act="toShop">🏪 ' + t('backShop') + '</button>' +
-    lgTablesHtml(p) + '</div></div><div class="whpanel" id="lgpanel">' + (g.own ? lgPanelHtml(p) : lgSaleHtml(p)) + '</div></div></div>';
+    lgTablesHtml(p) + (S.lgArr ? lgArrHtml() : '') + '</div></div>' + (F && g.own ? lgClockHtml(p) : '') +
+    (F ? '<div class="lgdraw' + (S.lgDraw ? ' on' : '') + '" id="lgdraw"><button class="fdt" data-act="lgDraw" aria-expanded="' + !!S.lgDraw + '"><i class="fdh"></i>' + lgDrawTab(p) + '</button>' : '') +
+    '<div class="whpanel" id="lgpanel">' + (g.own ? lgPanelHtml(p, F) : lgSaleHtml(p)) + '</div>' + (F ? '</div>' : '') + '</div></div>';
+}
+function lgDrawTab(p) {       // v31: the drawer's handle: tables that need the kid
+  const g = p.lg, n = g.tables.filter(x => x && ['order', 'wait', 'bill'].includes(x.st)).length;
+  return g.own ? '📋 <span>' + t('lgTablesT') + '</span>' + (n ? '<b class="fdn">' + bdi(String(n)) + '</b>' : '') + '<i class="fda">' + (S.lgDraw ? '▼' : '▲') + '</i>' : '🍽️ <span>' + t('lgSaleT') + '</span><i class="fda">' + (S.lgDraw ? '▼' : '▲') + '</i>';
 }
 /* the tables: tap areas on the 3D tables (and the classic drawing without 3D) */
 function lgTablesHtml(p) {
@@ -253,8 +262,13 @@ function lgClockHtml(p) {
 }
 function lgMealSay(m) { if (S.view !== 'lounge') return false; toast(t('lgNowMeal', { n: t('lgm_' + m) }), LG_MEALS.find(x => x[0] === m)[1]); return true; }
 const lgMin = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
-function lgClockPaint(p) { const el = $('#lgclock'); if (el) el.outerHTML = lgClockHtml(p); }
-function lgPanelHtml(p) {
+function lgClockPaint(p) {          // v31: each second only the time and the bar change; the Pause button stays put under the finger
+  const el = $('#lgclock'); if (!el) return; const d = document.createElement('div'); d.innerHTML = lgClockHtml(p); const n = d.firstElementChild;
+  const key = x => [...x.querySelectorAll('button,.lgseg.on,small')].map(e => e.outerHTML).join('');
+  const b0 = el.querySelector('b.gr'), b1 = n.querySelector('b.gr'), x0 = el.querySelector('.xp i'), x1 = n.querySelector('.xp i');
+  if (b0 && b1 && x0 && x1 && key(n) === key(el)) { if (b0.innerHTML !== b1.innerHTML) b0.innerHTML = b1.innerHTML; x0.style.width = x1.style.width; } else el.replaceWith(n);
+}
+function lgPanelHtml(p, noClock) {
   const g = p.lg, td = g.td;
   const row = (x, i) => {
     const K = x && LG_KINDS[x.kind];
@@ -262,10 +276,10 @@ function lgPanelHtml(p) {
     const btn = !x || x.st === 'in' || x.st === 'out' ? '' : '<button class="btn sm' + (x.st === 'bill' ? ' gold' : x.st === 'order' ? ' blue' : '') + '" data-act="lgTable" data-t="' + i + '">' + t('lgB_' + (x.st === 'wait' && x.made.every(Boolean) ? 'ready' : x.st)) + '</button>';
     return '<div class="whrow lgrow"><b class="gr">' + bdi(String(i + 1)) + ' · ' + (K ? K.e + ' ' : '🪑 ') + '<small>' + what + '</small></b>' + (x && (x.st === 'order' || x.st === 'wait') ? '<span class="lgmood">' + lgMood(x, g.t) + '</span>' : '') + (btn || '<span></span>') + '</div>';
   };
-  return lgClockHtml(p) + (g.done ? '<button class="btn big gold" data-act="lgDay">🌙 ' + t('lgSeeDay') + '</button>' : '') +
+  return (noClock ? '' : lgClockHtml(p)) + (g.done ? '<button class="btn big gold" data-act="lgDay">🌙 ' + t('lgSeeDay') + '</button>' : '') +
     '<div class="whlist">' + g.tables.map(row).join('') + '</div>' +
     '<div class="lgacts"><button class="btn sm blue" data-act="lgMenu">📋 ' + t('lgMenuT') + '</button><button class="btn sm" data-act="lgPantry">🧺 ' + t('lgPantryT') + '</button>' +
-    '<button class="btn sm ghost" data-act="lgStaff">👥 ' + t('lgStaffB') + lgStaffPics(p) + '</button>' + (g.terr ? '' : '<button class="btn sm ghost" data-act="lgTerr">⛱️ ' + t('lgTerrT') + '</button>') + '</div>' +
+    '<button class="btn sm ghost" data-act="lgDecor">🎨 ' + t('lgDecB') + '</button><button class="btn sm ghost" data-act="lgStaff">👥 ' + t('lgStaffB') + lgStaffPics(p) + '</button>' + (g.terr ? '' : '<button class="btn sm ghost" data-act="lgTerr">⛱️ ' + t('lgTerrT') + '</button>') + '</div>' +
     '<div class="whcap lgtoday"><b>' + t('lgTodayT') + '</b><div class="lgstats"><span>🍽️ ' + bdi(String(td.n)) + '</span><span>🛒 ' + money(td.sales) + '</span><span>💛 ' + money(td.tips) + '</span><span>🥣 −' + money(td.used) + '</span>' + (td.lost ? '<span>😠 ' + bdi(String(td.lost)) + '</span>' : '') + (lgWageDue(p) ? '<span>👥 −' + money(lgWageDue(p)) + '</span>' : '') + '</div></div>';
 }
 function lgSaleHtml(p) {
@@ -280,8 +294,9 @@ function lgSaleHtml(p) {
 function lgRefresh() {
   const p = S.cur; if (!p || S.view !== 'lounge') return;
   const pn = $('#lgpanel'), tb = $('.lgtabs');
-  if (pn) pn.innerHTML = p.lg.own ? lgPanelHtml(p) : lgSaleHtml(p);
-  if (tb) { tb.outerHTML = lgTablesHtml(p); if (window.ROOM3D && ROOM3D.on && ROOM3D.lgBind) ROOM3D.lgBind(); }
+  if (pn) { const h = p.lg.own ? lgPanelHtml(p, S.lgFull) : lgSaleHtml(p); if (pn.dataset.h !== h) { pn.innerHTML = h; pn.dataset.h = h; } }   // v31: only when something changed (a button is not swapped under the finger every second)
+  const dt = $('#lgdraw .fdt'); if (dt) dt.innerHTML = '<i class="fdh"></i>' + lgDrawTab(p);
+  if (tb) { const h = lgTablesHtml(p); if (tb.dataset.h !== h) { tb.outerHTML = h; const nt = $('.lgtabs'); if (nt) nt.dataset.h = h; if (window.ROOM3D && ROOM3D.on && ROOM3D.lgBind) ROOM3D.lgBind(); } }
   if (window.ROOM3D && ROOM3D.on && ROOM3D.kick) ROOM3D.kick();
   const ov = $('#ov .lgsh'); if (ov) { const i = +ov.dataset.t, x = p.lg.tables[i]; if (ov.dataset.k === 'table') sheet(x ? lgTableHtml(p, i) : lgGoneHtml(i)); if (ov.dataset.k === 'make' && (!x || x.st !== 'wait')) sheet(lgGoneHtml(i)); }
 }
@@ -409,6 +424,7 @@ const lgSave = () => saveP().catch(failToast);
 function lgAnsOk(v, want) { return isFinite(v) && Math.abs(v - want) <= minUnit() * 1.01 + 1e-9; }
 Object.assign(ACT, {
   lounge() { S.full = false; S.fmenu = false; closeSheet(); setView('lounge'); },
+  lgDraw() { S.lgDraw = !S.lgDraw; const d = $('#lgdraw'); if (d) { d.classList.toggle('on', S.lgDraw); d.querySelector('.fdt').innerHTML = '<i class="fdh"></i>' + lgDrawTab(S.cur); } },   // v31
   async lgBuy() {
     const p = S.cur, r = lgBuy(p);
     if (r === null) { toast(t('notEnough'), '⚠️'); sfx.err(); return; }
