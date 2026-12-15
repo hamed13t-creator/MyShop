@@ -498,7 +498,7 @@ function turnCard() {
 function topBarHtml(p, mode) {
   const [xi, xn] = xpIn(p), lg = mode === 'lounge';
   let go = '';
-  if (lg) go = '<button class="fgo shop" data-act="toShop">🏪 ' + t('goShop') + '</button>';
+  if (lg) go = (p.lg && p.lg.own ? '<button class="fx flgdec" data-act="lgDecor" aria-label="' + t('lgDecT') + '">🎨</button>' : '') + '<button class="fgo shop" data-act="toShop">🏪 ' + t('goShop') + '</button>';   // v33: the lounge's own decor
   else if (lgOn(p)) go = '<button class="fgo" data-act="lounge">🍽️ ' + (p.lg && p.lg.own ? t('goLounge') : lgOpenOk(p) ? t('goLounge') + ' ✨' : t('goLounge') + ' 🔒 ' + bdi(t('level', { n: LG_BUY.lv }))) + '</button>';
   return '<span class="fcash" id="fcash">' + ic('coin', 16) + ' <b>' + money(p.cash) + '</b></span>' + (feat(p, 'jars') ? '<button class="fcash fjar" data-act="fmGo" data-v="jars">🫙 ' + money(p.jars.save) + '</button>' : '') +
     '<button class="fcash flv" data-act="fmGo" data-v="goals">⭐ ' + bdi(String(level(p))) + '<i><i style="width:' + Math.round(xi / xn * 100) + '%"></i></i></button>' +
@@ -541,7 +541,7 @@ function notePop(text, more) {
 function fullBar() {
   let b = $('#fullbar');
   if (!S.full && !(S.view === 'lounge' && S.lgFull)) {
-    if (b) b.remove(); const m = $('#fmenu'); if (m) m.remove(); S.fmenu = false; document.body.classList.remove('fullv', 'portrait', 'fill3', 'lgfull'); bellSync(S.cur); camBtns(false); return; }
+    if (b) b.remove(); const m = $('#fmenu'); if (m) m.remove(); S.fmenu = false; document.body.classList.remove('fullv', 'portrait', 'fill3', 'lgfull', 'lgarr'); bellSync(S.cur); camBtns(false); return; }
   if (!b) { b = document.createElement('div'); b.id = 'fullbar'; document.body.appendChild(b); }
   const p = S.cur;
   if (!S.full) {                                                   // v31: the lounge's bar

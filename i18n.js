@@ -767,11 +767,19 @@ Object.assign(I18N.ar, {
 // v31: the game plays sideways; Go to Lounge; notifications; the products drawer
 Object.assign(I18N.en, {
   turnT: 'Turn your phone sideways to play', turnH: 'The shop and the lounge play in landscape, like most games. Forms and parent screens still work upright.',
+  lgDecT: 'Lounge decor', lgDecB: 'Decor', lgDecH: 'The lounge has its own look. Wallpaper, floors and lower walls you already bought for the shop are free here. Plants and wall things are bought for the lounge.',
+  lgArrB: 'Arrange the lounge', lgArrT: 'Arrange the lounge', lgArrH: 'drag a table, a plant or a picture', lgFits: '✓ fits', lgClothT: 'Table cloths', lgPlantsT: 'Plants', lgPlace: 'Place', lgStored: '{n} in storage',
+  lgW_out: 'Keep it inside the room', lgW_nogo: 'Keep the counter and the door free', lgW_hit: 'Something is already there', lgW_path: 'Guests could not reach a table', lgW_wall: 'No room on the wall here', lgW_busy: 'Guests sit at this table',
+  lgMax: 'That is the most the lounge can hold', lgBoughtStore: 'Bought! It waits in storage until you make room.', lgRoomFull: 'No free spot. Make room on the Arrange screen.', lgArrSaved: 'The lounge is arranged!', lgArrNo3d: 'Arranging needs the 3D look',
   turnL: 'Turn the room left', turnR: 'Turn the room right', turnUp: 'Play upright anyway', goLounge: 'Go to Lounge', goShop: 'Go to Shop', nTitle: 'Notifications', nNone: 'Nothing new. Your shop is running fine!',
   nOrders: '{n} orders waiting', nOpen: 'Open', nProducts: 'Products', lgTablesT: 'Tables'
 });
 Object.assign(I18N.ar, {
   turnT: 'أدِر هاتفك جانبيًا لتلعب', turnH: 'المتجر والمطعم يُلعبان بالعرض، مثل معظم الألعاب. الاستمارات وشاشات الوالدين تعمل والهاتف قائم.',
+  lgDecT: 'ديكور المطعم', lgDecB: 'الديكور', lgDecH: 'للمطعم مظهره الخاص. ورق الجدران والأرضيات والجدران السفلية التي اشتريتها للمتجر مجانية هنا. النباتات وأشياء الجدار تُشترى للمطعم.',
+  lgArrB: 'رتّب المطعم', lgArrT: 'رتّب المطعم', lgArrH: 'اسحب طاولة أو نبتة أو صورة', lgFits: '✓ مناسب', lgClothT: 'مفارش الطاولات', lgPlantsT: 'النباتات', lgPlace: 'ضع', lgStored: '{n} في المخزن',
+  lgW_out: 'أبقه داخل الغرفة', lgW_nogo: 'اترك المنضدة والباب فارغين', lgW_hit: 'يوجد شيء هنا', lgW_path: 'لا يستطيع الزبائن الوصول إلى طاولة', lgW_wall: 'لا مكان على الجدار هنا', lgW_busy: 'يجلس زبائن على هذه الطاولة',
+  lgMax: 'هذا أقصى ما يتسع له المطعم', lgBoughtStore: 'تم الشراء! ينتظر في المخزن حتى تفسح مكانًا.', lgRoomFull: 'لا مكان فارغ. أفسح مكانًا في شاشة الترتيب.', lgArrSaved: 'تم ترتيب المطعم!', lgArrNo3d: 'الترتيب يحتاج المظهر ثلاثي الأبعاد',
   turnL: 'أدر الغرفة لليسار', turnR: 'أدر الغرفة لليمين', turnUp: 'العب والهاتف قائم', goLounge: 'إلى المطعم', goShop: 'إلى المتجر', nTitle: 'الإشعارات', nNone: 'لا جديد. متجرك يعمل جيدًا!',
   nOrders: '{n} طلبات تنتظر', nOpen: 'افتح', nProducts: 'المنتجات', lgTablesT: 'الطاولات'
 });

@@ -95,7 +95,7 @@ const ACT = {
 
   open(d) { return openProfile(d.id); },
   home() { S.cur = null; S.cart = []; applyTheme(S.theme, ACCENTS[0]); setView('picker'); },
-  toShop() { closeSheet(); S.cart = []; S.coupon = null; S.shopper = null; setView('shop'); },
+  toShop() { closeSheet(); S.lgArr = false; document.body.classList.remove('lgarr'); S.cart = []; S.coupon = null; S.shopper = null; setView('shop'); },
   customize() { S.draft = Object.assign({}, S.cur); S.back = 'shop'; setView('pform'); },
   pickLvl(d) { syncDraft(); S.draft.lvl = d.v; render(); },
   pickMascot(d) { syncDraft(); S.draft.mascot = d.k; render(); },

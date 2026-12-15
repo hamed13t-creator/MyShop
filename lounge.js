@@ -137,7 +137,7 @@ function lgBuy(p) {
 /* ---------- the lounge clock: one lounge second per real second, only while the lounge screen shows and nothing pauses it ---------- */
 let lgTimer = 0, lgSaveN = 0;
 function lgStart() { if (!lgTimer) lgTimer = setInterval(lgTick, 1000); }
-function lgPaused() { return document.hidden || !!document.querySelector('#ov [data-lgp]'); }   // sheets with maths or shopping stop the clock
+function lgPaused() { return document.hidden || !!S.lgArr || !!document.querySelector('#ov [data-lgp]'); }   // v33: and while the kid arranges the lounge   // sheets with maths or shopping stop the clock
 function lgTick() {
   const p = S.cur;
   if (!p || S.view !== 'lounge') { clearInterval(lgTimer); lgTimer = 0; if (p && p.lg && lgSaveN) { lgSaveN = 0; lgSave(); } return; }
@@ -229,11 +229,12 @@ function lgNewGroup(p, meal, r) {
 /* ---------- the screen ---------- */
 function loungeView() {
   const p = S.cur, g = lgNorm(p), F = S.lgFull = landOn();          // v31: sideways, the lounge fills the screen (bar on top, the clock, the tables in a drawer)
-  document.body.classList.toggle('lgfull', F);
+  if (S.lgArr && !g.own) S.lgArr = false;
+  document.body.classList.toggle('lgfull', F); document.body.classList.toggle('lgarr', !!S.lgArr);     // v33: the Arrange screen
   if (F && !g.own) { S.lgDraw = true; S.lgSale = true; } else if (g.own && S.lgSale) { S.lgDraw = false; S.lgSale = false; }    // the sale opens the drawer; once bought it starts closed
-  return '<div class="whwrap lgwrap' + (F ? ' lgf' : '') + '">' + head('🍽️ ' + t('lgT'), '<span class="pill gold">' + ic('coin', 14) + ' ' + money(p.cash) + '</span>', 'toShop') +
+  return '<div class="whwrap lgwrap' + (F ? ' lgf' : '') + (S.lgArr ? ' lgarr' : '') + '">' + head('🍽️ ' + t('lgT'), '<span class="pill gold">' + ic('coin', 14) + ' ' + money(p.cash) + '</span>', 'toShop') +
     '<div class="whmain"><div class="whroomw"><div class="room whr lgr" id="room" data-mode="lounge"><button class="whback" data-act="toShop">🏪 ' + t('backShop') + '</button>' +
-    lgTablesHtml(p) + '</div></div>' + (F && g.own ? lgClockHtml(p) : '') +
+    lgTablesHtml(p) + (S.lgArr ? lgArrHtml() : '') + '</div></div>' + (F && g.own ? lgClockHtml(p) : '') +
     (F ? '<div class="lgdraw' + (S.lgDraw ? ' on' : '') + '" id="lgdraw"><button class="fdt" data-act="lgDraw" aria-expanded="' + !!S.lgDraw + '"><i class="fdh"></i>' + lgDrawTab(p) + '</button>' : '') +
     '<div class="whpanel" id="lgpanel">' + (g.own ? lgPanelHtml(p, F) : lgSaleHtml(p)) + '</div>' + (F ? '</div>' : '') + '</div></div>';
 }
@@ -278,7 +279,7 @@ function lgPanelHtml(p, noClock) {
   return (noClock ? '' : lgClockHtml(p)) + (g.done ? '<button class="btn big gold" data-act="lgDay">🌙 ' + t('lgSeeDay') + '</button>' : '') +
     '<div class="whlist">' + g.tables.map(row).join('') + '</div>' +
     '<div class="lgacts"><button class="btn sm blue" data-act="lgMenu">📋 ' + t('lgMenuT') + '</button><button class="btn sm" data-act="lgPantry">🧺 ' + t('lgPantryT') + '</button>' +
-    '<button class="btn sm ghost" data-act="lgStaff">👥 ' + t('lgStaffB') + lgStaffPics(p) + '</button>' + (g.terr ? '' : '<button class="btn sm ghost" data-act="lgTerr">⛱️ ' + t('lgTerrT') + '</button>') + '</div>' +
+    '<button class="btn sm ghost" data-act="lgDecor">🎨 ' + t('lgDecB') + '</button><button class="btn sm ghost" data-act="lgStaff">👥 ' + t('lgStaffB') + lgStaffPics(p) + '</button>' + (g.terr ? '' : '<button class="btn sm ghost" data-act="lgTerr">⛱️ ' + t('lgTerrT') + '</button>') + '</div>' +
     '<div class="whcap lgtoday"><b>' + t('lgTodayT') + '</b><div class="lgstats"><span>🍽️ ' + bdi(String(td.n)) + '</span><span>🛒 ' + money(td.sales) + '</span><span>💛 ' + money(td.tips) + '</span><span>🥣 −' + money(td.used) + '</span>' + (td.lost ? '<span>😠 ' + bdi(String(td.lost)) + '</span>' : '') + (lgWageDue(p) ? '<span>👥 −' + money(lgWageDue(p)) + '</span>' : '') + '</div></div>';
 }
 function lgSaleHtml(p) {

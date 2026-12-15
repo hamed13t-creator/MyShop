@@ -1008,3 +1008,17 @@ body.fullv .toast,body.lgfull .toast{top:calc(60px + env(safe-area-inset-top))}
 .fcam:active{transform:scale(.9)}
 .fcam.end{opacity:.35}
 .room.r3d:not(.arr) .r3c{touch-action:pan-y}
+/* ---------- v33: the lounge's Arrange screen and its decor sheet ---------- */
+.lgarr .lgtabs,.lgarr .whback,.lgarr .whpanel,body.lgarr #lgclock,body.lgarr #lgdraw,body.lgarr #fbell,body.lgarr #fpop,body.lgarr .lgf > header.top{display:none!important}
+body.lgarr #fullbar{display:none}
+.lgarr #room{touch-action:none;-webkit-user-select:none;user-select:none}
+.lgarr #room .r3c{touch-action:none}
+.lgarrtop{position:absolute;z-index:30;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);max-width:92%;background:rgba(30,39,71,.92);color:#fff;border-radius:999px;padding:8px 16px;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+.lgtag{position:absolute;z-index:30;right:calc(70px + env(safe-area-inset-right));bottom:76px;border-radius:999px;padding:7px 14px;font-weight:800;font-size:14px;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.25);pointer-events:none}
+.lgtag.ok{background:#16A34A}.lgtag.bad{background:#DC2626}
+.lgarrbar{position:absolute;z-index:30;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:8px}
+.lgarrbar .btn{width:auto;margin:0;padding:10px 16px;white-space:nowrap;background:#1E2747;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+.lgarrbar .btn.gold{background:#14B8A6}
+.lgarrbar .btn:disabled{opacity:.45;background:#1E2747;color:#fff}
+.lgthing small{min-height:1.2em}
+.lgthing .btn{margin-top:4px}
