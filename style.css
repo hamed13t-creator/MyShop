@@ -870,6 +870,7 @@ body.fullv.fill3::before{background:#1B1F3B}
 .whlist{display:flex;flex-direction:column;gap:6px}
 .whrow{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:14px;padding:8px 10px;box-shadow:var(--sh)}
 .whrow>b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.whrow small{flex:none}
+.whrow.lgpr>b{white-space:normal}.whrow.lgpr>b>small{display:block;margin-top:2px}
 .whbuy{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:16px;padding:10px 12px;box-shadow:var(--sh)}
 .whbuy.on{opacity:.75}.whbuy small{display:block;line-height:1.2}
 .hcard{display:flex;gap:10px;align-items:flex-start;background:var(--card);border-radius:16px;padding:10px 12px;margin:8px 0;box-shadow:var(--sh)}

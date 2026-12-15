@@ -314,7 +314,7 @@ function lgPantryHtml(p) {
   return '<div data-lgp="1"><h2>🧺 ' + t('lgPantryT') + '</h2><p class="muted small">' + t('lgPantryH') + '</p>' +
     LG_ING.map(x => { const n = lgStock(p, x[0]), uses = LG_DISH.filter(d => d[4].includes(x[0])).map(d => d[1]).join('');
       const fr = n ? lgFreshLeft(p, x[0]) : null, fresh = fr == null ? (x[4] ? '' : ' · ♾️') : ' · ' + (fr <= 1 ? '<b class="neg">⏳ ' + t(fr <= 0 ? 'lgOffToday' : 'lgOffTmw') + '</b>' : '⏳ ' + t('lgFreshN', { n: bdi(String(fr)) }));
-      return '<div class="whrow"><b class="gr">' + x[1] + ' ' + t('lgi_' + x[0]) + ' <small class="muted">' + uses + fresh + '</small></b><small class="' + (n < 3 ? 'neg' : 'muted') + '">' + bdi(String(n)) + '</small>' +
+      return '<div class="whrow lgpr"><b class="gr">' + x[1] + ' ' + t('lgi_' + x[0]) + ' <small class="muted">' + uses + fresh + '</small></b><small class="' + (n < 3 ? 'neg' : 'muted') + '">' + bdi(String(n)) + '</small>' +
         '<button class="btn sm gold" data-act="lgPack" data-v="' + x[0] + '">+' + bdi(String(x[3])) + ' · ' + money(lgPack(x[0])) + '</button></div>'; }).join('') +
     '<button class="btn big" data-act="closeSheet">' + t('done') + '</button></div>';
 }
