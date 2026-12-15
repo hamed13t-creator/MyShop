@@ -541,12 +541,12 @@ function notePop(text, more) {
 function fullBar() {
   let b = $('#fullbar');
   if (!S.full && !(S.view === 'lounge' && S.lgFull)) {
-    if (b) b.remove(); const m = $('#fmenu'); if (m) m.remove(); S.fmenu = false; document.body.classList.remove('fullv', 'portrait', 'fill3', 'lgfull'); bellSync(S.cur); return; }
+    if (b) b.remove(); const m = $('#fmenu'); if (m) m.remove(); S.fmenu = false; document.body.classList.remove('fullv', 'portrait', 'fill3', 'lgfull'); bellSync(S.cur); camBtns(false); return; }
   if (!b) { b = document.createElement('div'); b.id = 'fullbar'; document.body.appendChild(b); }
   const p = S.cur;
   if (!S.full) {                                                   // v31: the lounge's bar
     const m = $('#fmenu'); if (m) m.remove(); S.fmenu = false; document.body.classList.remove('fullv', 'portrait', 'fill3'); bellSync(p);
-    b.innerHTML = topBarHtml(p, 'lounge'); return; }
+    b.innerHTML = topBarHtml(p, 'lounge'); camBtns(true); return; }
   document.body.classList.add('fullv'); document.body.classList.remove('lgfull');
   const todo = S.orders.filter(o => o.status !== 'delivered').length, land = landOn();
   b.innerHTML = topBarHtml(p, 'shop') + '<button class="fx fbellb" id="fbellb" data-act="fbell" aria-label="' + t('nTitle') + '">🔔</button>' +
@@ -554,8 +554,16 @@ function fullBar() {
     (land ? '' : '<button class="fx" data-act="fullView" aria-label="' + t('fullOff') + '">✕</button><i class="fturn">📱↻ ' + t('fullTurn') + '</i>');
   let m = $('#fmenu'); if (!m) { m = document.createElement('div'); m.id = 'fmenu'; document.body.appendChild(m); }
   m.innerHTML = fmenuHtml(p, todo); m.classList.toggle('on', !!S.fmenu);
-  bellSync(p);
+  bellSync(p); camBtns(!ROOM.edit);
   fullFit();
+}
+/* v32: the two turn buttons at the sides of the room (shown only while the room is drawn in 3D: body.r3on) */
+function camBtns(on) {
+  let c = $('#fcamb'); if (!on) { if (c) c.remove(); return; }
+  if (!c) { c = document.createElement('div'); c.id = 'fcamb';
+    c.innerHTML = '<button class="fcam l" data-act="camTurn" data-d="-1" aria-label="' + t('turnL') + '">⟲</button><button class="fcam r" data-act="camTurn" data-d="1" aria-label="' + t('turnR') + '">⟳</button>';
+    document.body.appendChild(c); }
+  if (window.ROOM3D && ROOM3D.yawBtns) ROOM3D.yawBtns();
 }
 async function fullOn() {
   S.full = true; S.autoF = false; render();

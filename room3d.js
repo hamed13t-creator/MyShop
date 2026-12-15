@@ -1152,13 +1152,47 @@ function animPets(now, dt, T) {
 R3.petTap = el => { const q = pets.get(el.dataset.k); if (q) { q.hop = performance.now(); if (q.nap) { q.nap = false; q.wait = performance.now() + 1200; } kick(); } };
 
 /* ---------- the frame loop: about 30 frames a second while something moves; nothing while hidden ---------- */
+/* v32: turn the room (shop and lounge) from the front (0) to the side (1.45): the turn buttons step between 4 views, a swipe on the empty floor turns it freely.
+   Only the two open sides of the room ever face the camera, so no wall hides the room. The tap areas follow (placeAnchors). Each room keeps its own view on this device. */
+const YAW = [0, .5, 1.0, 1.45], YMAX = 1.45;
+let yawCur = .5, yawT = .5, yawKey = '';
+const yawRoom = () => WHM ? '' : LGM ? 'lg' : 'shop';
+const yawClamp = v => Math.max(0, Math.min(YMAX, v));
+function yawSync() {
+  const k = yawRoom(); if (k === yawKey) return; yawKey = k; let v = .5;
+  if (k) { try { const s = parseFloat(localStorage.getItem('myshop.yaw.' + k)); if (s >= 0 && s <= YMAX) v = s; } catch (e) { /* private mode */ } }
+  yawCur = yawT = v; yawBtns();
+}
+function yawSave() { const k = yawRoom(); if (k) try { localStorage.setItem('myshop.yaw.' + k, yawT.toFixed(3)); } catch (e) { /* private mode */ } yawBtns(); }
+function yawBtns() { const c = document.getElementById('fcamb'); if (c) c.classList.toggle('on', !!(R3.on && roomEl && roomEl.isConnected && yawRoom())); document.querySelectorAll('.fcam').forEach(b => { const d = +b.dataset.d; b.classList.toggle('end', d < 0 ? yawT <= .01 : yawT >= YMAX - .01); }); }
+R3.yawBtns = yawBtns;
+const yawMoving = () => Math.abs(yawT - yawCur) > .002;
+R3.turn = d => {
+  yawSync(); if (!yawRoom() || ED.on || !R3.on) return false;
+  const v = d > 0 ? YAW.find(q => q > yawT + .05) : [...YAW].reverse().find(q => q < yawT - .05);
+  if (v == null) return false;
+  yawT = v; if (reduce()) yawCur = v; yawSave(); need = Math.max(need, 2); kick(); return true;
+};
+R3.yaw = v => { yawSync(); if (v != null) { yawT = yawCur = yawClamp(v); yawSave(); need = Math.max(need, 2); kick(); } return { cur: +yawCur.toFixed(3), to: +yawT.toFixed(3), room: yawRoom() }; };   // for the tests
+const SW = { id: null };
+function swDown(e) {
+  if (ED.on || e.button > 0 || !RN || e.target !== RN.domElement) return; yawSync(); if (!yawRoom()) return;
+  SW.id = e.pointerId; SW.x = e.clientX; SW.y = e.clientY; SW.y0 = yawT; SW.moved = false;
+}
+function swMove(e) {
+  if (SW.id !== e.pointerId) return; const dx = e.clientX - SW.x;
+  if (!SW.moved) { if (Math.abs(dx) < 12 || Math.abs(dx) < Math.abs(e.clientY - SW.y)) return; SW.moved = true; try { roomEl.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ } }
+  yawT = yawCur = yawClamp(SW.y0 - dx / Math.max(240, roomEl.clientWidth) * 2.4); need = Math.max(need, 2); kick();
+}
+function swUp(e) { if (SW.id !== e.pointerId) return; SW.id = null; if (SW.moved) yawSave(); }
 function frameCam(T) {
   const w = roomEl.clientWidth || 400, h = roomEl.clientHeight || 280; cam.aspect = w / h;
+  yawSync(); { const d = yawT - yawCur, m = Math.max(Math.abs(d) * .22, .015); yawCur = Math.abs(d) <= m ? yawT : yawCur + Math.sign(d) * m; }
   // the camera stands still, so the tap areas of still things do not move; the Arrange screen looks from higher up and further back (View: from the side)
   // v19: a bigger room: the camera looks at its middle and stands further back
   const B = WHM ? WHB : LGM ? LGB : LAY;                // v28: the lounge too                             // v24: the warehouse has its own room
   const ex = B.x1 - 4.4, ez = B.z1 - 3.4, k = 1 + (ex + ez) * .075;
-  const arr = ED.on && edArr(), a = arr && ED.view ? 1.0 : .5, d = (arr ? 20.5 : 13.5) * k, C0 = arr ? (ED.view ? [-.2, 1.1, .2] : [.15, 1.1, .1]) : [-.3, 1.5, -.3], C = [C0[0] + ex / 2, C0[1], C0[2] + ez / 2], hh = (arr ? 6.2 * 20.5 / 13.5 : 5) * k;
+  const arr = ED.on && edArr(), a = arr ? (ED.view ? 1.0 : .5) : WHM ? .5 : yawCur, d = (arr ? 20.5 : 13.5) * k, C0 = arr ? (ED.view ? [-.2, 1.1, .2] : [.15, 1.1, .1]) : [-.3, 1.5, -.3], C = [C0[0] + ex / 2, C0[1], C0[2] + ez / 2], hh = (arr ? 6.2 * 20.5 / 13.5 : 5) * k;
   cam.position.set(C[0] + Math.sin(a) * d, C[1] + hh, C[2] + Math.cos(a) * d); cam.lookAt(C[0], C[1], C[2]); cam.updateProjectionMatrix();
   // v23: a wide screen (phone sideways) showed only part of a big room: step back until the whole floor and the walls fit
   const V = new THREE.Vector3(), pts = [[B.x0 - .25, -.6, B.z1 + .25], [B.x1 + .25, -.6, B.z1 + .25], [B.x1 + .25, -.6, B.z0], [B.x0, 4.6, B.z0], [B.x1, 4.6, B.z0], [B.x0, 4.6, B.z1]];
@@ -1204,7 +1238,7 @@ document.addEventListener('click', () => R3.hold(250), true);   // after a tap t
 function loop(now) {
   raf = 0; if (!R3.on || !roomEl || !roomEl.isConnected || !visible) return;
   if (now < holdT) { setTimeout(kick, holdT - now + 5); return; }
-  const busy = !reduce() && (people.size || pets.size || G.coins || roomEl.classList.contains('dopen') || Math.abs((G.doorA || 0) - .5) < .49 || SARA.cur || SARA.q.length || SARA.door > 0 || WT.cur || (WHM && WT.q.length) || (LGM && (diners.size || LGW)));
+  const busy = !reduce() && (people.size || pets.size || G.coins || roomEl.classList.contains('dopen') || Math.abs((G.doorA || 0) - .5) < .49 || SARA.cur || SARA.q.length || SARA.door > 0 || WT.cur || (WHM && WT.q.length) || (LGM && (diners.size || LGW)) || yawMoving());
   const moving = busy || (!reduce() && !ED.on && !!(keeper || G.fish || G.tree));      // idle life: the keeper blinks, the fish swim (fewer pictures a second)
   const gap = busy ? (R3.light ? 40 : 31) : 66;
   if (moving && now - fpsT < gap && need <= 0) { raf = requestAnimationFrame(loop); return; }
@@ -1227,6 +1261,8 @@ R3.mount = room => {
   if (io) io.disconnect(); io = new IntersectionObserver(es => { visible = es[0].isIntersecting && !document.hidden; if (visible) kick(); }); io.observe(room);
   for (const [w, q] of people) if (!ROOM.walkers.includes(w)) { drop(q.o); people.delete(w); }
   sync(); anchors.length = 0; bindAnchors(); if (LGM) R3.lgBind(); edMount(room); need = 3; kick();
+  room.addEventListener('pointerdown', swDown); room.addEventListener('pointermove', swMove); room.addEventListener('pointerup', swUp); room.addEventListener('pointercancel', swUp);   // v32: swipe to turn
+  yawSync(); yawBtns();
   room.classList.add('r3d'); room.classList.remove('r3wait');
   return true;
 };

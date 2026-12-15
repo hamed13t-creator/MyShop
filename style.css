@@ -999,3 +999,12 @@ body.turnon{overflow:hidden}
 body.lgfull .lgf .lgclock .row{gap:8px;flex-wrap:nowrap}body.lgfull .lgf .lgclock .gr{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}body.lgfull .lgf .lgclock .btn.sm{padding:5px 9px;font-size:12px}
 body.lgfull .lgf .lgclock .lgseg{opacity:.65}body.lgfull .lgf .lgclock .lgseg.on{opacity:1}
 body.fullv .toast,body.lgfull .toast{top:calc(60px + env(safe-area-inset-top))}
+/* ---------- v32: turn the room: two round buttons at the sides (only while the room is in 3D) ---------- */
+#fcamb{display:none}
+#fcamb.on{display:block}
+.fcam{position:fixed;z-index:41;top:50%;margin-top:-23px;width:46px;height:46px;border-radius:50%;border:2px solid rgba(255,255,255,.85);background:rgba(30,39,71,.78);color:#fff;font:800 24px/1 inherit;font-family:inherit;display:grid;place-items:center;box-shadow:0 4px 14px rgba(0,0,0,.3);cursor:pointer;touch-action:manipulation;transition:opacity .2s,transform .12s}
+.fcam.l{left:calc(12px + env(safe-area-inset-left))}
+.fcam.r{right:calc(12px + env(safe-area-inset-right))}
+.fcam:active{transform:scale(.9)}
+.fcam.end{opacity:.35}
+.room.r3d:not(.arr) .r3c{touch-action:pan-y}

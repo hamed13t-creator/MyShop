@@ -711,6 +711,7 @@ const ACT = {
   fullView() { if (S.full) fullOff(true); else { sfx.pop(); return fullOn(); } },
   fmenu() { S.fmenu = !S.fmenu; S.fbell = false; const q = $('#fpop'); if (q) q.classList.remove('on'); sfx.tick(); fullBar(); },                           // v21: the full view's side menu
   fdraw() { S.fdraw = !S.fdraw; const d = $('#fdraw'); if (d) { d.classList.toggle('on', S.fdraw); d.querySelector('.fda').textContent = S.fdraw ? '▼' : '▲'; d.querySelector('.fdt').setAttribute('aria-expanded', String(S.fdraw)); } },   // v31: the products drawer
+  camTurn(d) { if (window.ROOM3D && ROOM3D.turn) ROOM3D.turn(+d.d); },                                                  // v32: turn the room
   fbell() { S.fbell = !S.fbell; S.fmenu = false; const q = $('#fpop'); if (q) q.classList.remove('on'); if (S.full) fullBar(); },                                    // v31: the notifications
   upright() { try { localStorage.setItem('myshop.upright', '1'); } catch (e) { S.uprightMem = true; } turnCard(); render(); },                                       // v31: play with the phone upright after all
   fmGo(d) {
