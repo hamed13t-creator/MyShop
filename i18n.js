@@ -735,3 +735,32 @@ Object.assign(I18N.ar, {
   lgk_family: 'عائلة', lgNowMeal: 'وقت {n}!', lgWentOff: 'فسد أكل قديم ورُمي: {e}', lgOffToday: 'يفسد اليوم', lgOffTmw: 'يفسد غدًا', lgFreshN: 'طازج {n} أيام',
   lgOffL: 'رُمي هذا الصباح (قديم جدًا): {e}', lgTipFresh: 'نصيحة: الأكل الطازج يبقى أيامًا قليلة فقط. اشترِ ما ستستعمله قريبًا.'
 });
+/* v30: lounge helpers, the terrace, the week report per business */
+Object.assign(I18N.en, {
+  w1Name: 'Lina', c1Name: 'Omar', lgStaffT: 'Lounge helpers', lgStaffB: 'Helpers', lgj_waiter: 'Waiter', lgj_cook: 'Cook',
+  lgjH_waiter: 'Takes the orders and brings the food to the tables. You still cook and bring the bill.',
+  lgjH_cook: 'Cooks one dish at a time with what is in the pantry. You can cook too, and it goes faster.',
+  lgWageDay: '{n} a lounge day', lgNeedServed: 'After {n} tables served ({h} so far)', lgHired: '{n} works in your lounge now!',
+  lgStaffHint: 'Each helper costs a wage every lounge day. Look at the day summary: do they bring in more than they cost?',
+  lgPerWeek: '{n} a week', lgWtDid: '{n} today: {a} orders taken, {b} tables served', lgCkDid: '{n} today: {k} dishes cooked',
+  lgCookingP: '{n} is cooking it', lgWages: 'Wages', lgWagePaid: 'Lounge wages paid: {n}', lgStaffHome: 'Not enough cash: {n} stays at home tomorrow',
+  lgTipStaff: 'Tip: the wages were big compared with today\'s sales. Helpers pay off when many diners come.',
+  lgTerrT: 'Terrace', lgTerrH: 'Two more tables outside in the sun, under parasols. More diners can sit down, and more of them come.',
+  lgTerrRent: 'The lounge rent goes up by {n} a week.', lgTerrB: 'Build the terrace · {n}', lgTerrGot: 'The terrace is open!',
+  lk_lgwage: 'Lounge wage', lk_lgrent: 'Lounge rent', rl_lgwage: 'Lounge wages', rl_lgrent: 'Lounge rent',
+  bizShop: 'The shop', bizLounge: 'The lounge', bizProfit: 'Profit', bizNone: 'Nothing this week.', bizWin: '{n} made more money this week.'
+});
+Object.assign(I18N.ar, {
+  w1Name: 'لينا', c1Name: 'عمر', lgStaffT: 'مساعدو المطعم', lgStaffB: 'المساعدون', lgj_waiter: 'نادل', lgj_cook: 'طبّاخ',
+  lgjH_waiter: 'يأخذ الطلبات ويحمل الأكل إلى الطاولات. أنت ما زلت تطبخ وتحضر الفاتورة.',
+  lgjH_cook: 'يطبخ طبقًا واحدًا في كل مرة بما في المخزن. يمكنك أن تطبخ أنت أيضًا فيصير أسرع.',
+  lgWageDay: '{n} في يوم المطعم', lgNeedServed: 'بعد خدمة {n} طاولة (حتى الآن {h})', lgHired: '{n} يعمل في مطعمك الآن!',
+  lgStaffHint: 'كل مساعد له أجر في كل يوم من أيام المطعم. انظر إلى ملخّص اليوم: هل يجلب أكثر مما يكلّف؟',
+  lgPerWeek: '{n} في الأسبوع', lgWtDid: '{n} اليوم: {a} طلبات أُخذت، {b} طاولات خُدمت', lgCkDid: '{n} اليوم: {k} أطباق طُبخت',
+  lgCookingP: '{n} يطبخه الآن', lgWages: 'الأجور', lgWagePaid: 'دُفعت أجور المطعم: {n}', lgStaffHome: 'المال لا يكفي: {n} يبقى في البيت غدًا',
+  lgTipStaff: 'نصيحة: الأجور كانت كبيرة مقارنة بمبيعات اليوم. المساعدون مفيدون عندما يأتي زبائن كثيرون.',
+  lgTerrT: 'الشرفة', lgTerrH: 'طاولتان إضافيتان في الخارج تحت الشمس والمظلات. يجلس زبائن أكثر، ويأتي زبائن أكثر.',
+  lgTerrRent: 'يزيد إيجار المطعم {n} في الأسبوع.', lgTerrB: 'ابنِ الشرفة · {n}', lgTerrGot: 'الشرفة مفتوحة!',
+  lk_lgwage: 'أجر في المطعم', lk_lgrent: 'إيجار المطعم', rl_lgwage: 'أجور المطعم', rl_lgrent: 'إيجار المطعم',
+  bizShop: 'المتجر', bizLounge: 'المطعم', bizProfit: 'الربح', bizNone: 'لا شيء هذا الأسبوع.', bizWin: '{n} ربح أكثر هذا الأسبوع.'
+});

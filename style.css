@@ -935,3 +935,9 @@ body.fullv.fill3::before{background:#1B1F3B}
 @keyframes lgglow{50%{outline-color:#FFD166}}
 .lgsale .te2{font-size:40px}
 [dir=rtl] .lgar{display:inline-block;transform:scaleX(-1)}
+/* v30: lounge helpers, terrace, week report per business */
+.lgacts{flex-wrap:wrap}.lgacts .btn{flex:1 1 40%}
+.lgtabs.lg2d.t6{grid-template-columns:1fr 1fr 1fr}
+.biz{background:var(--card);border-radius:14px;padding:8px 10px;margin:6px 0;box-shadow:var(--sh)}
+.biz .bizh{display:block;margin-bottom:2px}
+.bizsub{border-top:1px dashed var(--line,rgba(127,127,127,.35));margin-top:4px;padding-top:4px;font-weight:700}
