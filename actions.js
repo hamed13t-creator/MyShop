@@ -402,7 +402,7 @@ const ACT = {
     if (o.src === 'cpu' && !o.seen) { o.seen = true; DB.put('orders', o).catch(failToast); render(); }
     sheet(orderHtml(o));
   },
-  async report() { let led = []; if (staffOn(S.cur)) try { led = await DB.byPid('ledger', S.cur.id); } catch (e) { /* the cash book is optional */ } sheet(reportHtml(led)); },   // v24: the real profit reads the cash book
+  async report() { let led = []; if (realOn(S.cur)) try { led = await DB.byPid('ledger', S.cur.id); } catch (e) { /* the cash book is optional */ } sheet(reportHtml(led)); },   // v24: the real profit reads the cash book
   awayOrders() { closeSheet(); ACT.orders(); },
   missedList(d) { sheet(missedHtml(d.v)); },
   planStart(d) { newPlan(S.products.find(x => x.id === d.id)); sheet(planHtml()); focusSoon('#plans'); },

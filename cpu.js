@@ -220,25 +220,33 @@ function reportTip(w) {
 }
 /* v24/v25: the real profit of the week, from the cash book: what came in (sales, tips) and every cost (stock, rent, electricity, wages, ads, the loan);
    the money per m2 of floor; what the helpers did. (The money borrowed from the bank is not profit.) */
-const REAL_IN = ['sale', 'tip', 'lgsale', 'lgtip'], REAL_OUT = ['stock', 'restock', 'rent', 'power', 'wage', 'ad', 'loan', 'lgbuy'];   // v28: the lounge too
+const REAL_IN = ['sale', 'tip', 'lgsale', 'lgtip'], REAL_OUT = ['stock', 'restock', 'rent', 'power', 'wage', 'ad', 'loan', 'lgbuy', 'lgwage', 'lgrent'];   // v28: the lounge too (v30: its wages and rent)
+const SHOP_K = ['sale', 'tip', 'stock', 'restock', 'rent', 'power', 'wage', 'ad'], LG_K = ['lgsale', 'lgtip', 'lgbuy', 'lgwage', 'lgrent'];
+const realOn = p => staffOn(p) || !!(p && p.lg && p.lg.own);
 function realWeek(p, led, end) {
   const days = [0, 1, 2, 3, 4, 5, 6].map(i => addDays(end, -i)), c = {};
   REAL_IN.concat(REAL_OUT).forEach(k => { c[k] = 0; });
   (led || []).forEach(l => { if (days.includes(l.day) && l.k in c) c[l.k] = rnd(c[l.k] + l.a); });
   const sz = LSIZE[Math.max(0, Math.min(2, p.room.sz | 0))], area = Math.round((sz[0] + 4.1) * (sz[1] + 3.1)), real = rnd(Object.values(c).reduce((a, b) => a + b, 0));
   const H = { h1f: 0, h2o: 0, h2s: 0 }; days.forEach(d => { const D = (p.hlog || {})[d] || {}; H.h1f += D.h1f || 0; H.h2o += D.h2o || 0; H.h2s = rnd(H.h2s + (D.h2s || 0)); });
-  return { c, real, area, m2: rnd(real / area), H };
+  const shop = rnd(SHOP_K.reduce((a, k) => a + c[k], 0)), lg = rnd(LG_K.reduce((a, k) => a + c[k], 0)), lgOwn = !!(p.lg && p.lg.own);
+  return { c, real, area, m2: rnd((lgOwn ? shop : real) / area), H, shop, lg, lgOwn };   // v30: with the lounge, the money per m2 is the shop's own
 }
 function realHtml(p, led, end) {
   const R = realWeek(p, led, end), P = realWeek(p, led, addDays(end, -7)), c = R.c, tr = (a, b) => a > b ? ' 📈' : a < b ? ' 📉' : '';
   const sz = LSIZE[Math.max(0, Math.min(2, p.room.sz | 0))], who = HELPERS.filter(h => helperOf(p, h[0])).map(h => esc(helperName(p, h[0]))).join(', ');
-  const E = { sale: '🛒', tip: '💛', stock: '📦', rent: '🏠', power: '💡', wage: '👥', ad: '📣', loan: '🏦', lgsale: '🍽️', lgtip: '💛', lgbuy: '🥣' };
+  const E = { sale: '🛒', tip: '💛', stock: '📦', rent: '🏠', power: '💡', wage: '👥', ad: '📣', loan: '🏦', lgsale: '🍽️', lgtip: '💛', lgbuy: '🥣', lgwage: '👥', lgrent: '🏠' };
   const note = { rent: t('szDim', { a: bdi((sz[0] + 4.1).toFixed(1)), b: bdi((sz[1] + 3.1).toFixed(1)) }), wage: who };
   const row = (k, v) => v ? '<div class="tot"><span>' + E[k] + ' ' + t('rl_' + k) + (note[k] ? ' <small class="muted">(' + note[k] + ')</small>' : '') + '</span><b class="' + (v < 0 ? 'neg' : 'pos') + '">' + bdi((v > 0 ? '+' : '−') + money(Math.abs(v))) + '</b></div>' : '';
   const h2 = helperOf(p, 'h2');
-  return '<h3 class="sech">💼 ' + t('realT') + '</h3>' + row('sale', c.sale) + row('tip', c.tip) + row('lgsale', c.lgsale) + row('lgtip', c.lgtip) + row('stock', rnd(c.stock + c.restock)) + ['lgbuy', 'rent', 'power', 'wage', 'ad', 'loan'].map(k => row(k, c[k])).join('') +
+  const sgn = v => bdi((v > 0 ? '+' : v < 0 ? '−' : '') + money(Math.abs(v))), sub = (k, v) => '<div class="tot bizsub"><span>' + t(k) + '</span><b class="' + (v < 0 ? 'neg' : 'pos') + '">' + sgn(v) + '</b></div>';
+  const shopRows = row('sale', c.sale) + row('tip', c.tip) + row('stock', rnd(c.stock + c.restock)) + ['rent', 'power', 'wage', 'ad'].map(k => row(k, c[k])).join('');
+  const lgRows = ['lgsale', 'lgtip', 'lgbuy', 'lgwage', 'lgrent'].map(k => row(k, c[k])).join('');
+  const win = R.shop && R.lg && R.shop !== R.lg && Math.max(R.shop, R.lg) > 0 ? '<p class="small">🏆 ' + t('bizWin', { n: t(R.shop > R.lg ? 'bizShop' : 'bizLounge') }) + '</p>' : '';
+  return '<h3 class="sech">💼 ' + t('realT') + '</h3>' +
+    (R.lgOwn ? '<div class="biz"><b class="bizh">🏪 ' + t('bizShop') + '</b>' + shopRows + sub('bizProfit', R.shop) + '</div><div class="biz"><b class="bizh">🍽️ ' + t('bizLounge') + '</b>' + (lgRows || '<p class="muted small">' + t('bizNone') + '</p>') + sub('bizProfit', R.lg) + '</div>' : shopRows) + row('loan', c.loan) +
     '<div class="tot big"><span>' + (R.real >= 0 ? '✅ ' : '⚠️ ') + t('realProfit') + '</span><b class="' + (R.real < 0 ? 'neg' : 'pos') + '">' + bdi((R.real > 0 ? '+' : R.real < 0 ? '−' : '') + money(Math.abs(R.real))) + tr(R.real, P.real) + '</b></div>' +
-    '<div class="m2box">📐 ' + t('perM2', { n: bdi((R.m2 < 0 ? '−' : '') + money(Math.abs(R.m2))) }) + ' <small class="muted">(' + bdi(R.area + ' m²') + ' · ' + t('lastWeek', { n: bdi((P.m2 < 0 ? '−' : '') + money(Math.abs(P.m2))) }) + ')</small>' + tr(R.m2, P.m2) + '</div>' +
+    win + '<div class="m2box">📐 ' + t('perM2', { n: bdi((R.m2 < 0 ? '−' : '') + money(Math.abs(R.m2))) }) + ' <small class="muted">(' + bdi(R.area + ' m²') + ' · ' + t('lastWeek', { n: bdi((P.m2 < 0 ? '−' : '') + money(Math.abs(P.m2))) }) + ')</small>' + tr(R.m2, P.m2) + '</div>' +
     (helperOf(p, 'h1') ? '<p class="small">🧑‍🔧 ' + t('h1Week', { n: esc(helperName(p, 'h1')), k: R.H.h1f }) + '</p>' : '') +
     (h2 && c.wage ? '<div class="askbox">🤔 ' + t('h2Q', { w: money(-c.wage), n: esc(helperName(p, 'h2')) }) + ' <span class="pill">' + t('h2Week', { n: esc(helperName(p, 'h2')), k: R.H.h2o }) + '</span> <span class="pill">+' + money(R.H.h2s) + '</span></div>' : '');
 }
@@ -253,7 +261,7 @@ function reportHtml(led) {
     box('⭐', w.stars == null ? '–' : w.stars + (prev.stars != null ? trend(w.stars, prev.stars) : ''), 'rating') +
     (w.lost ? box('🙁', w.lost, 'missed') : '') + '</div>' +
     (w.top ? '<div class="tot big"><span>🏆 ' + t('bestSeller') + '</span><b>' + esc(w.top) + ' ' + bdi('×' + w.topN) + '</b></div>' : '') +
-    (staffOn(p) ? realHtml(p, led, end) : '') +
+    (realOn(p) ? realHtml(p, led, end) : '') +
     (w.free ? '<p class="small">🎁 ' + t('dealGave', { n: money(rnd(w.free)) }) + '</p>' : '') + discEffect() + '<div class="hintbox">💡 ' + reportTip(w) + '</div><button class="btn big" data-act="closeSheet">' + t('done') + '</button>';
 }
 

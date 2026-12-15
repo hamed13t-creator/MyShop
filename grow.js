@@ -280,7 +280,7 @@ function saraDayHtml() {
 /* once per game day: the wages of the last day the shop was open; once per week: rent and electricity. Returns what happened (for a toast). */
 function settleBills(p) {
   const d = gameDay(p), wk = weekOf(d), B = p.bill = Object.assign({ day: d, wk, owe: 0 }, p.bill || {}), out = { wages: 0, home: [], bills: 0, owe: 0 };
-  if (!staffOn(p)) { B.day = d; B.wk = wk; return out; }
+  if (!staffOn(p)) { if (B.wk < wk) { out.bills = lgRentPay(p).paid; } B.day = d; B.wk = wk; return out; }   // v30: the lounge rent comes even without the shop's bills
   if (B.day < d) {
     HELPERS.forEach(([id]) => { const h = helperOf(p, id); if (!h || h.home === B.day || (h.since && h.since > B.day)) return;
       const w = wageOf(id);
@@ -291,7 +291,8 @@ function settleBills(p) {
     const b = billsOf(p); let left = rnd(b.rent + (B.owe || 0));
     const pr = Math.min(left, Math.max(0, p.cash)); if (pr > 0) pay(p, pr, 'rent'); left = rnd(left - pr);
     const pp = Math.min(b.power, Math.max(0, p.cash)); if (pp > 0) pay(p, pp, 'power');
-    B.owe = rnd(left + b.power - pp); out.bills = rnd(pr + pp); out.owe = B.owe; B.wk = wk;
+    const lr = lgRentPay(p);                                                       // v30: the lounge's rent
+    B.owe = rnd(left + b.power - pp + lr.owe); out.bills = rnd(pr + pp + lr.paid); out.owe = B.owe; B.wk = wk;
     const Ln = p.loan; if (Ln && Ln.left > 0) {         // v25: the bank wants its payment every week, even on quiet weeks
       const lpay = Math.min(Ln.wk, Math.max(0, p.cash)); if (lpay > 0) pay(p, lpay, 'loan'); if (lpay < Ln.wk) B.owe = rnd(B.owe + Ln.wk - lpay);
       Ln.left--; out.loan = Ln.wk; if (Ln.left <= 0) { p.loan = null; out.loanDone = true; } out.owe = B.owe;
@@ -299,6 +300,7 @@ function settleBills(p) {
   }
   return out;
 }
+function lgRentPay(p) { const r = typeof lgRentOf === 'function' ? lgRentOf(p) : 0, a = Math.min(r, Math.max(0, p.cash)); if (a > 0) pay(p, a, 'lgrent'); return { paid: a, owe: rnd(r - a) }; }
 async function billsRun(p) {           // called when a profile opens and when the app comes back
   if (!p) return; const r = settleBills(p);
   if (!r.wages && !r.home.length && !r.bills && !r.owe && !r.loan) { await saveP(); return; }
