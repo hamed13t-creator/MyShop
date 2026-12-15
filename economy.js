@@ -46,7 +46,7 @@ const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
 function normCust(c) { if (c.mode !== 'cpu') c.mode = 'manual'; c.favs = Array.isArray(c.favs) ? c.favs.slice(0, 2) : []; c.hunt = !!c.hunt; if (c.look != null && !isObj(c.look)) delete c.look; return c; }   // v17: c.look, the customer's 3D look
 /* Every change of the shop's cash goes through earn() / pay(), so the jars and the cash book see it.
    Earned money is split into the Spend / Save / Share jars (p.cash is the Spend jar); spending always comes from Spend. */
-const SPLIT_KINDS = ['sale', 'tip', 'mission', 'quest', 'exch', 'keep'];
+const SPLIT_KINDS = ['sale', 'tip', 'mission', 'quest', 'exch', 'keep', 'lgsale', 'lgtip'];   // v28: the lounge's sales and tips too
 const splitOf = p => feat(p, 'split') ? p.split : { save: 20, share: 10 };     // Starter: fixed split, shown as pictures
 const LQ = [];                                                                 // cash book lines waiting for the next save
 function book(p, k, a, sv, sh) {

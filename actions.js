@@ -712,7 +712,7 @@ const ACT = {
   fmenu() { S.fmenu = !S.fmenu; sfx.tick(); fullBar(); },                           // v21: the full view's side menu
   fmGo(d) {
     S.fmenu = false; const v = d.v;
-    if (['orders', 'custs', 'goals', 'addItem', 'wh'].includes(v)) S.full = false;          // a new screen: the full view comes back with the shop (phone sideways)
+    if (['orders', 'custs', 'goals', 'addItem', 'wh', 'lounge'].includes(v)) S.full = false;          // a new screen: the full view comes back with the shop (phone sideways)
     fullBar();
     return ACT[v]();
   },

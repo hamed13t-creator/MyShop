@@ -4,7 +4,7 @@
    so every tap, test and game rule works as before; only the drawing changes. Without WebGL, room.js draws the old 2.5D room.
    Units are metres: the floor is y = 0, the back wall is at z = -3.1, the left wall at x = -4.1, the door is on the back wall. */
 import * as THREE from './three.module.min.js';
-import { buildPerson, buildPet, lookFor, keeperLook } from './people3d.js';   // v17: people and pets
+import { buildPerson, buildPet, lookFor, keeperLook, randomLook } from './people3d.js';   // v17: people and pets
 
 const R3 = { on: false, light: false };
 window.ROOM3D = R3;
@@ -662,9 +662,139 @@ function syncHelpers(p, L) {
   const h1 = helpers.get('h1'); if (h1) { const [x, z] = LP(L, 'shelf', 1.9, .85), [i, j] = nearFree(...cell(x, z)); h1.userData.home = [GX0 + (i + .5) * GS, GZ0 + (j + .5) * GS, poseOf(L, 'shelf').ry + Math.PI - .5];   // by the shelf, looking at it
     if (!SARA.cur) { h1.position.set(h1.userData.home[0], 0, h1.userData.home[1]); h1.rotation.y = h1.userData.home[2]; } }   // v27: not while she is busy
   const h2 = helpers.get('h2'); if (h2 && L.lay.counter2) { const [x, z] = LP(L, 'counter2', 0, -.75), P = poseOf(L, 'counter2'); h2.position.set(x, .0, z); h2.rotation.y = P.ry; }
-  helpers.forEach(o => { o.visible = !WHM; });
+  helpers.forEach(o => { o.visible = !WHM && !LGM; });
   if (ROOM.edit) { SARA.cur = null; SARA.q.length = 0; }
 }
+
+/* ---------- v28: the lounge, a room of its own next door (lounge.js runs the game; this draws it and moves the diners) ---------- */
+let LGM = false;                                        // the lounge is on screen (the shop's things wait hidden)
+const LGB = { x0: -4, x1: 4, z0: -3, z1: 3 };
+const LG_T3 = [[-2.4, -.25], [.3, -.25], [-2.4, 2.0], [.3, 2.0]];      // the 4 tables (centres)
+const LG_IN = [2.7, -2.75], LG_LANE = [2.2, .85];                     // the door on the back wall, the walkway between the rows
+// v29: 4 seats a table: left, right, back, front (families)
+const lgSeat = (i, s) => { const [x, z] = LG_T3[i]; return s === 0 ? [x - .78, z, Math.PI / 2] : s === 1 ? [x + .78, z, -Math.PI / 2] : s === 2 ? [x, z - .78, 0] : [x, z + .78, Math.PI]; };
+function lgBand(g, id, len, x, z, ry) {                 // the lower wall (zellige) on one stretch of wall
+  const d = DADO[id], t = tex(512, 128, (q, w, h) => d.p(q, w, h, {})); t.wrapS = THREE.RepeatWrapping; t.repeat.set(len / 3.6, 1);
+  const b = new THREE.Mesh(new THREE.PlaneGeometry(len, .9), own(new THREE.MeshStandardMaterial({ color: '#fff', roughness: .6, map: t }))); b.geometry.userData.own = true; b.position.set(x, .45, z); b.rotation.y = ry; b.receiveShadow = true; g.add(b);
+  const r = add(RB(ry ? .08 : len, .07, ry ? len : .08, .02), M(d.trim), x, .92, z, g); return r;
+}
+function buildLounge(p) {
+  const g = grp(), eve = isEve(), own0 = p.lg && p.lg.own;
+  add(RB(8.5, .6, 6.5, .3), M('#9C6B43'), 0, -.3, 0, g);
+  const ft = floorTex('checker', '#F3E3C7', '#C98B4F'); ft.repeat.set(4, 3);
+  const f = new THREE.Mesh(geo('pllgf', () => new THREE.PlaneGeometry(8, 6)), own(new THREE.MeshStandardMaterial({ map: ft, roughness: .8 }))); f.rotation.x = -Math.PI / 2; f.position.y = .004; f.receiveShadow = true; g.add(f);
+  const wc = '#F6E7D0', wc2 = '#EFD9BA';
+  // the back wall with the door opening (x 2.15 .. 3.25, up to 2.5 m); the left wall with two windows
+  add(RB(6.15, 4.2, .3, .1), M(wc), -.925, 2.1, -3.2, g); add(RB(.75, 4.2, .3, .1), M(wc), 3.625, 2.1, -3.2, g); add(RB(1.1, 1.7, .3, .05), M(wc), 2.7, 3.35, -3.2, g);
+  add(RB(.3, 4.2, 6.5, .1), M(wc2), -4.2, 2.1, 0, g);
+  lgBand(g, 'zel_g', 6.1, -.95, -3.04, 0); lgBand(g, 'zel_g', .75, 3.625, -3.04, 0); lgBand(g, 'zel_g', 6, -4.04, 0, Math.PI / 2);
+  // outside the door: the street
+  const st = new THREE.Mesh(geo('pllgs', () => new THREE.PlaneGeometry(1.2, 2.6)), own(new THREE.MeshBasicMaterial({ map: tex(64, 128, (q, w, h) => { const gr = q.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, eve ? '#2B3A6B' : '#8FD0FF'); gr.addColorStop(.6, eve ? '#47507A' : '#CFEFFF'); gr.addColorStop(.61, '#7FB069'); gr.addColorStop(1, '#5E8C4A'); q.fillStyle = gr; q.fillRect(0, 0, w, h); }) })));
+  st.position.set(2.7, 1.25, -3.3); g.add(st);
+  [[2.1, 1.3, .1, 2.6], [3.3, 1.3, .1, 2.6], [2.7, 2.55, 1.3, .12]].forEach(([x, y, w, h]) => add(RB(w, h, .2, .03), M('#2A9D8F'), x, y, -3.05, g));
+  const lf = grp(2.15, 0, -3.02, g); lf.rotation.y = -1.1; add(RB(1.05, 2.4, .05, .02), M('#2A9D8F'), .53, 1.2, 0, lf);       // the glass door, open
+  const gl = add(geo('pllgg', () => new THREE.PlaneGeometry(.85, 2.0)), own(new THREE.MeshStandardMaterial({ color: '#BFE9FF', transparent: true, opacity: .35, roughness: .1 })), .53, 1.25, .03, lf); gl.material.userData.keep = true;
+  add(RB(1.1, .02, .7, .01), M('#7A4A2A'), 2.7, .015, -2.55, g);                                     // the doormat
+  signPlane(g, 1.6, .42, '🍽️ ' + t('lgT'), '#E76F51', '#FFFFFF', 2.7, 2.95, -3.02);
+  if (!own0) { const s = signPlane(g, 1.5, .5, t('lgSaleSign'), '#E63946', '#FFFFFF', 2.7, 1.55, -2.9); s.rotation.z = -.08; }
+  [-2.9, -1.2].forEach(z => { const w = grp(-4.03, 1.9, z + .9, g); w.rotation.y = Math.PI / 2;                                   // windows on the left wall
+    add(geo('pllgw', () => new THREE.PlaneGeometry(1.3, 1.3)), own(new THREE.MeshBasicMaterial({ color: eve ? '#3B4A8C' : '#BDE6FF' })), 0, 0, .01, w);
+    [[0, .69, 1.5, .1], [0, -.69, 1.6, .14], [-.7, 0, .1, 1.45], [.7, 0, .1, 1.45], [0, 0, .06, 1.3]].forEach(([x, y, ww, hh]) => add(RB(ww, hh, .1, .02), M('#FFFFFF'), x, y, .04, w)); });
+  // the counter with the pastry window and the drinks machine; shelves with cups behind it
+  const c = grp(-2.3, 0, -2.15, g); G.lgCounter = c;
+  add(RB(2.9, 1.0, .7, .06), M('#8B5A33'), 0, .5, 0, c); add(RB(3.0, .08, .8, .03), M('#F2E8CF'), 0, 1.04, 0, c); add(RB(2.7, .7, .04, .02), M('#A9744A'), 0, .5, .36, c);
+  const pv = grp(.65, 1.08, 0, c); add(RB(1.3, .04, .62, .02), M('#FFFFFF'), 0, .02, 0, pv);
+  const gw = add(RB(1.3, .55, .62, .04), own(new THREE.MeshStandardMaterial({ color: '#DFF6FF', transparent: true, opacity: .28, roughness: .05 })), 0, .3, 0, pv); gw.material.userData.keep = true;
+  [[-.4, '#E9B872', 'cr'], [-.05, '#F4A3B5', 'ck'], [.3, '#7B4B2A', 'ck'], [.45, '#E9B872', 'cr']].forEach(([x, cl, k], i) => { if (k === 'cr') { const o = add(CAP(.07, .16, 3, 8), M(cl), x, .12, i % 2 ? .12 : -.08, pv); o.rotation.z = Math.PI / 2; } else { add(CYL(.14, .14, .14, 14), M(cl), x, .1, -.05, pv); add(CYL(.145, .145, .03, 14), M('#FFFFFF'), x, .18, -.05, pv); add(SPH(.035, 8, 6), M('#E63946'), x, .21, -.05, pv); } });
+  const mc = grp(-.75, 1.08, -.05, c); add(RB(.7, .62, .45, .06), M('#C1121F'), 0, .31, 0, mc); add(RB(.6, .1, .3, .03), M('#D1D5DB', { metalness: .6, roughness: .3 }), 0, .66, 0, mc);
+  [-.15, .15].forEach(x => { add(CYL(.035, .035, .12, 8), M('#9CA3AF', { metalness: .7, roughness: .3 }), x, .2, .25, mc); add(CYL(.06, .05, .1, 12), M('#FFFFFF'), x, .07, .26, mc); });
+  [[-1.25, '#F4A261'], [-1.05, '#2A9D8F']].forEach(([x, cl]) => { add(CYL(.09, .09, .3, 12), own(new THREE.MeshStandardMaterial({ color: cl, transparent: true, opacity: .75 })), x, 1.23, .05, c).material.userData.keep = true; add(CYL(.095, .095, .04, 12), M('#9CA3AF'), x, 1.4, .05, c); });
+  [1.75, 2.35].forEach(y => { add(RB(2.6, .06, .32, .02), M('#8B5A33'), -2.3, y, -2.85, g); for (let i = 0; i < 7; i++) { const x = -3.4 + i * .37, k = (i + y * 10) % 3 | 0; if (k === 0) { add(CYL(.08, .065, .14, 12), M(['#FFFFFF', '#E9C46A', '#2A9D8F'][i % 3]), x, y + .1, -2.85, g); } else if (k === 1) add(CYL(.07, .07, .22, 10), M(['#F4A261', '#E76F51', '#90BE6D'][i % 3]), x, y + .14, -2.85, g); else add(RB(.22, .2, .16, .03), M('#C8A06A'), x, y + .13, -2.85, g); } });
+  // the tables with two chairs each, a lamp above each
+  G.lgTabs = LG_T3.map(([x, z], i) => { const tb = part(grp(x, 0, z, g)), cl = ['#FFFFFF', '#FDE2E4', '#E0F2F1', '#FFF3C4'][i];
+    add(CYL(.56, .56, .06, 24), M('#B7794A'), 0, .76, 0, tb); add(CYL(.6, .6, .02, 24), M(cl), 0, .8, 0, tb); add(CYL(.06, .08, .72, 10), M('#5B3A23'), 0, .38, 0, tb); add(CYL(.3, .32, .04, 16), M('#5B3A23'), 0, .02, 0, tb);
+    add(CYL(.05, .05, .1, 8), M('#FFFFFF'), .18, .86, -.18, tb); add(SPH(.06, 8, 6), M('#E63946'), .18, .95, -.18, tb);               // a little flower in a vase
+    [0, 1, 2, 3].forEach(s => { const [cx, cz, cr] = lgSeat(i, s), ch = grp(cx - x, 0, cz - z, tb); ch.rotation.y = cr - Math.PI / 2;
+      add(RB(.46, .07, .46, .03), M('#C98B4F'), 0, .46, 0, ch); add(RB(.07, .55, .46, .03), M('#8B5A33'), -.22, .78, 0, ch);
+      [[-.19, -.19], [.19, -.19], [-.19, .19], [.19, .19]].forEach(([a, b]) => add(CYL(.025, .025, .44, 6), M('#5B3A23'), a, .22, b, ch)); });
+    const lmp = grp(x, 3.95, z, g); add(CYL(.01, .01, .5, 4), M('#374151'), 0, .25, 0, lmp); add(CONE(.28, .25, 16), M('#E9C46A'), 0, -.05, 0, lmp); add(SPH(.08, 8, 6), GLOW('#FFE8A8'), 0, -.17, 0, lmp);
+    tb.userData.plates = part(grp(0, 0, 0, tb)); return tb; });
+  [[-3.55, 2.6], [3.6, -2.4]].forEach(([x, z]) => { const pl = grp(x, 0, z, g); add(CYL(.24, .2, .4, 14), M('#E76F51'), 0, .2, 0, pl); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; add(SPH(.22, 10, 8), M(i % 2 ? '#2D6A4F' : '#40916C'), Math.cos(a) * .18, .62 + (i % 3) * .14, Math.sin(a) * .18, pl); } });
+  G.lgBoard = null; bake(g); return g;
+}
+/* the menu board above the counter: the meal time and its dishes with prices (drawn again when the meal time or a price changes) */
+function buildLgBoard(p) {
+  const g = grp(-2.3, 3.05, -3.0), lg = p.lg || {}, m = typeof lgMeal === 'function' ? lgMeal(Math.min(lg.t || 0, LG_DAY - 1)) : null, mid = m ? m.id : 'bk';
+  const ds = typeof lgMenuFor === 'function' && lg.menu ? lgMenuFor(p, mid).slice(0, 5) : [];
+  add(RB(2.5, 1.3, .08, .04), M('#5B3A23'), 0, 0, 0, g);
+  const b = plane(2.3, 1.12, tex(690, 336, (q, W, H) => { q.fillStyle = '#1F3B2D'; q.fillRect(0, 0, W, H); q.fillStyle = '#FFFFFF'; q.textBaseline = 'middle';
+    const ttl = (m ? m.e : '🍳') + ' ' + t('lgm_' + mid); fitText(q, ttl, W - 40, 52); q.textAlign = 'center'; q.fillText(ttl, W / 2, 40);
+    q.strokeStyle = 'rgba(255,255,255,.5)'; q.setLineDash([10, 8]); q.lineWidth = 3; q.beginPath(); q.moveTo(30, 74); q.lineTo(W - 30, 74); q.stroke(); q.setLineDash([]);
+    const rtl = document.dir === 'rtl';
+    ds.forEach((d, i) => { const y = 108 + i * 50, nm = d[1] + ' ' + t('lgd_' + d[0]), pr = money(lgPrice(p, d[0])); q.font = '600 30px ' + FONT; q.textAlign = rtl ? 'right' : 'left'; q.fillText(nm, rtl ? W - 34 : 34, y); q.textAlign = rtl ? 'left' : 'right'; q.fillStyle = '#FFD166'; q.font = '800 30px ' + FONT; q.fillText(pr, rtl ? 34 : W - 34, y); q.fillStyle = '#FFFFFF'; }); }), g);
+  own(b.material); b.position.z = .045; return g;
+}
+/* plates on a table while the diners eat (and the empty plates with the bill) */
+function lgPlates(tb, x) {
+  const P = tb.userData.plates, k = x && (x.st === 'eat' || x.st === 'bill') ? x.st + x.want.join() : '';
+  if (P.userData.k === k) return; P.userData.k = k; P.children.slice().forEach(c => { P.remove(c); if (c.material && c.material.map && c.material.userData.own) { c.material.map.dispose(); c.material.dispose(); } });
+  if (!k) return;
+  x.want.slice(0, 6).forEach((d, j) => { const a = (j / Math.max(1, Math.min(6, x.want.length))) * Math.PI * 2 + .6, px = Math.cos(a) * .33, pz = Math.sin(a) * .33;
+    add(CYL(.15, .12, .03, 16), M('#FFFFFF'), px, .83, pz, P);
+    if (x.st === 'eat') { const e = plane(.26, .26, tex(96, 96, (q, w, h) => { q.font = '76px ' + FONT; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText((lgDish(d) || ['', '🍽️'])[1], w / 2, h / 2 + 4); }), P); own(e.material); e.position.set(px, .98, pz); e.rotation.y = .5; } });
+  if (x.st === 'bill') { add(RB(.16, .01, .24, .005), M('#FFFFFF'), .05, .83, .05, P); add(RB(.1, .012, .02, .005), M('#E63946'), .05, .84, .0, P); }
+}
+const diners = new Map();                              // group id -> { ps, ti, ph: 'walk' | 'sit' | 'leave', t0, paths }
+function dinerLook(x, k) {
+  const L = randomLook(hash(x.id + ':' + k), true), K = LG_KINDS[x.kind] || {};
+  L.age = x.kind === 'family' ? (k === 0 || (k === 1 && x.n > 3) ? 'adult' : 'kid') : x.kind === 'couple' || x.kind === 'grand' || x.kind === 'worker' ? (x.kind === 'grand' ? 'grand' : 'adult') : K.age || L.age; L.pose = 'stand';
+  if (L.age === 'kid' || L.age === 'teen') L.beard = 'none'; if (L.hat === 'cap') L.hat = 'none';
+  return L;
+}
+function lgPath(i, s, out) {
+  const [sx, sz] = lgSeat(i, s), [tx] = LG_T3[i], P = [LG_IN, [LG_LANE[0], -2.2], [LG_LANE[0], LG_LANE[1]]];
+  if (s < 2) P.push([sx, LG_LANE[1]], [sx, sz]); else P.push([tx - 1.25, LG_LANE[1]], [tx - 1.25, sz], [sx, sz]);      // v29: the back and front seats are reached from the side
+  return out ? P.slice().reverse() : P;
+}
+function syncDiners(p) {
+  const T = (p.lg && p.lg.tables) || [], want = new Map(); T.forEach((x, i) => { if (x) want.set(x.id, [x, i]); });
+  for (const [id, d] of diners) if (!want.has(id)) { d.ps.forEach(drop); diners.delete(id); }
+  const now = performance.now();
+  for (const [id, [x, i]] of want) {
+    let d = diners.get(id);
+    if (!d) { d = { ps: [], ti: i, ph: x.st === 'in' ? 'walk' : 'sit', t0: now }; for (let k = 0; k < x.n; k++) { const o = person(dinerLook(x, k)); scene.add(o); d.ps.push(o); } diners.set(id, d);
+      if (d.ph === 'sit') d.ps.forEach((o, k) => lgSit(o, i, k)); }
+    if (x.st === 'out' && d.ph !== 'leave') { d.ph = 'leave'; d.t0 = now; d.mad = x.mad; }
+    d.x = x; lgPlates(G.lgTabs[i], x);
+  }
+  diners.forEach(d => d.ps.forEach(o => { o.visible = LGM; }));
+}
+function lgSit(o, i, k) {
+  const [x, z, ry] = lgSeat(i, k % LG_SEATS), U = o.userData; o.position.set(x, .48 - .52 * U.body.scale.y, z); o.rotation.y = ry;
+  U.legs.forEach(l => l.rotation.x = -1.45); U.arms.forEach((a, n) => { a.rotation.x = -.95; a.rotation.z = (n ? 1 : -1) * .1; }); U.body.position.y = 0;
+}
+function animDiners(now, T) {
+  if (!LGM) return;
+  for (const [id, d] of diners) {
+    const x = d.x;
+    d.ps.forEach((o, k) => { const U = o.userData, delay = k * 700, el = (now - d.t0 - delay) / 1000;
+      if (d.ph === 'sit' || (d.ph === 'walk' && d.done && d.done[k])) { lgSit(o, d.ti, k);
+        if (x && x.st === 'eat') { U.arms[k % 2 ? 1 : 0].rotation.x = -1.2 + Math.sin(T * 5 + k) * .35; }
+        if (U.head) U.head.rotation.y = Math.sin(T * .7 + k * 2) * .3; blink(U, T, k + 5); return; }
+      const P = lgPath(d.ti, k % LG_SEATS, d.ph === 'leave'), len = plen(P), kk = Math.max(0, el) * WALK / len;
+      if (el < 0) { o.visible = d.ph === 'leave'; if (d.ph === 'leave') lgSit(o, d.ti, k); else o.position.set(LG_IN[0], 0, LG_IN[1]); return; }
+      o.visible = true;
+      if (kk >= 1) { if (d.ph === 'walk') { (d.done = d.done || {})[k] = 1; lgSit(o, d.ti, k); } else o.visible = false; return; }
+      const [px, pz, ry] = along(P, kk); o.position.set(px, 0, pz); o.rotation.y = ry; const ph = T * 9;
+      U.legs.forEach((l, n) => l.rotation.x = Math.sin(ph + n * Math.PI) * .55); U.arms.forEach((a, n) => { a.rotation.x = Math.sin(ph + n * Math.PI + Math.PI) * .5; a.rotation.z = (n ? 1 : -1) * .12; });
+      U.body.position.y = Math.abs(Math.sin(ph)) * .05; if (U.head) U.head.rotation.y = d.mad ? Math.sin(T * 12) * .2 : 0; blink(U, T, k);
+    });
+    if (d.ph === 'walk' && d.done && Object.keys(d.done).length >= d.ps.length) d.ph = 'sit';
+  }
+}
+R3.lgBind = () => { if (!roomEl || !LGM) return; for (let i = anchors.length - 1; i >= 0; i--) if (!anchors[i].el.isConnected) anchors.splice(i, 1);
+  roomEl.querySelectorAll('.lgtab').forEach(el => { const tb = G.lgTabs && G.lgTabs[+el.dataset.t]; if (tb) { el.classList.add('a3'); anchors.push({ el, o: tb, hw: 1.05, hh: .55, oy: .55, big: true }); } });
+  if (S.cur) syncDiners(S.cur); need = 2; kick(); };
 
 /* ---------- v27: the running ads on a chalk sign by the door, the stars on a little board on the counter ---------- */
 function buildSigns(p, L) {
@@ -742,12 +872,12 @@ function saraPlan(kind, o) {
 R3.sara = kind => { if (reduce() || SARA.q.length >= 3) return; SARA.q.push(kind); kick(); };   // 'fill' or 'ship'
 function animSara(now, T) {
   const o = helpers.get('h1');
-  if (!SARA.cur && SARA.q.length && o && !WHM && !ROOM.edit && !ED.on && o.userData.home) { const kind = SARA.q.shift(), L = saraPlan(kind, o); if (L) SARA.cur = { kind, L, t0: now, d: legSum(L) }; }
+  if (!SARA.cur && SARA.q.length && o && !WHM && !LGM && !ROOM.edit && !ED.on && o.userData.home) { const kind = SARA.q.shift(), L = saraPlan(kind, o); if (L) SARA.cur = { kind, L, t0: now, d: legSum(L) }; }
   let open = 0;
   if (SARA.cur) {
     const C = SARA.cur, r = o && runLegs(C, (now - C.t0) / 1000);
-    if (!o || !r) { SARA.cur = null; if (o) { rest(o); const H = o.userData.home; if (H) { o.position.set(H[0], 0, H[1]); o.rotation.y = H[2]; } o.visible = !WHM; } }
-    else { playLeg(o, r[0], r[1], T); o.visible = !WHM && !r[0].hide; open = o.visible && Math.hypot(o.position.x + 4.05, o.position.z - (LAY.z1 - 1.0)) < 1.05 ? 1 : 0; }
+    if (!o || !r) { SARA.cur = null; if (o) { rest(o); const H = o.userData.home; if (H) { o.position.set(H[0], 0, H[1]); o.rotation.y = H[2]; } o.visible = !WHM && !LGM; } }
+    else { playLeg(o, r[0], r[1], T); o.visible = !WHM && !LGM && !r[0].hide; open = o.visible && Math.hypot(o.position.x + 4.05, o.position.z - (LAY.z1 - 1.0)) < 1.05 ? 1 : 0; }
   }
   SARA.door += (open - SARA.door) * .18; if (SARA.door < .002) SARA.door = 0;
   if (G.whLeaf) G.whLeaf.rotation.y = -1.45 * SARA.door;                 // it opens into the warehouse side, so it never hits the cabinet
@@ -825,13 +955,27 @@ function sync() {
   const p = S.cur; if (!p || !roomEl) return;
   const cs0 = getComputedStyle(roomEl), cs = {}; ['--a1', '--wall', '--wall2', '--floor', '--floor2', '--door', '--w1', '--w2', '--w3', '--w4'].forEach(k => cs[k.slice(2)] = cs0.getPropertyValue(k).trim());
   const eve = isEve(), r = p.room;
-  WHM = roomEl.dataset.mode === 'wh';
+  WHM = roomEl.dataset.mode === 'wh'; LGM = roomEl.dataset.mode === 'lounge';
   const SHOP = ['shell', 'furn', 'extra', 'banner', 'prod', 'decor', 'signs'];
-  SHOP.forEach(k => { if (G['_' + k]) G['_' + k].visible = !WHM; }); if (keeper) keeper.visible = !WHM; if (G.vip) G.vip.visible = !WHM;
+  SHOP.forEach(k => { if (G['_' + k]) G['_' + k].visible = !WHM && !LGM; }); if (keeper) keeper.visible = !WHM; if (G.vip) G.vip.visible = !WHM && !LGM;
+  if (G._lg) G._lg.visible = LGM; if (G._lgb) G._lgb.visible = LGM; diners.forEach(d => d.ps.forEach(o => { o.visible = LGM; }));
+  if (LGM) {                                            // v28: the lounge
+    if (G._wh) G._wh.visible = false;
+    const ls = sig([p.lg && p.lg.own, isEve(), S.lang, R3.light]);
+    if (built.lg !== ls || !G._lg) { drop(G._lg); diners.forEach(d => d.ps.forEach(drop)); diners.clear(); G._lg = buildLounge(p); G._lg.userData.pk = 'lg'; scene.add(G._lg); built.lg = ls; RN.shadowMap.needsUpdate = true; R3.lastChanged = ['lg']; }
+    const lm = p.lg && typeof lgMeal === 'function' ? lgMeal(Math.min(p.lg.t || 0, LG_DAY - 1)) : null, bs = sig([lm && lm.id, p.lg && p.lg.menu, S.lang, curCode(), document.dir]);
+    if (built.lgb !== bs || !G._lgb) { drop(G._lgb); G._lgb = buildLgBoard(p); scene.add(G._lgb); built.lgb = bs; }
+    G._lg.visible = true; G._lgb.visible = true; scene.background = G._bg || (G._bg = sky());
+    const eve = isEve() || (lm && lm.id === 'dinner'); hemi.intensity = eve ? 1.0 : 1.9; hemi.color.set(eve ? '#E9D8FF' : '#FFFFFF'); sun.intensity = eve ? .7 : 2.4; sun.color.set(eve ? '#AFC3FF' : '#FFE7C4'); lampL.intensity = eve ? 10 : 4; lampL.distance = 9;   // v29: dinner is in the evening light
+    syncKeeper(p, cs); keeper.position.set(-2.0, 0, -2.72); keeper.rotation.y = 0; keeper.visible = true;
+    for (const [, q] of pets) q.o.visible = false; helpers.forEach(o => { o.visible = false; });
+    syncDiners(p);
+    return true;
+  }
   if (WHM) {                                            // v24: the warehouse room
     const ws = sig([p.wh, cs.door, isEve(), staffOn(p), whUsed(p), whCap(p), tierIx(p), (p.inbox || []).length, S.products.map(x => x.id), helperWorks(p, 'h1') && helperLook(p, 'h1'), S.lang, R3.light]);
     if (built.wh !== ws || !G._wh) { drop(G._wh); G._wh = buildWh(p, cs); G._wh.userData.pk = 'wh'; scene.add(G._wh); built.wh = ws; RN.shadowMap.needsUpdate = true; R3.lastChanged = ['wh']; }
-    G._wh.visible = true; scene.background = G._bg || (G._bg = sky());
+    G._wh.visible = true; scene.background = G._bg || (G._bg = sky()); if (keeper) keeper.visible = false;
     hemi.intensity = 1.9; hemi.color.set('#FFFFFF'); sun.intensity = 2.6; sun.color.set('#FFE7C4'); lampL.intensity = 4;
     for (const [, q] of pets) q.o.visible = false; helpers.forEach(o => { o.visible = false; });
     return true;
@@ -863,7 +1007,7 @@ function sync() {
 function syncPets(p) {
   const want = new Map(); floorThings(p).filter(f => !f.home && f.d.slot === 'pet').forEach(f => want.set(f.k, f));
   for (const [k, q] of pets) if (!want.has(k) || q.id !== want.get(k).d.id) { drop(q.o); pets.delete(k); }
-  for (const [, q] of pets) { q.o.visible = !ROOM.edit && !WHM; if (ROOM.edit) q.path = null; }          // v18: pets wait outside while the kid arranges
+  for (const [, q] of pets) { q.o.visible = !ROOM.edit && !WHM && !LGM; if (ROOM.edit) q.path = null; }          // v18: pets wait outside while the kid arranges
   for (const [k, f] of want) { if (pets.has(k)) continue; const o = petModel(f.d.id); let st = p.room.pos[k] ? to3(p.room.pos[k]) : DEF3[k]; { const [i, j] = nearFree(...cell(st[0], st[1])); st = [GX0 + (i + .5) * GS, GZ0 + (j + .5) * GS]; } o.position.set(st[0], 0, st[1]); o.visible = !ROOM.edit; scene.add(o); pets.set(k, { o, id: f.d.id, path: null, wait: performance.now() + 800 + Math.random() * 2000, nap: false }); }
 }
 
@@ -933,7 +1077,7 @@ function animPeople(now, T) {
     if (k > .78 && k < .86) { U.arms[1].rotation.z = 2.6 + Math.sin(T * 12) * .3; }       // waves goodbye
     if (k > .26 && k < .44) U.head.rotation.x = -.15 + Math.sin(T * 2) * .05; else U.head.rotation.x = 0;
     blink(U, T, w.k);
-    o.visible = !ROOM.edit && !WHM && k > .005 && k < .995;                         // while arranging, the shop is empty
+    o.visible = !ROOM.edit && !WHM && !LGM && k > .005 && k < .995;                         // while arranging, the shop is empty
   }
 }
 const blink = (U, T, s) => { U.eyes.scale.y = ((T + s * .7) % 3.4) < .12 ? .15 : 1; };
@@ -970,7 +1114,7 @@ function frameCam(T) {
   const w = roomEl.clientWidth || 400, h = roomEl.clientHeight || 280; cam.aspect = w / h;
   // the camera stands still, so the tap areas of still things do not move; the Arrange screen looks from higher up and further back (View: from the side)
   // v19: a bigger room: the camera looks at its middle and stands further back
-  const B = WHM ? WHB : LAY;                             // v24: the warehouse has its own room
+  const B = WHM ? WHB : LGM ? LGB : LAY;                // v28: the lounge too                             // v24: the warehouse has its own room
   const ex = B.x1 - 4.4, ez = B.z1 - 3.4, k = 1 + (ex + ez) * .075;
   const arr = ED.on && edArr(), a = arr && ED.view ? 1.0 : .5, d = (arr ? 20.5 : 13.5) * k, C0 = arr ? (ED.view ? [-.2, 1.1, .2] : [.15, 1.1, .1]) : [-.3, 1.5, -.3], C = [C0[0] + ex / 2, C0[1], C0[2] + ez / 2], hh = (arr ? 6.2 * 20.5 / 13.5 : 5) * k;
   cam.position.set(C[0] + Math.sin(a) * d, C[1] + hh, C[2] + Math.cos(a) * d); cam.lookAt(C[0], C[1], C[2]); cam.updateProjectionMatrix();
@@ -994,7 +1138,7 @@ function animWorld(now, T) {
   if (G.parrot) G.parrot.rotation.z = Math.sin(T * 1.6) * .25 * (roomEl.querySelector('.pswing.talk') ? 2 : 1);
   if (G.tree && G.tree.userData.bulbs) { const B = G.tree.userData.bulbs; B.cols.forEach((c, i) => B.im.setColorAt(i, ((T * 2 + i) | 0) % 3 ? c : B.dim)); B.im.instanceColor.needsUpdate = true; }
   if (G.lamps) G.lamps.forEach((l, i) => l.rotation.z = Math.sin(T * .8 + i) * .03);
-  const open = roomEl.classList.contains('dopen'); G.doorA = (G.doorA || 0) + ((open ? 1 : 0) - (G.doorA || 0)) * .15; G.door.rotation.y = G.doorA * 1.25;
+  const open = roomEl.classList.contains('dopen'); G.doorA = (G.doorA || 0) + ((open ? 1 : 0) - (G.doorA || 0)) * .15; if (G.door) G.door.rotation.y = G.doorA * 1.25;   // v28: the lounge can be drawn before the shop
   if (G.coins) { const k = (now - G.coins.t0) / 1100; if (k > 1) { G.coins.g.visible = false; G.coins = null; } else G.coins.g.children.forEach((c, i) => { const q = Math.max(0, k - i * .08) / .8; c.visible = q > 0 && q < 1; c.position.set(.15 + q * (.45 + (i % 2 ? .15 : -.15)), .35 + Math.sin(q * Math.PI) * .6, .35 + q * 1.1); c.rotation.z = T * 6 + i; }); }
 }
 R3.coins = () => { if (!G.reg || reduce()) return; if (!G.coinG) { G.coinG = grp(0, 0, 0, G.reg); for (let i = 0; i < 5; i++) { const c = add(CYL(.11, .11, .03, 18), GLOW('#FFC86A'), 0, 0, 0, G.coinG); c.rotation.x = Math.PI / 2; } } G.coinG.visible = true; G.coins = { g: G.coinG, t0: performance.now() }; kick(); };
@@ -1018,14 +1162,14 @@ document.addEventListener('click', () => R3.hold(250), true);   // after a tap t
 function loop(now) {
   raf = 0; if (!R3.on || !roomEl || !roomEl.isConnected || !visible) return;
   if (now < holdT) { setTimeout(kick, holdT - now + 5); return; }
-  const busy = !reduce() && (people.size || pets.size || G.coins || roomEl.classList.contains('dopen') || Math.abs((G.doorA || 0) - .5) < .49 || SARA.cur || SARA.q.length || SARA.door > 0 || WT.cur || (WHM && WT.q.length));
+  const busy = !reduce() && (people.size || pets.size || G.coins || roomEl.classList.contains('dopen') || Math.abs((G.doorA || 0) - .5) < .49 || SARA.cur || SARA.q.length || SARA.door > 0 || WT.cur || (WHM && WT.q.length) || (LGM && diners.size));
   const moving = busy || (!reduce() && !ED.on && !!(keeper || G.fish || G.tree));      // idle life: the keeper blinks, the fish swim (fewer pictures a second)
   const gap = busy ? (R3.light ? 40 : 31) : 66;
   if (moving && now - fpsT < gap && need <= 0) { raf = requestAnimationFrame(loop); return; }
   const dt = Math.min(.1, (now - clock.prev) / 1000); clock.prev = now;
   if (busy && lastT && now - lastT < 400) slow(now - lastT); lastT = busy ? now : 0; if (!RN || !R3.on) return;
   fpsT = now; clock.t += dt; const T = clock.t;
-  frameCam(T); animWorld(now, T); animPeople(now, T); animPets(now, dt, T); animSara(now, T); animWh(now, T);
+  frameCam(T); animWorld(now, T); animPeople(now, T); animPets(now, dt, T); animSara(now, T); animWh(now, T); animDiners(now, T);
   RN.render(scene, cam); placeAnchors(); if (ED.on) edTagPlace(); need--; R3.frames = (R3.frames || 0) + 1;
   if (moving || need > 0) raf = requestAnimationFrame(loop);
 }
@@ -1040,7 +1184,7 @@ R3.mount = room => {
   if (ro) ro.disconnect(); ro = new ResizeObserver(fit); ro.observe(room); fit(); R3.refit = fit;
   if (io) io.disconnect(); io = new IntersectionObserver(es => { visible = es[0].isIntersecting && !document.hidden; if (visible) kick(); }); io.observe(room);
   for (const [w, q] of people) if (!ROOM.walkers.includes(w)) { drop(q.o); people.delete(w); }
-  sync(); anchors.length = 0; bindAnchors(); edMount(room); need = 3; kick();
+  sync(); anchors.length = 0; bindAnchors(); if (LGM) R3.lgBind(); edMount(room); need = 3; kick();
   room.classList.add('r3d'); room.classList.remove('r3wait');
   return true;
 };
@@ -1262,6 +1406,7 @@ function edMount(room) {
 R3.restart = () => {                                    // a new look was chosen on this device: start again with a new renderer
   cancelAnimationFrame(raf); raf = 0;
   for (const [, q] of people) drop(q.o); for (const [, q] of pets) drop(q.o); people.clear(); pets.clear();
+  diners.forEach(d => d.ps.forEach(drop)); diners.clear(); helpers.forEach(drop); helpers.clear();   // v28: the diners (and the helpers) belong to the old scene
   if (keeper) drop(keeper); keeper = null; keeperKey = ''; built = {}; G = {}; anchors.length = 0;
   if (ro) ro.disconnect(); if (io) io.disconnect();
   if (RN) { RN.domElement.remove(); RN.dispose(); try { RN.forceContextLoss(); } catch (e) { /* ignore */ } RN = null; }
@@ -1270,7 +1415,7 @@ R3.restart = () => {                                    // a new look was chosen
 R3.petsOk = () => [...pets.values()].every(q => { const [i, j] = cell(q.o.position.x, q.o.position.z); return q.path || q.nap || !BLOCK[j * NX + i]; });   // for the tests: a resting pet stands on open floor
 R3.doorState = () => G.door ? { ry: +G.door.rotation.y.toFixed(3), x: +G.door.position.x.toFixed(2) } : null;   // for the tests
 R3.sigs = () => Object.assign({}, built);
-R3.state = () => ({ frames: R3.frames || 0, on: R3.on, light: R3.light, calls: RN ? RN.info.render.calls : 0, tris: RN ? RN.info.render.triangles : 0, parts: Object.keys(built), people: people.size, pets: pets.size, anchors: anchors.length, wh: WHM, whBuilt: !!(G._wh && G._wh.visible), helpers: [...helpers.keys()].filter(k => helpers.get(k).visible), whDoor: !!G.whDoor });
+R3.state = () => ({ frames: R3.frames || 0, on: R3.on, light: R3.light, calls: RN ? RN.info.render.calls : 0, tris: RN ? RN.info.render.triangles : 0, parts: Object.keys(built), people: people.size, pets: pets.size, anchors: anchors.length, wh: WHM, lg: LGM, diners: [...diners.values()].map(d => ({ ph: d.ph, n: d.ps.length, vis: d.ps.filter(o => o.visible).length })), lgBuilt: !!(G._lg && G._lg.visible), whBuilt: !!(G._wh && G._wh.visible), helpers: [...helpers.keys()].filter(k => helpers.get(k).visible), whDoor: !!G.whDoor });
 R3.pref = pref;
 /* tell room.js we are here: draw the shop again, now in 3D */
 R3.ready = true;

@@ -663,3 +663,75 @@ Object.assign(I18N.en, { rvBoard: 'Our stars', saraDay: "{n}'s day", sdFill: 'Sh
   sdHint: 'When a parcel is shipped or new supplies come, watch the warehouse: the truck comes to the door.', sdNone: 'Nothing yet today.' });
 Object.assign(I18N.ar, { rvBoard: 'نجومنا', saraDay: 'يوم {n}', sdFill: 'رفوف ملأتها', sdUnload: 'صناديق أنزلتها من الشاحنة', sdLoad: 'طرود حمّلتها في الشاحنة',
   sdHint: 'عندما يُشحن طرد أو تصل بضاعة جديدة، انظر إلى المستودع: الشاحنة تأتي إلى الباب.', sdNone: 'لا شيء بعد اليوم.' });
+/* v28: the lounge (breakfast and café time; lunch and dinner come in v29) */
+Object.assign(I18N.en, {
+  rd_cafe: 'Open a second business: a lounge (food and drinks)', ft_lounge: 'The lounge (second business)', ft_lgearly: 'Lounge before Level 50',
+  lk_lgsale: 'Lounge sale', lk_lgtip: 'Lounge tip', lk_lgbuy: 'Lounge food', rl_lgsale: 'Lounge sales', rl_lgtip: 'Lounge tips', rl_lgbuy: 'Lounge food I bought',
+  lgT: 'Lounge', lgClose: 'Close', lgTotal: 'Total', lgCheap: 'Cheap', lgFair: 'Fair', lgDearP: 'Dear',
+  lgm_bk: 'Breakfast', lgm_cafe: 'Café time', lgm_lunch: 'Lunch', lgm_dinner: 'Dinner',
+  lgd_hotchoc: 'Hot chocolate', lgd_juice: 'Orange juice', lgd_croissant: 'Croissant', lgd_eggs: 'Eggs on toast', lgd_minttea: 'Mint tea', lgd_cakeslice: 'Strawberry cake', lgd_cookies: 'Cookies', lgd_shake: 'Milkshake',
+  lgi_milk: 'Milk', lgi_cocoa: 'Cocoa', lgi_sugar: 'Sugar', lgi_orange: 'Oranges', lgi_dough: 'Croissant dough', lgi_butter: 'Butter', lgi_egg: 'Eggs', lgi_bread: 'Bread', lgi_tea: 'Mint tea leaves', lgi_cake: 'Cake', lgi_cookie: 'Cookies', lgi_icecream: 'Ice cream', lgi_berry: 'Strawberries',
+  lgk_worker: 'off to work', lgk_student: 'students', lgk_grand: 'grandparents', lgk_friends: 'friends', lgk_couple: 'a couple',
+  lgSaleT: 'The lounge next door is for sale!', lgSaleH: 'A second business: food and drinks for every meal time.',
+  lgSaleL: 'Diners come in, sit at a table and order. You make each dish, serve it and bring the bill. Ingredients come in packs, so you work out what one plate costs and set your own prices.',
+  lgBuyB: 'Buy the lounge · {n}', lgSave: 'You need {n} more. Keep saving!', lgBank: 'The bank can lend you money too.', lgEarlyH: 'Opens at Level 50. Parents can open it earlier.', lgGot: 'The lounge is yours! A pack of every ingredient is in the pantry.',
+  lgDay: 'Day {n}', lgLeftT: '{n} left', lgDayEnd: 'The day is over', lgLast: 'Last diners', lgPause: 'Pause', lgGo: 'Open', lgPaused: 'The lounge is paused: nobody comes in and the clock waits.',
+  lgSeeDay: 'See how the day went', lgFree: 'Free table', lgFreeT: 'Nobody sits here yet.', lgTable: 'Table {n}', lgGone: 'These diners have left.',
+  lgSt_in: 'sitting down…', lgSt_order: 'waiting to order', lgSt_wait: 'waiting for food', lgSt_ready: 'food is ready', lgSt_eat: 'eating', lgSt_bill: 'wants the bill', lgSt_out: 'leaving, happy', lgSt_mad: 'leaving, angry',
+  lgB_order: 'Take order', lgB_wait: 'Make', lgB_ready: 'Serve', lgB_eat: 'Look', lgB_bill: 'Bill',
+  lgMenuT: 'Menu', lgPantryT: 'Pantry', lgTodayT: 'Today in the lounge', lgOrderH: 'They are ready to order.', lgMakeH: 'Make each dish, then serve it. Be quick for a good tip!',
+  lgMade: 'ready', lgMiss: 'Buy {e}', lgMakeB: 'Make', lgServeB: 'Serve the food', lgEating: 'They are enjoying their food. The bill comes next.', lgBillH: 'They have finished and would like the bill.', lgBillB: 'Bring the bill',
+  lgMakeT: 'Make: {n}', lgRecipe: 'Recipe:', lgEasyH: 'Tap the glowing ingredient.', lgWasteH: 'Careful: a wrong step spoils the plate and the ingredients are wasted.', lgTryH: 'Tap the ingredients in the right order.',
+  lgNeed: 'You need {e}. Buy it in the pantry.', lgSpoilt: 'Oops, the plate is spoilt! {n} of food wasted.', lgWrong: 'Not that one. Look at the recipe!', lgServed1: 'Food served at table {n}!',
+  lgSumQ: 'Add up the bill. What is the total?', lgTipQ: 'They leave a {p} tip on {n}. How much is the tip?', lgTipT: 'Tip ({p})', lgNoTip: 'No tip this time: they waited a long time.', lgTake: 'Take the money · {n}', lgWas: 'The answer was {n}.',
+  lgThanks: 'Thank you! {n} paid.', lgLeft: 'Table {n} waited too long and left.', lgDear: 'A diner looked at the menu and left: too dear!',
+  lgMenuH: 'Choose what you serve and set the prices. A plate costs the ingredients it uses; the rest is your profit.', lgOn: 'Add', lgOff: 'Remove', lgKeepOne: 'Keep at least one dish for each meal time.',
+  lgCostOne: 'One plate costs', lgProfitOne: 'profit', lgWorkOut: 'Work it out', lgPackOf: 'pack of {n} = {p}', lgCostQH: 'Each ingredient comes in a pack. One plate uses one of each (×2 means two).', lgCostQ: 'What does one plate cost to make?', lgRight: 'Right! Now you know the cost of one plate.',
+  lgPantryH: 'Buy packs of ingredients. The number is how many plates or cups you can still make.',
+  lgDayT: 'Day {n} in the lounge', lgServed: 'Tables served', lgSales: 'Sales', lgTips: 'Tips', lgFood: 'Food used', lgWasteL: '{n} of it was wasted.', lgProfitDay: 'Profit today',
+  lgLostL: 'Tables that left because they waited too long: {n}', lgDearL: 'Diners who found the prices too dear: {n}',
+  lgTipFast: 'Tip: take orders quickly when diners arrive. Fast service means bigger tips.', lgTipPrice: 'Tip: your food costs a lot compared with your prices. Check the menu.', lgTipGood: 'Great day! Your diners were happy.',
+  lgSaleSign: 'FOR SALE', lgNextB: 'Start the next day', lgNewDay: 'Day {n} begins. Breakfast time!'
+});
+Object.assign(I18N.ar, {
+  rd_cafe: 'افتح عملًا ثانيًا: مطعم صغير (أكل ومشروبات)', ft_lounge: 'المطعم الصغير (العمل الثاني)', ft_lgearly: 'المطعم قبل المستوى 50',
+  lk_lgsale: 'بيع في المطعم', lk_lgtip: 'بقشيش المطعم', lk_lgbuy: 'أكل للمطعم', rl_lgsale: 'مبيعات المطعم', rl_lgtip: 'بقشيش المطعم', rl_lgbuy: 'الأكل الذي اشتريته للمطعم',
+  lgT: 'المطعم', lgClose: 'إغلاق', lgTotal: 'المجموع', lgCheap: 'رخيص', lgFair: 'مناسب', lgDearP: 'غالٍ',
+  lgm_bk: 'الفطور', lgm_cafe: 'وقت القهوة', lgm_lunch: 'الغداء', lgm_dinner: 'العشاء',
+  lgd_hotchoc: 'شوكولاتة ساخنة', lgd_juice: 'عصير برتقال', lgd_croissant: 'كرواسون', lgd_eggs: 'بيض مع خبز محمّص', lgd_minttea: 'شاي بالنعناع', lgd_cakeslice: 'كعكة الفراولة', lgd_cookies: 'بسكويت', lgd_shake: 'ميلك شيك',
+  lgi_milk: 'حليب', lgi_cocoa: 'كاكاو', lgi_sugar: 'سكر', lgi_orange: 'برتقال', lgi_dough: 'عجينة الكرواسون', lgi_butter: 'زبدة', lgi_egg: 'بيض', lgi_bread: 'خبز', lgi_tea: 'أوراق شاي ونعناع', lgi_cake: 'كعكة', lgi_cookie: 'بسكويت', lgi_icecream: 'مثلجات', lgi_berry: 'فراولة',
+  lgk_worker: 'في الطريق إلى العمل', lgk_student: 'طلاب', lgk_grand: 'جدّ وجدّة', lgk_friends: 'أصدقاء', lgk_couple: 'زوجان',
+  lgSaleT: 'المطعم المجاور للبيع!', lgSaleH: 'عمل ثانٍ: أكل ومشروبات في كل وقت وجبة.',
+  lgSaleL: 'يدخل الزبائن ويجلسون إلى طاولة ويطلبون. أنت تحضّر كل طبق وتقدّمه وتحضر الفاتورة. المكونات تأتي في علب، فتحسب كم يكلّف الطبق الواحد وتختار أسعارك.',
+  lgBuyB: 'اشترِ المطعم · {n}', lgSave: 'ينقصك {n}. واصل الادخار!', lgBank: 'يمكن للبنك أن يقرضك أيضًا.', lgEarlyH: 'يُفتح في المستوى 50. يمكن للوالدين فتحه قبل ذلك.', lgGot: 'المطعم لك! في المخزن علبة من كل مكوّن.',
+  lgDay: 'اليوم {n}', lgLeftT: 'باقي {n}', lgDayEnd: 'انتهى اليوم', lgLast: 'آخر الزبائن', lgPause: 'إيقاف مؤقت', lgGo: 'افتح', lgPaused: 'المطعم متوقف: لا يدخل أحد والساعة تنتظر.',
+  lgSeeDay: 'انظر كيف كان اليوم', lgFree: 'طاولة فارغة', lgFreeT: 'لا أحد يجلس هنا بعد.', lgTable: 'الطاولة {n}', lgGone: 'غادر هؤلاء الزبائن.',
+  lgSt_in: 'يجلسون…', lgSt_order: 'ينتظرون ليطلبوا', lgSt_wait: 'ينتظرون الأكل', lgSt_ready: 'الأكل جاهز', lgSt_eat: 'يأكلون', lgSt_bill: 'يريدون الفاتورة', lgSt_out: 'يغادرون سعداء', lgSt_mad: 'يغادرون غاضبين',
+  lgB_order: 'خذ الطلب', lgB_wait: 'حضّر', lgB_ready: 'قدّم', lgB_eat: 'انظر', lgB_bill: 'الفاتورة',
+  lgMenuT: 'قائمة الطعام', lgPantryT: 'المخزن', lgTodayT: 'اليوم في المطعم', lgOrderH: 'هم جاهزون للطلب.', lgMakeH: 'حضّر كل طبق ثم قدّمه. كن سريعًا لتحصل على بقشيش جيد!',
+  lgMade: 'جاهز', lgMiss: 'اشترِ {e}', lgMakeB: 'حضّر', lgServeB: 'قدّم الأكل', lgEating: 'يستمتعون بأكلهم. الفاتورة بعد ذلك.', lgBillH: 'انتهوا ويريدون الفاتورة.', lgBillB: 'أحضر الفاتورة',
+  lgMakeT: 'حضّر: {n}', lgRecipe: 'الوصفة:', lgEasyH: 'اضغط على المكوّن المضيء.', lgWasteH: 'انتبه: خطوة خاطئة تُفسد الطبق وتضيع المكونات.', lgTryH: 'اضغط على المكونات بالترتيب الصحيح.',
+  lgNeed: 'تحتاج {e}. اشترِه من المخزن.', lgSpoilt: 'أوه، فسد الطبق! ضاع أكل بقيمة {n}.', lgWrong: 'ليس هذا. انظر إلى الوصفة!', lgServed1: 'قُدّم الأكل على الطاولة {n}!',
+  lgSumQ: 'اجمع الفاتورة. كم المجموع؟', lgTipQ: 'يتركون بقشيشًا {p} من {n}. كم البقشيش؟', lgTipT: 'البقشيش ({p})', lgNoTip: 'لا بقشيش هذه المرة: انتظروا طويلًا.', lgTake: 'خذ النقود · {n}', lgWas: 'الجواب كان {n}.',
+  lgThanks: 'شكرًا! دُفع {n}.', lgLeft: 'الطاولة {n} انتظرت طويلًا وغادرت.', lgDear: 'نظر زبون إلى القائمة وغادر: غالٍ جدًا!',
+  lgMenuH: 'اختر ما تقدّمه وحدّد الأسعار. الطبق يكلّف المكونات التي يستعملها، والباقي ربحك.', lgOn: 'أضف', lgOff: 'احذف', lgKeepOne: 'أبقِ طبقًا واحدًا على الأقل لكل وقت وجبة.',
+  lgCostOne: 'الطبق الواحد يكلّف', lgProfitOne: 'الربح', lgWorkOut: 'احسبها', lgPackOf: 'علبة من {n} = {p}', lgCostQH: 'كل مكوّن يأتي في علبة. الطبق الواحد يستعمل واحدًا من كل مكوّن (×2 يعني اثنين).', lgCostQ: 'كم يكلّف تحضير طبق واحد؟', lgRight: 'صحيح! الآن تعرف تكلفة الطبق الواحد.',
+  lgPantryH: 'اشترِ علب المكونات. الرقم هو عدد الأطباق أو الأكواب التي ما زال بإمكانك تحضيرها.',
+  lgDayT: 'اليوم {n} في المطعم', lgServed: 'طاولات خُدمت', lgSales: 'المبيعات', lgTips: 'البقشيش', lgFood: 'الأكل المستعمل', lgWasteL: 'ضاع منه {n}.', lgProfitDay: 'ربح اليوم',
+  lgLostL: 'طاولات غادرت لأنها انتظرت طويلًا: {n}', lgDearL: 'زبائن وجدوا الأسعار غالية: {n}',
+  lgTipFast: 'نصيحة: خذ الطلبات بسرعة عندما يصل الزبائن. الخدمة السريعة تعني بقشيشًا أكبر.', lgTipPrice: 'نصيحة: أكلك يكلّف كثيرًا مقارنة بأسعارك. راجع القائمة.', lgTipGood: 'يوم رائع! كان زبائنك سعداء.',
+  lgSaleSign: 'للبيع', lgNextB: 'ابدأ اليوم التالي', lgNewDay: 'بدأ اليوم {n}. وقت الفطور!'
+});
+/* v29: lunch and dinner, families, fresh food goes off */
+Object.assign(I18N.en, {
+  lgd_sandwich: 'Cheese sandwich', lgd_pizza: 'Pizza slice', lgd_salad: 'Salad', lgd_couscous: 'Chicken couscous', lgd_soup: 'Vegetable soup', lgd_grill: 'Grilled chicken', lgd_pastadish: 'Pasta', lgd_flan: 'Caramel flan',
+  lgi_cheese: 'Cheese', lgi_tomato: 'Tomatoes', lgi_lettuce: 'Lettuce', lgi_chicken: 'Chicken', lgi_semolina: 'Semolina', lgi_carrot: 'Carrots', lgi_pizzadough: 'Pizza dough', lgi_potato: 'Potatoes', lgi_pasta: 'Dry pasta',
+  lgk_family: 'a family', lgNowMeal: '{n} time!', lgWentOff: 'Old food went off and was thrown away: {e}', lgOffToday: 'goes off today', lgOffTmw: 'goes off tomorrow', lgFreshN: 'fresh {n} days',
+  lgOffL: 'Thrown away this morning (too old): {e}', lgTipFresh: 'Tip: fresh food only keeps a few days. Buy what you will use soon.'
+});
+Object.assign(I18N.ar, {
+  lgd_sandwich: 'ساندويتش بالجبن', lgd_pizza: 'قطعة بيتزا', lgd_salad: 'سلطة', lgd_couscous: 'كسكس بالدجاج', lgd_soup: 'شوربة خضار', lgd_grill: 'دجاج مشوي', lgd_pastadish: 'معكرونة', lgd_flan: 'فلان بالكراميل',
+  lgi_cheese: 'جبن', lgi_tomato: 'طماطم', lgi_lettuce: 'خس', lgi_chicken: 'دجاج', lgi_semolina: 'سميد', lgi_carrot: 'جزر', lgi_pizzadough: 'عجينة البيتزا', lgi_potato: 'بطاطا', lgi_pasta: 'معكرونة جافة',
+  lgk_family: 'عائلة', lgNowMeal: 'وقت {n}!', lgWentOff: 'فسد أكل قديم ورُمي: {e}', lgOffToday: 'يفسد اليوم', lgOffTmw: 'يفسد غدًا', lgFreshN: 'طازج {n} أيام',
+  lgOffL: 'رُمي هذا الصباح (قديم جدًا): {e}', lgTipFresh: 'نصيحة: الأكل الطازج يبقى أيامًا قليلة فقط. اشترِ ما ستستعمله قريبًا.'
+});
