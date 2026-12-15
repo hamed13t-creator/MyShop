@@ -3,13 +3,13 @@
 const LEVELS = ['starter', 'explorer', 'merchant', 'tycoon'];
 const FEATS = ['coupons', 'sum', 'change', 'pct', 'profit', 'profitQ', 'fee', 'exch', 'goal', 'event', 'pic',
   'cpu', 'late', 'invoice', 'report', 'lowstock', 'plan',
-  'jars', 'split', 'interest', 'honest', 'complain', 'ledger', 'quests', 'discdec', 'dplan', 'room', 'idel', 'vips', 'pets', 'autofill', 'staff', 'ads', 'loan'];
+  'jars', 'split', 'interest', 'honest', 'complain', 'ledger', 'quests', 'discdec', 'dplan', 'room', 'idel', 'vips', 'pets', 'autofill', 'staff', 'ads', 'loan', 'lounge', 'lgearly'];
 const PRESET = {
-  starter: ['pic', 'cpu', 'report', 'jars', 'quests', 'autofill', 'room', 'vips', 'pets'],
-  explorer: ['coupons', 'sum', 'change', 'cpu', 'late', 'report', 'lowstock', 'jars', 'split', 'honest', 'quests', 'room', 'vips', 'pets', 'idel'],
-  merchant: ['coupons', 'sum', 'change', 'pct', 'profit', 'cpu', 'late', 'report', 'lowstock', 'plan', 'jars', 'split', 'honest', 'complain', 'ledger', 'quests', 'discdec', 'dplan', 'room', 'vips', 'pets', 'idel', 'staff', 'ads'],
+  starter: ['pic', 'cpu', 'report', 'jars', 'quests', 'autofill', 'room', 'vips', 'pets', 'lounge'],
+  explorer: ['coupons', 'sum', 'change', 'cpu', 'late', 'report', 'lowstock', 'jars', 'split', 'honest', 'quests', 'room', 'vips', 'pets', 'idel', 'lounge'],
+  merchant: ['coupons', 'sum', 'change', 'pct', 'profit', 'cpu', 'late', 'report', 'lowstock', 'plan', 'jars', 'split', 'honest', 'complain', 'ledger', 'quests', 'discdec', 'dplan', 'room', 'vips', 'pets', 'idel', 'staff', 'ads', 'lounge'],
   tycoon: ['coupons', 'sum', 'change', 'pct', 'profit', 'profitQ', 'fee', 'exch', 'goal', 'event', 'cpu', 'late', 'invoice', 'report', 'lowstock', 'plan',
-    'jars', 'split', 'interest', 'honest', 'complain', 'ledger', 'quests', 'discdec', 'dplan', 'room', 'idel', 'vips', 'pets', 'staff', 'ads', 'loan']
+    'jars', 'split', 'interest', 'honest', 'complain', 'ledger', 'quests', 'discdec', 'dplan', 'room', 'idel', 'vips', 'pets', 'staff', 'ads', 'loan', 'lounge']
 };
 // Robot (CPU) customers: balance per profile level. v = visits per customer per day [min, max], cap = robot orders
 // per shop per day, k = price sensitivity, drift = daily market change, busy = waiting robot orders before new ones leave,
