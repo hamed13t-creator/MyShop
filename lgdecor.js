@@ -151,7 +151,7 @@ function lgDecorHtml(p) {
 /* the Arrange screen's bar and name tag (lounge.js draws them in loungeView) */
 function lgArrHtml() {
   return '<div class="lgarrtop">🔀 <b>' + t('lgArrT') + '</b> · ' + t('lgArrH') + '</div><div class="lgtag" id="lgtag" hidden></div>' +
-    '<div class="lgarrbar"><button class="btn" data-act="lgArrUndo" id="lgundo" disabled>↶ ' + t('arrUndo') + '</button><button class="btn" data-act="lgArrAway" id="lgaway" disabled>📦 ' + t('arrAway') + '</button><button class="btn gold" data-act="lgArrDone">✓ ' + t('done') + '</button></div>';
+    '<div class="lgarrbar"><button class="btn" data-act="lgArrUndo" id="lgundo" disabled>↶ ' + t('arrUndo') + '</button><button class="btn" data-act="lgArrAway" id="lgaway" disabled>📦 ' + t('arrAway') + '</button>' + (G3D ? '<button class="btn" data-act="lgArrShop">🏪 ' + t('arrShop') + '</button>' : '') + '<button class="btn gold" data-act="lgArrDone">✓ ' + t('done') + '</button></div>';
 }
 function lgArrTag(st) {                                 // called by room3d.js after each change
   const el = $('#lgtag'), u = $('#lgundo'), a = $('#lgaway'); if (u) u.disabled = !st.undo; if (a) a.disabled = !st.sel || st.sel[0] === 't';
@@ -207,4 +207,5 @@ Object.assign(ACT, {
     render();
   },
 });
+ACT.lgArrShop = async () => { await ACT.lgArrDone(); S.lgArr = false; ACT.toShop(); setTimeout(() => { if (S.view === 'shop') ACT.roomEdit(); }, 60); };   // v34: arrange the shop next
 function lgArrCancel() { S.lgArr = false; render(); }

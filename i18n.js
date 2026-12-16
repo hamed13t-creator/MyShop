@@ -783,3 +783,14 @@ Object.assign(I18N.ar, {
   turnL: 'أدر الغرفة لليسار', turnR: 'أدر الغرفة لليمين', turnUp: 'العب والهاتف قائم', goLounge: 'إلى المطعم', goShop: 'إلى المتجر', nTitle: 'الإشعارات', nNone: 'لا جديد. متجرك يعمل جيدًا!',
   nOrders: '{n} طلبات تنتظر', nOpen: 'افتح', nProducts: 'المنتجات', lgTablesT: 'الطاولات'
 });
+/* v34: bug fixes (Arrange both rooms, zoom, the warehouse sideways, notifications) */
+Object.assign(I18N.en, {
+  arrLg: 'Arrange the lounge', arrShop: 'Arrange the shop', zoomIn: 'Zoom in', zoomOut: 'Zoom out', arrTrayB: 'Storage',
+  whStock: 'Stock', whComing: '{n} on the way', lowStock1: '1 item almost sold out', nMenuX: 'Close the menu'
+});
+Object.assign(I18N.ar, {
+  arrLg: 'رتّب المطعم', arrShop: 'رتّب المتجر', zoomIn: 'تكبير', zoomOut: 'تصغير', arrTrayB: 'المخزن',
+  whStock: 'البضاعة', whComing: '{n} في الطريق', lowStock1: 'منتج واحد قارب على النفاد', nMenuX: 'أغلق القائمة'
+});
+Object.assign(I18N.en, { liveSale: '{c} ordered online · +{m}', liveSales: '{n} new orders · +{m}', lgAwayT: 'While you were away, Lina and Omar served {n} tables · +{m}' });
+Object.assign(I18N.ar, { liveSale: '{c} طلب عبر الإنترنت · +{m}', liveSales: '{n} طلبات جديدة · +{m}', lgAwayT: 'أثناء غيابك، خدمت لينا وعمر {n} طاولات · +{m}' });

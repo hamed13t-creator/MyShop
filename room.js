@@ -469,7 +469,7 @@ function fullFit() {
 function fmenuHtml(p, todo) {
   const nx = nextStop(p), T = tierOf(p), [xi, xn] = xpIn(p);
   const it = (v, e, label, badge) => '<button class="fmi" data-act="fmGo" data-v="' + v + '"><i>' + e + '</i><span>' + label + '</span>' + (badge ? '<b class="nb">' + badge + '</b>' : '') + '</button>';
-  return '<div class="fmsh" data-act="fmenu"></div><div class="fmp"><button class="fmlv" data-act="fmGo" data-v="goals"><b>' + T.e + ' ' + t('level', { n: level(p) }) + ' · ' + t('tier_' + T.id) + '</b><div class="xp"><i style="width:' + Math.round(xi / xn * 100) + '%"></i></div>' +
+  return '<div class="fmsh" data-act="fmenu"></div><div class="fmp"><div class="fmhd"><button class="fx" data-act="fmenu" aria-label="' + t('nMenuX') + '">✕</button></div><button class="fmlv" data-act="fmGo" data-v="goals"><b>' + T.e + ' ' + t('level', { n: level(p) }) + ' · ' + t('tier_' + T.id) + '</b><div class="xp"><i style="width:' + Math.round(xi / xn * 100) + '%"></i></div>' +
     (nx ? '<small>' + nx.e + ' ' + t('rdNext', { l: nx.lv }) + ' ' + stopName(nx) + '</small>' : '') + '</button><div class="fmg">' +
     it('orders', '🛒', t('orders'), todo) + it('addItem', '➕', t('addItem')) + it('custs', '👥', t('customers')) + it('goals', '🎯', t('goals')) +
     it('decor', '🎨', t('decor')) + (feat(p, 'room') ? it('shelves', '🧺', t('shelvesT'), shelves().s.length || '') + it('furn', '🛒', t('furnT')) : '') + (staffOn(p) ? it('wh', '🏬', t('whT')) + it('staff', '🧑‍🔧', t('staffT')) : '') + (adsOn(p) ? it('ads', '📣', t('adsT')) + it('reviews', '⭐', t('reviewsT')) : '') + (loanOn(p) ? it('bank', '🏦', t('bankT')) : '') + (typeof lgShow === 'function' && lgShow(p) ? it('lounge', '🍽️', t('lgT')) : '') + (feat(p, 'jars') ? it('jars', '🫙', t('jars')) : '') +
@@ -496,9 +496,10 @@ function turnCard() {
 }
 /* v31: the top bar of the game screens (shop and lounge) */
 function topBarHtml(p, mode) {
-  const [xi, xn] = xpIn(p), lg = mode === 'lounge';
+  const [xi, xn] = xpIn(p), lg = mode === 'lounge' || mode === 'wh';
   let go = '';
-  if (lg) go = (p.lg && p.lg.own ? '<button class="fx flgdec" data-act="lgDecor" aria-label="' + t('lgDecT') + '">🎨</button>' : '') + '<button class="fgo shop" data-act="toShop">🏪 ' + t('goShop') + '</button>';   // v33: the lounge's own decor
+  if (mode === 'wh') go = '<button class="fgo shop" data-act="toShop">🏪 ' + t('goShop') + '</button>';   // v34: the warehouse's bar
+  else   if (lg) go = (p.lg && p.lg.own ? '<button class="fx flgdec" data-act="lgDecor" aria-label="' + t('lgDecT') + '">🎨</button>' : '') + '<button class="fgo shop" data-act="toShop">🏪 ' + t('goShop') + '</button>';   // v33: the lounge's own decor
   else if (lgOn(p)) go = '<button class="fgo" data-act="lounge">🍽️ ' + (p.lg && p.lg.own ? t('goLounge') : lgOpenOk(p) ? t('goLounge') + ' ✨' : t('goLounge') + ' 🔒 ' + bdi(t('level', { n: LG_BUY.lv }))) + '</button>';
   return '<span class="fcash" id="fcash">' + ic('coin', 16) + ' <b>' + money(p.cash) + '</b></span>' + (feat(p, 'jars') ? '<button class="fcash fjar" data-act="fmGo" data-v="jars">🫙 ' + money(p.jars.save) + '</button>' : '') +
     '<button class="fcash flv" data-act="fmGo" data-v="goals">⭐ ' + bdi(String(level(p))) + '<i><i style="width:' + Math.round(xi / xn * 100) + '%"></i></i></button>' +
@@ -510,21 +511,34 @@ function notesOf(p) {
   const todo = S.orders.filter(o => o.status !== 'delivered').length, ev = todayEvent(p), low = feat(p, 'lowstock') ? S.products.filter(x => x.qty > 0 && x.qty <= 2) : [];
   const h = (todo ? '<div class="card2 nord"><span class="te2">🛒</span><span class="gr"><b>' + t('nOrders', { n: todo }) + '</b></span><button class="btn sm" style="width:auto;margin:0" data-act="fmGo" data-v="orders">' + t('nOpen') + '</button></div>' : '') +
     (ev ? '<div class="evt">' + ev.e + ' ' + t('ev_' + ev.id) + '</div>' : '') + growCards(p) + goalHtml(p) + shopCards(p) +
-    (low.length ? '<div class="card2 nlow"><span class="te2">⚠️</span><span class="gr"><b>' + t('lowStock', { n: low.length }) + '</b><small class="muted"> ' + low.slice(0, 3).map(x => esc(x.name) + ' ×' + x.qty).join(' · ') + '</small></span><button class="btn sm" style="width:auto;margin:0" data-act="shelves">🧺</button></div>' : '');
+    (low.length ? '<div class="card2 nlow"><span class="te2">⚠️</span><span class="gr"><b>' + (low.length === 1 ? t('lowStock1') : t('lowStock', { n: low.length })) + '</b><small class="muted"> ' + low.slice(0, 3).map(x => esc(x.name) + ' ×' + x.qty).join(' · ') + '</small></span><button class="btn sm" style="width:auto;margin:0" data-act="shelves">🧺</button></div>' : '');
   const d = document.createElement('div'); d.innerHTML = h;
-  return [...d.children].map(el => { const c = el.cloneNode(true); c.querySelectorAll('button,input,.seg').forEach(x => { if (x !== c) x.remove(); }); const tx = ((el.tagName === 'BUTTON' ? el : c).textContent || '').replace(/\s+/g, ' ').trim();
-    return { html: el.outerHTML, text: tx, k: el.tagName + '.' + el.className + '|' + (el.dataset.act || '') + '|' + tx.replace(/[\d٠-٩.,:/×%-]+/g, '#').slice(0, 80) }; });
+  return [...d.children].map(el => { const c = el.cloneNode(true); c.querySelectorAll('button,input,.seg').forEach(x => { if (x !== c) x.remove(); }); c.querySelectorAll('*').forEach(x => x.append(' '));   // v34: words of two parts keep a space between them
+    const tx = ((el.tagName === 'BUTTON' ? el : c).textContent || '').replace(/\s+/g, ' ').trim();
+    const k = el.classList.contains('nlow') ? 'nlow|' + low.length : el.tagName + '.' + el.className + '|' + (el.dataset.act || '') + '|' + tx.replace(/[\d٠-٩.,:/×%-]+/g, '#').slice(0, 80);   // v34: low stock pops again only when more things run low
+    return { html: el.outerHTML, text: tx, k }; });
 }
-function noteSeen(p) { const k = 'ns' + p.id; return (S[k] = S[k] || new Set()); }
+function noteSeen(p) {                                   // v34: kept on this device for the day, so the same notes do not pop again each time the app opens
+  const k = 'ns' + p.id; if (S[k]) return S[k];
+  let a = []; try { const o = JSON.parse(localStorage.getItem('myshop.seen.' + p.id) || 'null'); if (o && o.d === today()) a = o.k || []; } catch (e) { /* private mode */ }
+  const s = S[k] = new Set(a), add = s.add.bind(s);
+  s.add = v => { if (!s.has(v)) { add(v); clearTimeout(S.nsT); S.nsT = setTimeout(() => { try { localStorage.setItem('myshop.seen.' + p.id, JSON.stringify({ d: today(), k: [...s].slice(-200) })); } catch (e) { /* private mode */ } }, 300); } return s; };
+  return s;
+}
+const noteOn = () => !!S.full || (S.view === 'lounge' && !!S.lgFull) || (S.view === 'wh' && !!S.whFull);   // v34: the bell is in the shop, the lounge and the warehouse
+const bellBtn = () => '<button class="fx fbellb" id="fbellb" data-act="fbell" aria-label="' + t('nTitle') + '">🔔</button>';
 function bellSync(p) {
   if (!p) { ['#fbell', '#fpop'].forEach(q => { const e = $(q); if (e) e.remove(); }); S.fbell = false; return; }
-  const N = S.full ? notesOf(p) : [], seen = noteSeen(p);
+  const seen = noteSeen(p);
+  if (!noteOn() && S.view === 'shop' && !S.full) notesOf(p).forEach(n => seen.add(n.k));   // v34: upright, the notes are the cards under the shop: seen there means seen sideways too
+  const N = noteOn() ? notesOf(p) : [];
   if (S.fbell) N.forEach(n => seen.add(n.k));                     // the list is open: everything in it is seen
   const fresh = N.filter(n => !seen.has(n.k));
   const bb = $('#fbellb'); if (bb) bb.innerHTML = '🔔' + (fresh.length ? '<b class="nb">' + fresh.length + '</b>' : '');
   let w = $('#fbell');
-  if (!S.full) { if (w) w.remove(); S.fbell = false; const q = $('#fpop'); if (q) q.remove(); return; }
-  if (!w) { w = document.createElement('div'); w.id = 'fbell'; w.innerHTML = '<div class="fbsh" data-act="fbell"></div><div class="fbp"><div class="fbh"><b>🔔 ' + t('nTitle') + '</b><button class="fx" data-act="fbell" aria-label="' + t('done') + '">✕</button></div><div class="fbl"></div></div>'; document.body.appendChild(w); }
+  if (!noteOn()) { if (w) w.remove(); S.fbell = false; const q = $('#fpop'); if (q) q.remove(); return; }
+  if (w && w.dataset.lang !== S.lang) { w.remove(); w = null; }    // v34: a new language: the list is made again (its title stayed in the old language)
+  if (!w) { w = document.createElement('div'); w.id = 'fbell'; w.dataset.lang = S.lang; w.innerHTML = '<div class="fbsh" data-act="fbell"></div><div class="fbp"><div class="fbh"><b>🔔 ' + t('nTitle') + '</b><button class="fx" data-act="fbell" aria-label="' + t('done') + '">✕</button></div><div class="fbl"></div></div>'; document.body.appendChild(w); }
   w.classList.toggle('on', !!S.fbell);
   const L = w.querySelector('.fbl'), html = N.length ? N.map(n => '<div class="fbi' + (seen.has(n.k) ? '' : ' new') + '">' + n.html + '</div>').join('') : '<p class="muted center">' + t('nNone') + '</p>';
   if (L.dataset.h !== html && !(document.activeElement && L.contains(document.activeElement))) { L.innerHTML = html; L.dataset.h = html; }
@@ -533,6 +547,7 @@ function bellSync(p) {
   if (nw.length && !$('#ov')) { nw.forEach(n => popped.add(n.k)); notePop(nw[0].text, nw.length - 1); }
 }
 function notePop(text, more) {
+  if (typeof toastBusy !== 'undefined' && toastBusy) { S.npend = [text, more]; return; }   // v34: one message at a time in one place: it waits for the messages before it
   let q = $('#fpop'); if (!q) { q = document.createElement('button'); q.id = 'fpop'; q.dataset.act = 'fbell'; document.body.appendChild(q); }
   q.innerHTML = '<span>' + esc(text.length > 90 ? text.slice(0, 88) + '…' : text) + '</span>' + (more > 0 ? '<small>+' + bdi(String(more)) + '</small>' : '');
   q.classList.remove('on'); void q.offsetWidth; q.classList.add('on'); sfx.pop();
@@ -540,16 +555,17 @@ function notePop(text, more) {
 }
 function fullBar() {
   let b = $('#fullbar');
-  if (!S.full && !(S.view === 'lounge' && S.lgFull)) {
-    if (b) b.remove(); const m = $('#fmenu'); if (m) m.remove(); S.fmenu = false; document.body.classList.remove('fullv', 'portrait', 'fill3', 'lgfull', 'lgarr'); bellSync(S.cur); camBtns(false); return; }
+  const side = (S.view === 'lounge' && S.lgFull) || (S.view === 'wh' && S.whFull);     // v34: the warehouse fills the screen sideways too
+  if (!S.full && !side) {
+    if (b) b.remove(); const m = $('#fmenu'); if (m) m.remove(); S.fmenu = false; document.body.classList.remove('fullv', 'portrait', 'fill3', 'lgfull', 'lgarr'); bellSync(S.cur); camBtns(S.view === 'arrange' && landOn()); return; }   // v34: turn the room while arranging it
   if (!b) { b = document.createElement('div'); b.id = 'fullbar'; document.body.appendChild(b); }
   const p = S.cur;
   if (!S.full) {                                                   // v31: the lounge's bar
-    const m = $('#fmenu'); if (m) m.remove(); S.fmenu = false; document.body.classList.remove('fullv', 'portrait', 'fill3'); bellSync(p);
-    b.innerHTML = topBarHtml(p, 'lounge'); camBtns(true); return; }
+    const m = $('#fmenu'); if (m) m.remove(); S.fmenu = false; document.body.classList.remove('fullv', 'portrait', 'fill3');
+    b.innerHTML = topBarHtml(p, S.view === 'wh' ? 'wh' : 'lounge') + bellBtn(); bellSync(p); camBtns(true); return; }   // v34: the bell in the lounge and the warehouse too
   document.body.classList.add('fullv'); document.body.classList.remove('lgfull');
   const todo = S.orders.filter(o => o.status !== 'delivered').length, land = landOn();
-  b.innerHTML = topBarHtml(p, 'shop') + '<button class="fx fbellb" id="fbellb" data-act="fbell" aria-label="' + t('nTitle') + '">🔔</button>' +
+  b.innerHTML = topBarHtml(p, 'shop') + bellBtn() +
     '<button class="fx fmb" data-act="fmenu" aria-label="' + t('fmenu') + '">☰' + (todo ? '<b class="nb">' + todo + '</b>' : '') + '</button>' +
     (land ? '' : '<button class="fx" data-act="fullView" aria-label="' + t('fullOff') + '">✕</button><i class="fturn">📱↻ ' + t('fullTurn') + '</i>');
   let m = $('#fmenu'); if (!m) { m = document.createElement('div'); m.id = 'fmenu'; document.body.appendChild(m); }
@@ -561,9 +577,11 @@ function fullBar() {
 function camBtns(on) {
   let c = $('#fcamb'); if (!on) { if (c) c.remove(); return; }
   if (!c) { c = document.createElement('div'); c.id = 'fcamb';
-    c.innerHTML = '<button class="fcam l" data-act="camTurn" data-d="-1" aria-label="' + t('turnL') + '">⟲</button><button class="fcam r" data-act="camTurn" data-d="1" aria-label="' + t('turnR') + '">⟳</button>';
+    c.innerHTML = '<button class="fcam l" data-act="camTurn" data-d="-1" aria-label="' + t('turnL') + '">⟲</button><button class="fcam r" data-act="camTurn" data-d="1" aria-label="' + t('turnR') + '">⟳</button>' +
+      '<button class="fcam fzoom zi" data-act="camZoom" data-d="1" aria-label="' + t('zoomIn') + '">＋</button><button class="fcam fzoom zo end" data-act="camZoom" data-d="-1" aria-label="' + t('zoomOut') + '">－</button>';   // v34: zoom
     document.body.appendChild(c); }
   if (window.ROOM3D && ROOM3D.yawBtns) ROOM3D.yawBtns();
+  if (window.ROOM3D && ROOM3D.zmBtns) ROOM3D.zmBtns();
 }
 async function fullOn() {
   S.full = true; S.autoF = false; render();
@@ -583,7 +601,9 @@ function fullOff(kid) {
 }
 window.addEventListener('resize', () => {
   turnCard();
-  if (S.view === 'lounge' && S.cur && !!S.lgFull !== landOn()) { render(); return; }       // v31: the lounge turns between its full screen and the page
+  if (S.view === 'arrange') { document.body.classList.toggle('edfull', landOn()); camBtns(landOn()); return; }   // v34: the Arrange screen turns with the phone
+  if (S.view === 'lounge' && S.cur && !!S.lgFull !== landOn()) { render(); return; }
+  if (S.view === 'wh' && S.cur && !!S.whFull !== (landOn() && G3D)) { render(); return; }   // v34       // v31: the lounge turns between its full screen and the page
   if (!landOn()) { S.fullNo = false; if (S.full && S.autoF) { S.autoF = false; fullOff(); return; } }
   else if (!S.full) autoFull();
   fillSync(r3on());

@@ -41,6 +41,7 @@ function handleBack() {
   if (S.fbell) { ACT.fbell(); return; }               // v31: close the notifications, then the drawers
   if (S.full && S.fdraw) { ACT.fdraw(); return; }
   if (S.view === 'lounge' && S.lgArr) { lgArrCancel(); return; }                     // v33: back leaves the Arrange screen without saving
+  if (S.view === 'wh' && S.whFull && S.whDraw) { ACT.whDraw(); return; }   // v34
   if (S.view === 'lounge' && S.lgFull && S.lgDraw && S.cur && S.cur.lg && S.cur.lg.own) { ACT.lgDraw(); return; }
   if (S.full && !landOn()) { fullOff(true); return; }  // 2. leave the full view (sideways the shop always fills the screen: back goes on to leaving the shop)
   if (Date.now() - (S.fsExitT || 0) < 700) return;  // the same back press already closed the browser's full screen

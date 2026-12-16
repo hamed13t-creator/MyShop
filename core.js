@@ -103,12 +103,17 @@ function toast(msg, e) {
   const m = msg.match(EMO);
   const item = { e: m ? m[1] : (e || '💬'), msg: m ? msg.slice(m[0].length) : msg };
   if (S.cur) { LOG.unshift(Object.assign({ ts: Date.now() }, item)); LOG.length = Math.min(LOG.length, 20); }
-  toastQ.push(item); if (!toastBusy) nextToast();
+  if (toastQ.some(m => m.msg === item.msg) || (toastCur && toastCur.msg === item.msg && Date.now() - toastCur.ts < 1500)) return;   // v34: the same message twice in a row shows once
+  item.ts = Date.now(); toastQ.push(item); while (toastQ.length > 3) toastQ.shift();   // v34: at most 3 wait; old ones are dropped (they used to pop up a minute later on another screen)
+  if (!toastBusy) nextToast();
 }
+let toastCur = null;
 function nextToast() {
-  const m = toastQ.shift();
-  if (!m) { toastBusy = false; return; }
-  toastBusy = true;
+  let m = toastQ.shift();
+  while (m && Date.now() - m.ts > 8000) m = toastQ.shift();          // v34: too old to make sense now
+  if (!m) { toastBusy = false; toastCur = null; if (S.npend && typeof notePop === 'function') { const [a, b] = S.npend; S.npend = null; notePop(a, b); } return; }
+  toastBusy = true; toastCur = m;
+  const fp = document.getElementById('fpop'); if (fp) fp.classList.remove('on');   // v34: one message at a time in the same place
   const pic = picOn(), ms = pic ? 5000 : 3500;
   const d = document.createElement('div'), i = document.createElement('i'), s = document.createElement('span');
   d.className = 'toast' + (pic ? ' pic' : ''); d.setAttribute('role', 'status'); d.style.animationDuration = ms + 'ms';

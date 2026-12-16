@@ -30,7 +30,8 @@ const CONE = (r, h, s) => geo('co' + [r, h, s], () => new THREE.ConeGeometry(r, 
 const TOR = (r, t, a, b, arc) => geo('to' + [r, t, a, b, arc], () => new THREE.TorusGeometry(r, t, a || 8, b || 24, arc || Math.PI * 2));
 const CAP = (r, l, a, b) => geo('ca' + [r, l, a, b], () => new THREE.CapsuleGeometry(r, l, a || 4, b || 12));
 const MC = new Map();
-const M = (c, o) => { const k = c + (o ? JSON.stringify(o) : ''); let m = MC.get(k); if (!m) { m = new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .8, metalness: 0 }, o || {})); MC.set(k, m); } return m; };
+const M0 = (c, o) => { const k = c + (o ? JSON.stringify(o) : ''); let m = MC.get(k); if (!m) { m = new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .8, metalness: 0 }, o || {})); MC.set(k, m); } return m; };
+const M = M0;
 const GLOW = c => { const k = 'glow' + c; let m = MC.get(k); if (!m) { m = new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(1.6) }); MC.set(k, m); } return m; };
 const grp = (x, y, z, parent) => { const g = new THREE.Group(); g.position.set(x || 0, y || 0, z || 0); if (parent) parent.add(g); return g; };
 const add = (g, mat, x, y, z, parent) => { const m = new THREE.Mesh(g, mat); m.position.set(x, y, z); parent.add(m); return m; };
@@ -108,7 +109,7 @@ function init() {
   if (RN) return true;
   try {
     R3.light = pref() === 'light' || (pref() === 'auto' && !!(weak() || R3.autoLight));
-    RN = new THREE.WebGLRenderer({ antialias: !R3.light, alpha: false, powerPreference: 'low-power' });
+    RN = new THREE.WebGLRenderer({ antialias: !R3.light, alpha: false, powerPreference: 'low-power', stencil: true });   // v34: the stencil shows the warehouse only through its doorway
   } catch (e) { R3.fail = true; return false; }
   RN.outputColorSpace = THREE.SRGBColorSpace; RN.toneMapping = THREE.ACESFilmicToneMapping; RN.toneMappingExposure = 1;
   RN.shadowMap.enabled = !R3.light; RN.shadowMap.type = THREE.VSMShadowMap; RN.shadowMap.autoUpdate = false;
@@ -154,22 +155,29 @@ function buildShell(p, cs) {
   const wb = r.wall && r.wall !== 'paint' ? own(new THREE.MeshStandardMaterial({ color: '#fff', roughness: .9, map: pattern(r.wall, wall, 9, 4.6, [4 * kw, 2.2]) })) : M(wall);
   const wl = r.wall && r.wall !== 'paint' ? own(new THREE.MeshStandardMaterial({ color: '#fff', roughness: .9, map: pattern(r.wall, wall2, 7, 4.6, [3 * kd, 2.2]) })) : M(wall2);
   // walls with plain faces for patterns: a rounded frame and a flat inner face
-  add(RB(W + .5, 4.6, .4, .2), M(wall), cx, 2.3, -3.3, g); add(RB(.4, 4.6, D + .5, .2), M(wall2), -4.3, 2.3, cz, g);
+  add(RB(W + .5, 4.6, .4, .2), M(wall), cx, 2.3, -3.3, g);
   const bw = new THREE.Mesh(geo('plbw' + W, () => new THREE.PlaneGeometry(W + .1, 4.4)), wb); bw.position.set(cx + .1, 2.3, -3.095); bw.receiveShadow = true; g.add(bw);
-  const lw = new THREE.Mesh(geo('pllw' + D, () => new THREE.PlaneGeometry(D + .1, 4.4)), wl); lw.position.set(-4.095, 2.3, cz + .1); lw.rotation.y = Math.PI / 2; lw.receiveShadow = true; g.add(lw);
-  add(RB(W + .1, .9, .06, .03), M(shade(wall, .93)), cx + .1, .45, -3.06, g); add(RB(.06, .9, D + .1, .03), M(shade(wall2, .93)), -4.06, .45, cz + .1, g);
-  if (r.dado && feat(p, 'room')) dadoBands(g, r.dado, cs, W, D, cx, cz);                   // v23: the lower wall the kid chose
+  add(RB(W + .1, .9, .06, .03), M(shade(wall, .93)), cx + .1, .45, -3.06, g);
+  // v34: the left wall has a real doorway for the warehouse door (staff only), so the lower wall no longer shows in it and the warehouse can be seen behind it
+  const dz = LAY.z1 - 1.0, gap = staffOn(p) ? [dz - .66, dz + .66] : null, GH = 2.5, z0 = cz + .1 - (D + .1) / 2, z1 = cz + .1 + (D + .1) / 2;
+  const zs = (a, b) => gap ? [[a, gap[0]], [gap[1], b]] : [[a, b]];                   // the wall's stretches beside the doorway
+  zs(cz - (D + .5) / 2, cz + (D + .5) / 2).forEach(([a, b]) => add(RB(.4, 4.6, b - a, .2), M(wall2), -4.3, 2.3, (a + b) / 2, g));
+  if (gap) add(RB(.4, 4.6 - GH, gap[1] - gap[0] + .1, .05), M(wall2), -4.3, (4.6 + GH) / 2, dz, g);
+  const lwSeg = (a, b, y0, y1) => { const m = new THREE.Mesh(uvPlane(b - a, y1 - y0, [(z1 - b) / (z1 - z0), (y0 - .1) / 4.4, (b - a) / (z1 - z0), (y1 - y0) / 4.4]), wl); m.position.set(-4.095, (y0 + y1) / 2, (a + b) / 2); m.rotation.y = Math.PI / 2; m.receiveShadow = true; g.add(m); };
+  zs(z0, z1).forEach(([a, b]) => lwSeg(a, b, .1, 4.5)); if (gap) lwSeg(gap[0], gap[1], GH, 4.5);
+  zs(z0, z1).forEach(([a, b]) => add(RB(.06, .9, b - a, .03), M(shade(wall2, .93)), -4.06, .45, (a + b) / 2, g));
+  if (r.dado && feat(p, 'room')) dadoBands(g, r.dado, cs, W, D, cx, cz, gap);              // v23: the lower wall the kid chose
   if (staffOn(p)) {                                      // v24: the side door to the warehouse (left wall, at the front)
     const sd = grp(-4.05, 0, LAY.z1 - 1.0, g), dc = col(cs.door || '#14B8A6'); sd.rotation.y = Math.PI / 2;     // v26: closed, in the shop door's colour, staff only
     [[-.7, 1.25, .1, 2.55], [.7, 1.25, .1, 2.55], [0, 2.5, 1.5, .1]].forEach(([x, y, w, h]) => add(RB(w, h, .12, .03), M(shade(dc, 1.5)), x, y, .02, sd));
-    add(RB(1.3, 2.4, .04, .02), M('#3B2F25'), 0, 1.2, -.04, sd);                       // v27: the dark doorway behind the door (seen when Sara goes through)
+    G.whPeek = whPeek(g, LAY.z1 - 1.0);                                                // v34: a bit of the warehouse behind the doorway (it shows while the door is open)
     const hg = part(grp(.64, 0, .03, sd)); G.whLeaf = hg;                                // v27: the door swings on its hinge (it swings away into the warehouse)
     add(RB(1.28, 2.4, .1, .06), M(dc), -.64, 1.2, 0, hg); add(SPH(.06, 10, 8), M('#FFC300'), -1.14, 1.15, .07, hg); add(RB(.9, 1.0, .02, .03), M(shade(dc, .9)), -.64, .75, .06, hg);
     const eo = plane(.98, .62, tex(392, 248, (q, W, H) => { q.fillStyle = '#FFFFFF'; q.beginPath(); q.roundRect(4, 4, W - 8, H - 8, 26); q.fill(); q.strokeStyle = '#B91C1C'; q.lineWidth = 10; q.stroke();
       q.fillStyle = '#B91C1C'; q.textAlign = 'center'; q.textBaseline = 'middle'; const L = t('empOnly').toUpperCase().split(' '), a = L.length > 1 ? [L.slice(0, -1).join(' '), L[L.length - 1]] : L;
       a.forEach((w, i) => { fitText(q, w, W - 50, 84); q.fillText(w, W / 2, H / 2 + (i - (a.length - 1) / 2) * 92 + 4); }); }), hg); own(eo.material); eo.position.set(-.64, 1.72, .07);
     signPlane(sd, 1.4, .38, '🏬 ' + t('whT'), '#264653', '#FFFFFF', 0, 2.85, .08); G.whDoor = grp(0, 1.2, .1, sd); G.whDoor.userData.part = true;
-  } else { G.whDoor = null; G.whLeaf = null; }
+  } else { G.whDoor = null; G.whLeaf = null; G.whPeek = null; }
   // floor with its pattern
   const ftx = floorTex(r.floor || 'wood', fl, fl2); ftx.repeat.set(ftx.repeat.x * kw, ftx.repeat.y * kd);
   const ft = own(new THREE.MeshStandardMaterial({ color: '#fff', roughness: .85, map: ftx }));
@@ -189,6 +197,22 @@ function buildShell(p, cs) {
   return bake(g);
 }
 
+/* v34: what you see of the warehouse through the open side door: its tiled floor, its panelled walls, a rack with boxes and a light */
+function whPeek(g, dz) {
+  const k = part(grp(-4.3, 0, dz, g)); k.visible = false;
+  const ST = { stencilWrite: true, stencilRef: 1, stencilFunc: THREE.EqualStencilFunc }, PM = c => { const m = M0(c, ST); m.userData.keep = true; return m; };   // drawn only where the doorway is
+  const mask = new THREE.Mesh(geo('plpkm', () => new THREE.PlaneGeometry(1.32, 2.5)), own(new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, stencilWrite: true, stencilRef: 1, stencilZPass: THREE.ReplaceStencilOp })));
+  mask.material.userData.keep = true; mask.rotation.y = Math.PI / 2; mask.position.set(.21, 1.25, 0); mask.renderOrder = -1; k.add(mask);
+  const fl = floorTex('tiles', '#D9D4CC', '#C9C3BA'); fl.repeat.set(1, 1.5);
+  const f = new THREE.Mesh(geo('plpkf', () => new THREE.PlaneGeometry(2.4, 2.6)), own(new THREE.MeshStandardMaterial(Object.assign({ map: fl, roughness: .9 }, ST)))); f.rotation.x = -Math.PI / 2; f.position.set(-1.0, .006, 0); k.add(f);
+  add(RB(.2, 3, 2.6, .05), PM('#E8E1D5'), -2.2, 1.5, 0, k);                                          // the far wall
+  [-1, 1].forEach(s => add(RB(2.4, 3, .12, .04), PM('#DCD4C6'), -1.0, 1.5, s * 1.3, k));                // the side walls
+  const r = grp(-1.75, 0, -.25, k); r.rotation.y = Math.PI / 2; rack3(r, 9, ['#4D9BFF', '#F4A261', '#2A9D8F', '#E76F51'], PM);   // a rack full of boxes against the far wall
+  [[-.8, .55, 0], [-.75, .55, .36], [-.85, -.95, 0]].forEach(([x, z, y]) => add(RB(.38, .34, .38, .04), PM('#C8A06A'), x, .17 + y, z, k));
+  add(SPH(.1, 10, 8), PM('#FFF3C4'), -1.0, 2.75, 0, k);
+  k.traverse(o => { o.castShadow = false; });
+  return k;
+}
 /* ---------- furniture: back shelf, side cabinet, counter, door; coloured by the furniture material (--w1..--w4) ---------- */
 function wood(cs) { const a = col(cs.w1 || '#D69A5A'), b = col(cs.w2 || '#8A5527'), c = col(cs.w3 || '#A86A31'), d = col(cs.w4 || '#E8B57A'); return { plank: M(a), frame: M(b), body: M(c), light: M(d) }; }
 function buildFurniture(p, cs, L) {
@@ -431,13 +455,15 @@ function zellige(g, w, h, C) {
   for (let y = 0; y <= h; y += s) for (let x = 0; x <= w; x += s) { STAR(g, x, y, s * .46, C[1]); STAR(g, x, y, s * .26, C[3]); STAR(g, x + s / 2, y + s / 2, s * .2, C[2]); g.fillStyle = C[4]; g.beginPath(); g.arc(x, y, s * .07, 0, 7); g.fill(); }
   g.strokeStyle = 'rgba(0,0,0,.12)'; g.lineWidth = 1; for (let x = 0; x <= w; x += s / 2) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } for (let y = 0; y <= h; y += s / 2) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
 }
-function dadoBands(g, id, cs, W, D, cx, cz) {
+function dadoBands(g, id, cs, W, D, cx, cz, gap) {
   const d = DADO[id]; if (!d) return;
   const mk = len => { const t = tex(512, 128, (q, w, h) => d.p(q, w, h, cs)); t.wrapS = THREE.RepeatWrapping; t.repeat.set(len / 3.6, 1); return own(new THREE.MeshStandardMaterial({ color: '#fff', roughness: id === 'marble' ? .35 : .6, map: t })); };
   const b = new THREE.Mesh(geo('pldb' + W, () => new THREE.PlaneGeometry(W + .1, .9)), mk(W + .1)); b.position.set(cx + .1, .45, -3.026); b.receiveShadow = true; g.add(b);
-  const l = new THREE.Mesh(geo('pldl' + D, () => new THREE.PlaneGeometry(D + .1, .9)), mk(D + .1)); l.position.set(-4.026, .45, cz + .1); l.rotation.y = Math.PI / 2; l.receiveShadow = true; g.add(l);
-  const tc = d.trim || col(cs.w2 || '#8A5527');
-  add(RB(W + .1, .07, .08, .02), M(tc), cx + .1, .92, -3.02, g); add(RB(.08, .07, D + .1, .02), M(tc), -4.02, .92, cz + .1, g);
+  const tc = d.trim || col(cs.w2 || '#8A5527'), z0 = cz + .1 - (D + .1) / 2, z1 = cz + .1 + (D + .1) / 2;
+  (gap ? [[z0, gap[0]], [gap[1], z1]] : [[z0, z1]]).forEach(([a, c]) => {   // v34: the left wall's band stops at the warehouse doorway
+    const l = new THREE.Mesh(uvPlane(c - a, .9, [(z1 - c) / (z1 - z0), 0, (c - a) / (z1 - z0), 1]), mk(D + .1)); l.position.set(-4.026, .45, (a + c) / 2); l.rotation.y = Math.PI / 2; l.receiveShadow = true; g.add(l);
+    add(RB(.08, .07, c - a, .02), M(tc), -4.02, .92, (a + c) / 2, g); });
+  add(RB(W + .1, .07, .08, .02), M(tc), cx + .1, .92, -3.02, g);
 }
 function rugTex(k, c) {
   const [, sh, w, d, pat] = k, H = sh === 'r' ? Math.round(512 * d / w) : 512;
@@ -467,7 +493,7 @@ function roof3(par, w, d, y, wall, top) {
 const PC = ['#FF5A5F', '#FFD23F', '#3DDC84', '#4D9BFF', '#FF9F1C', '#7C5CFF', '#FF7AA2', '#2EC4B6'];
 function signPlane(par, w, h, txt, bg, fg, x, y, z) {
   const t = plane(w, h, tex(Math.round(w * 400), Math.round(h * 400), (q, W, H) => { if (bg) { q.fillStyle = bg; q.beginPath(); q.roundRect(2, 2, W - 4, H - 4, H * .3); q.fill(); } q.fillStyle = fg; fitText(q, txt, W - 20, H * .7); q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(txt, W / 2, H / 2 + 2); }), par);
-  own(t.material); t.position.set(x, y, z); return t;
+  own(t.material); t.position.set(x, y, z); t.userData.sign = 1; return t;
 }
 /* the side cabinet (also the second one bought at Lv 10) */
 function sideCab(side, W) {
@@ -597,7 +623,8 @@ function buildDecor(p, cs, L) {
 let WHM = false;                                        // the warehouse is on screen (the shop's things wait hidden)
 const WHB = { x0: -4, x1: 4, z0: -3, z1: 3 };
 const RACK_AT = i => [-3.0 + (i % 4) * 1.55, i < 4 ? -2.45 : -.2];
-function rack3(g, boxes, hue) {                         // a blue and orange rack with up to 12 boxes (4 levels of 3)
+function rack3(g, boxes, hue, mf) {
+  const M = mf || M0;                         // a blue and orange rack with up to 12 boxes (4 levels of 3)
   [[-.62, -.27], [.62, -.27], [-.62, .27], [.62, .27]].forEach(([x, z]) => add(RB(.07, 2.3, .07, .02), M('#1D3A8A'), x, 1.15, z, g));
   [.1, .75, 1.4, 2.05].forEach(y => { add(RB(1.32, .06, .6, .02), M('#9CA3AF'), 0, y, 0, g); [-.29, .29].forEach(z => add(RB(1.32, .07, .05, .02), M('#F4A261'), 0, y + .02, z, g)); });
   for (let i = 0; i < boxes; i++) { const lv = (i / 3) | 0, x = -.42 + (i % 3) * .42, y = [.1, .75, 1.4, 2.05][lv] + .2, c = hue[i % hue.length];
@@ -605,6 +632,7 @@ function rack3(g, boxes, hue) {                         // a blue and orange rac
 }
 function buildWh(p, cs) {
   const g = grp(), w = p.wh || {}, racks = staffOn(p) ? w.racks | 0 : 0, mx = RACK.max[w.big ? 1 : 0], used = whUsed(p), base = WH_CAP[tierIx(p)];
+  g.scale.x = -1;                                       // v34: drawn as a mirror image: the warehouse lies left of the shop, so its door back to the shop is on its right wall
   const fl = floorTex('tiles', '#D9D4CC', '#C9C3BA'); fl.repeat.set(4, 3);
   add(RB(8.5, .6, 6.5, .3), M('#B8B0A4'), 0, -.3, 0, g);
   const f = new THREE.Mesh(geo('plwhf', () => new THREE.PlaneGeometry(8, 6)), own(new THREE.MeshStandardMaterial({ map: fl, roughness: .9 }))); f.rotation.x = -Math.PI / 2; f.position.y = .004; f.receiveShadow = true; g.add(f);
@@ -624,7 +652,10 @@ function buildWh(p, cs) {
   const st = plane(2.9, .26, tex(512, 46, (q, W, H) => { for (let x = -H; x < W; x += 40) { q.fillStyle = (x / 40) % 2 ? '#1F2937' : '#FACC15'; q.beginPath(); q.moveTo(x, H); q.lineTo(x + 20, 0); q.lineTo(x + 40, 0); q.lineTo(x + 20, H); q.fill(); } }), g); own(st.material); st.position.set(2.75, 2.95, -2.94);
   signPlane(g, 1.9, .42, '🚚 ' + t('whDeliv'), '#F97316', '#FFFFFF', 2.75, 3.45, -2.93);
   // the door back to the shop (left wall, front)
-  const dc = col(cs.door || '#14B8A6'), sd = grp(-3.97, 0, 1.6, g); sd.rotation.y = Math.PI / 2; add(RB(1.4, 2.5, .08, .04), M(dc), 0, 1.25, 0, sd); add(SPH(.06, 10, 8), M('#FFC300'), .5, 1.2, .07, sd);   // v26: the shop door's colour
+  const dc = col(cs.door || '#14B8A6'), sd = grp(-3.97, 0, 1.6, g); sd.rotation.y = Math.PI / 2;   // v26: the shop door's colour
+  add(RB(1.4, 2.5, .04, .02), M('#3B2F25'), 0, 1.25, -.05, sd);                                       // v34: the doorway behind it
+  const lf = part(grp(.7, 0, .02, sd)); G.whSdLeaf = lf; add(RB(1.4, 2.5, .08, .04), M(dc), -.7, 1.25, 0, lf); add(SPH(.06, 10, 8), M('#FFC300'), -1.2, 1.2, .07, lf);   // v34: it opens when Sara comes in or goes out
+  G.whShopDoor = grp(0, 1.25, .1, sd); G.whShopDoor.userData.part = true;                              // v34: tap it to go back to the shop
   [[-.75, 1.3, .1, 2.7], [.75, 1.3, .1, 2.7], [0, 2.6, 1.6, .1]].forEach(([x, y, ww, hh]) => add(RB(ww, hh, .12, .03), M(shade(dc, 1.5)), x, y, .02, sd));
   signPlane(sd, 1.3, .36, '🏪 ' + t('shopT'), '#14B8A6', '#FFFFFF', 0, 3.0, .06);
   // pallets with the boxes the warehouse held before the racks (its base size), along the left wall
@@ -639,16 +670,18 @@ function buildWh(p, cs) {
     if (i < racks) { const n = Math.min(12, Math.ceil(Math.min(left, RACK.box) / 5)); left -= Math.min(left, RACK.box); rack3(r, n, hue); }
     else { const o = add(geo('plrk', () => new THREE.PlaneGeometry(1.35, .65)), own(new THREE.MeshBasicMaterial({ color: '#14B8A6', transparent: true, opacity: .25, depthWrite: false })), 0, .01, 0, r); o.rotation.x = -Math.PI / 2;
       signPlane(r, .9, .28, '🔒 ' + t('whRackN', { n: i + 1 }), '#5B6B9A', '#FFFFFF', 0, .45, .34).rotation.x = -.6; } }
-  // new deliveries wait on a pallet by the door
-  if ((p.inbox || []).length) { const pl = grp(3.5, 0, -.7, g); pl.scale.setScalar(.85);         // v27: beside the door, so the way to the truck stays free add(RB(1.1, .14, 1.1, .02), M('#B98C54'), 0, .07, 0, pl); for (let j = 0; j < Math.min(6, p.inbox.length + 1); j++) add(RB(.45, .4, .45, .04), M('#D9B37D'), (j % 2 ? .24 : -.24), .34 + ((j / 4) | 0) * .42, ((j >> 1) % 2 ? .24 : -.24), pl);
-    signPlane(pl, .8, .26, '✨ ' + t('whNew'), '#E63946', '#FFFFFF', 0, 1.25, .3); }
+  // v34: supplies ordered but not here yet: a sign by the delivery door (they used to show as a "New" sign floating over a pallet that was never drawn)
+  const coming = (p.inbox || []).reduce((a, o) => a + (o.n | 0), 0);
+  if (coming) signPlane(g, 1.7, .34, '⏳ ' + t('whComing', { n: coming }), '#264653', '#FFFFFF', .45, 2.95, -2.93);
   const h = staffOn(p) && helperWorks(p, 'h1') ? helperModel(p, 'h1') : null;
-  if (h) { h.userData.part = true; h.position.set(.9, 0, 1.6); h.rotation.y = -.5; g.add(h); const tr = grp(.55, 0, 2.0, g); tr.rotation.y = -.5; add(RB(.8, .06, .5, .02), M('#334155'), 0, .15, 0, tr); add(RB(.05, .9, .05, .02), M('#334155'), -.38, .6, 0, tr);
+  if (h) { h.userData.part = true; h.position.set(WH_OUT[0], 0, WH_OUT[1]); h.visible = false; g.add(h); const tr = grp(.55, 0, 2.0, g); tr.rotation.y = -.5; add(RB(.8, .06, .5, .02), M('#334155'), 0, .15, 0, tr); add(RB(.05, .9, .05, .02), M('#334155'), -.38, .6, 0, tr);   // v34: Sara is in the shop until she comes in through the door
     [-.3, .3].forEach(x => add(CYL(.07, .07, .05, 10), M('#111827'), x, .07, .22, tr).rotation.x = Math.PI / 2); add(RB(.4, .36, .4, .04), M('#C8A06A'), .1, .38, 0, tr); G.whHelper = h;
     const tb = part(grp(0, 0, 0, tr)); G.whTrolley = tb; [[-.2, .38, 0], [.1, .76, 0]].forEach(([x, y, z]) => { const b = part(grp(x, y, z, tb)); add(RB(.38, .34, .38, .04), M('#D9B37D'), 0, 0, 0, b); b.visible = false; });   // each its own group, so it can show on its own   // v27: the boxes Sara brings from the truck
     h.userData.home = [.9, 1.6, -.5]; } else { G.whHelper = null; G.whTrolley = null; }
-  G.whTruck = truck3(g, eve);
-  bake(g); return g;
+  G.whTruck = truck3(g, eve); G.whRacks = racks; G.whPal = [];
+  for (let k = 0; k < np; k++) { const pz = -1.6 + k * 1.05; if (pz > 1.0) break; if (!rkHit(-3.35, pz)) G.whPal.push(pz); }   // v34: where Sara can pick a box
+  bake(g); g.traverse(o => { if (o.userData.sign) o.scale.x *= -1; });   // v34: the signs read the right way round in the mirrored room
+  return g;
 }
 function helperModel(p, id) {                         // a helper in the shop cap and apron (the shop colour)
   const L = helperLook(p, id); if (!L) return null;
@@ -912,7 +945,10 @@ function saraPlan(kind, o) {
   const L = layout(S.cur), dz = LAY.z1 - 1.0, IN = freeAt(-3.5, dz), OUT = [-4.55, dz], B = legsB(H);
   const walk = to => B.go(route(B.at, to).slice(1));
   const through = back => { walk(IN); B.stay(.35, -Math.PI / 2).go([OUT]).hide(1.4); B.carry(back); B.stay(.45, Math.PI / 2).go([IN]); };
-  if (kind === 'fill') {
+  if (kind === 'tidy') {                                 // v34: between jobs she brings a box from the warehouse and tidies the wall shelf
+    through('fill'); const P = poseOf(L, 'shelf'), sp = freeAt(...LP(L, 'shelf', -.9, .85));
+    walk(sp); B.carry(''); B.stay(1.8, P.ry + Math.PI, 'put', 'fill'); walk([H[0], H[1]]);
+  } else if (kind === 'fill') {
     through('fill'); const [sp, face] = [freeAt(...LP(L, 'side', 1.05, 0)), poseOf(L, 'side').ry - Math.PI / 2];
     walk(sp); B.carry(''); B.stay(1.6, face, 'put', 'fill'); walk([H[0], H[1]]);
   } else {
@@ -924,15 +960,19 @@ function saraPlan(kind, o) {
 R3.sara = kind => { if (reduce() || SARA.q.length >= 3) return; SARA.q.push(kind); kick(); };   // 'fill' or 'ship'
 function animSara(now, T) {
   const o = helpers.get('h1');
+  if (!SARA.cur && !SARA.q.length && o && o.visible && !WHM && !LGM && !ROOM.edit && !ED.on && !reduce() && o.userData.home) {   // v34: she is never just standing: every half minute or so she goes for a box
+    if (!SARA.next) SARA.next = now + 9000; else if (now > SARA.next) { SARA.q.push('tidy'); SARA.next = now + 22000 + Math.random() * 16000; }
+  }
   if (!SARA.cur && SARA.q.length && o && !WHM && !LGM && !ROOM.edit && !ED.on && o.userData.home) { const kind = SARA.q.shift(), L = saraPlan(kind, o); if (L) SARA.cur = { kind, L, t0: now, d: legSum(L) }; }
   let open = 0;
   if (SARA.cur) {
     const C = SARA.cur, r = o && runLegs(C, (now - C.t0) / 1000);
-    if (!o || !r) { SARA.cur = null; if (o) { rest(o); const H = o.userData.home; if (H) { o.position.set(H[0], 0, H[1]); o.rotation.y = H[2]; } o.visible = !WHM && !LGM; } }
+    if (!o || !r) { SARA.cur = null; SARA.next = Math.max(SARA.next || 0, now + 15000); if (o) { rest(o); const H = o.userData.home; if (H) { o.position.set(H[0], 0, H[1]); o.rotation.y = H[2]; } o.visible = !WHM && !LGM; } }
     else { playLeg(o, r[0], r[1], T); o.visible = !WHM && !LGM && !r[0].hide; open = o.visible && Math.hypot(o.position.x + 4.05, o.position.z - (LAY.z1 - 1.0)) < 1.05 ? 1 : 0; }
   }
   SARA.door += (open - SARA.door) * .18; if (SARA.door < .002) SARA.door = 0;
   if (G.whLeaf) G.whLeaf.rotation.y = -1.45 * SARA.door;                 // it opens into the warehouse side, so it never hits the cabinet
+  if (G.whPeek) G.whPeek.visible = SARA.door > .02 && !WHM && !LGM;      // v34: the warehouse shows behind the open door
 }
 
 /* the truck: its back comes to the opening of the warehouse */
@@ -953,27 +993,46 @@ function truck3(g, eve) {
   T.userData.sh = sh; T.userData.pc = pc; return T;
 }
 R3.whEv = kind => { if (reduce() || WT.q.length >= 3) return; WT.q.push(kind); kick(); };          // 'unload' (supplies came) or 'load' (a parcel goes out)
-const WH_A = [2.75, .75], WH_T = [2.75, -2.25], WH_S = [-3.25, 1.6];
+const WH_A = [2.75, .75], WH_T = [2.75, -2.25], WH_S = [-2.6, -.55], WH_IN = [-3.2, 1.6], WH_OUT = [-4.45, 1.6], WH_D = [-3.97, 1.6];
+/* v34: Sara is in one place at a time: in the warehouse she comes in through the shop door, does her job and goes back out (she is never just standing there) */
 function whPlan(kind, H) {
-  const B = legsB(H), face = (a, b) => Math.atan2(b[0] - a[0], b[1] - a[1]), toTruck = () => B.go([WH_A, WH_T]), back = () => B.go([WH_A, [H[0], H[1]]]);
-  if (kind === 'unload') for (let i = 0; i < 2; i++) { toTruck(); B.stay(.8, Math.PI, 'pick', 'fill'); B.carry('fill'); back(); B.carry(''); B.stay(.7, face(H, [.55, 2.0]), 'put', 'fill', 'tb' + i); }
-  else { B.go([WH_S]); B.stay(.8, -Math.PI / 2, 'pick', 'ship'); B.carry('ship'); B.go([[H[0], H[1]]]); toTruck(); B.carry(''); B.stay(.8, Math.PI, 'put', 'ship', 'pc'); back(); }
-  B.stay(.01, H[2]); return B.L;
+  const B = legsB(WH_OUT), face = (a, b) => Math.atan2(b[0] - a[0], b[1] - a[1]), toTruck = () => B.go([WH_A, WH_T]), back = () => B.go([WH_A, [H[0], H[1]]]);
+  B.go([WH_IN]);
+  if (kind === 'visit') {                                 // she fetches a box for the shelves: from a rack (along the lane by the truck door) or from a pallet
+    const n = (WT.vn = (WT.vn || 0) + 1), rk = []; for (let i = 1; i < Math.min(4, G.whRacks || 0); i++) rk.push(i);
+    if (rk.length && n % 2) { const [x, z] = RACK_AT(rk[n % rk.length]); B.go([WH_A, [2.75, z + .78], [x, z + .78]]); B.stay(1.0, Math.PI, 'pick', 'fill'); B.carry('fill'); B.go([[2.75, z + .78], WH_A, WH_IN]); }
+    else { const P = G.whPal || []; const pz = P.length ? P[n % P.length] : -.55; B.go([[-2.45, pz]]); B.stay(1.0, -Math.PI / 2, 'pick', 'fill'); B.carry('fill'); B.go([WH_IN]); }
+  } else if (kind === 'unload') { B.go([[H[0], H[1]]]); for (let i = 0; i < 2; i++) { toTruck(); B.stay(.8, Math.PI, 'pick', 'fill'); B.carry('fill'); back(); B.carry(''); B.stay(.7, face(H, [.55, 2.0]), 'put', 'fill', 'tb' + i); } B.go([WH_IN]); }
+  else { B.go([WH_S]); B.stay(.8, -Math.PI / 2, 'pick', 'ship'); B.carry('ship'); B.go([[H[0], H[1]]]); toTruck(); B.carry(''); B.stay(.8, Math.PI, 'put', 'ship', 'pc'); B.go([WH_A, WH_IN]); }
+  B.go([WH_OUT]); B.hide(.01); return B.L;
 }
 function animWh(now, T) {
   const tr = G.whTruck, h = G.whHelper; if (!tr || !G.whRoll) return;
+  if (!WHM) { WT.next = 0; if (WT.cur && WT.cur.kind === 'visit') WT.cur = null; }
   if (!WT.cur && WT.q.length && WHM && h) { const kind = WT.q.shift(), L = whPlan(kind, h.userData.home); WT.cur = { kind, L, t0: now, s: legSum(L), done: {} }; }
+  if (!WT.cur && WHM && h && !reduce() && now > (WT.next || (WT.next = now + 1200))) { const L = whPlan('visit', h.userData.home); WT.cur = { kind: 'visit', L, t0: now, s: legSum(L), done: {} }; }   // v34: now and then she comes for a box
   const C = WT.cur;
-  if (!C) { tr.visible = false; G.whRoll.scale.y = 1; return; }
+  whSdDoor(h);
+  if (C && C.kind === 'visit') {
+    tr.visible = false; G.whRoll.scale.y = 1; const r = runLegs(C, (now - C.t0) / 1000);
+    if (!r) { WT.cur = null; WT.next = now + 5000 + Math.random() * 6000; if (h) { rest(h); h.visible = false; } return; }
+    playLeg(h, r[0], r[1], T); h.visible = !r[0].hide; return;
+  }
+  if (!C) { tr.visible = false; G.whRoll.scale.y = 1; if (h) h.visible = false; return; }
   const t = (now - C.t0) / 1000, a = 1.2, b = a + 3.2, c = b + .6, d = c + C.s, e = d + .6, f = e + 3.0, g2 = f + 1.2, ease = x => x * x * (3 - 2 * x), cl = x => Math.max(0, Math.min(1, x));
-  if (t > g2) { WT.cur = null; tr.visible = false; G.whRoll.scale.y = 1; tr.userData.pc.visible = false; if (G.whTrolley) G.whTrolley.children.forEach(x => x.visible = false); if (h) { rest(h); const H = h.userData.home; h.position.set(H[0], 0, H[1]); h.rotation.y = H[2]; } return; }
+  if (t > g2) { WT.cur = null; WT.next = now + 4000; tr.visible = false; G.whRoll.scale.y = 1; tr.userData.pc.visible = false; if (G.whTrolley) G.whTrolley.children.forEach(x => x.visible = false); if (h) { rest(h); h.visible = false; h.position.set(WH_OUT[0], 0, WH_OUT[1]); } return; }
   G.whRoll.scale.y = 1 - .94 * (t < a ? ease(t / a) : t < f ? 1 : 1 - ease(cl((t - f) / 1.2)));
   const zr = -3.05, far = -9.5; tr.visible = t > a * .5 && t < f + 1;
   tr.position.z = t < b ? far + (zr - far) * ease(cl((t - a) / (b - a))) : t < e ? zr : zr + (far - zr) * ease(cl((t - e) / (f - e)));
   tr.userData.sh.scale.y = t < b ? 1 : t < c ? 1 - .94 * (t - b) / .6 : t < d ? .06 : t < e ? .06 + .94 * (t - d) / .6 : 1;
   if (t > a && t < b && WT.beep < now && typeof sfx !== 'undefined' && sfx.backup) { sfx.backup(); WT.beep = now + 650; }
+  if (h) h.visible = t >= c && t < d && !(runLegs(C, t - c) || [{ hide: 1 }])[0].hide;
   if (h && t >= c && t < d) { const r = runLegs(C, t - c); if (r) { playLeg(h, r[0], r[1], T); const on = r[0].on; if (on && r[1] > .55 && !C.done[on]) { C.done[on] = 1; if (on === 'pc') tr.userData.pc.visible = true; else if (G.whTrolley) { const x = G.whTrolley.children[+on.slice(2)]; if (x) x.visible = true; } } } }
   else if (h && t >= d) rest(h);
+}
+function whSdDoor(h) {                                   // v34: the door back to the shop opens while Sara goes through it
+  if (!G.whSdLeaf) return; const o = h && h.visible && WHM && Math.hypot(h.position.x - WH_D[0], h.position.z - WH_D[1]) < 1.1 ? 1 : 0;
+  G.whSdA = (G.whSdA || 0) + (o - (G.whSdA || 0)) * .2; if (G.whSdA < .002) G.whSdA = 0; G.whSdLeaf.rotation.y = 1.35 * G.whSdA;
 }
 R3.saraState = () => { const o = helpers.get('h1'); return { q: SARA.q.slice(), cur: SARA.cur && SARA.cur.kind, door: +SARA.door.toFixed(2), leaf: G.whLeaf ? +G.whLeaf.rotation.y.toFixed(2) : null, vis: !!o && o.visible, box: !!(o && o.userData.box && o.userData.box.visible), x: o ? +o.position.x.toFixed(2) : null, z: o ? +o.position.z.toFixed(2) : null,
   wq: WT.q.slice(), wcur: WT.cur && WT.cur.kind, truck: !!(G.whTruck && G.whTruck.visible), tz: G.whTruck ? +G.whTruck.position.z.toFixed(2) : null, roll: G.whRoll ? +G.whRoll.scale.y.toFixed(2) : null,
@@ -1077,7 +1136,8 @@ function bindAnchors() {
     else A(el, an['f:' + k], .55, el.classList.contains('pine') ? 1.3 : .6, el.classList.contains('pine') ? 1.3 : .5); });
   A(roomEl.querySelector('.aqbox'), an.aqua, .75, .45, 1.1); A(roomEl.querySelector('.pcage'), an.cage, .35, .6, 2.1);
   A(roomEl.querySelector('.rkeeper'), keeper, .45, .7, 1.4); A(roomEl.querySelector('.rcounter'), G.counter, 1.3, .55, .6, { dz: .25 });
-  A(roomEl.querySelector('.whdoor'), G.whDoor, .75, 1.25, 0);                                  // v24: the side door to the warehouse
+  A(roomEl.querySelector('.whdoor:not(.whsdoor)'), G.whDoor, .75, 1.25, 0);                     // v24: the side door to the warehouse
+  if (WHM) A(roomEl.querySelector('.whsdoor'), G.whShopDoor, .75, 1.25, 0);                     // v34: in the warehouse, the door back to the shop
   A(roomEl.querySelector('.rhelper'), helpers.get('h1'), .4, .9, 1.0);                          // v27: tap Sara for her day
   A(roomEl.querySelector('.radsign'), G.adSign, .5, .65, .65); A(roomEl.querySelector('.rstars'), G.starBoard, .42, .32, .32);
   A(roomEl.querySelector('.rsign'), G._banner, 1.3, .3, 0); A(roomEl.querySelector('.signhit'), G.doorSign, .4, .18, 0);
@@ -1243,10 +1303,10 @@ function lgArrUp(e) {
    Only the two open sides of the room ever face the camera, so no wall hides the room. The tap areas follow (placeAnchors). Each room keeps its own view on this device. */
 const YAW = [0, .5, 1.0, 1.45], YMAX = 1.45;
 let yawCur = .5, yawT = .5, yawKey = '';
-const yawRoom = () => WHM ? '' : LGM ? 'lg' : 'shop';
+const yawRoom = () => WHM ? 'wh' : LGM ? 'lg' : 'shop';   // v34: the warehouse turns too
 const yawClamp = v => Math.max(0, Math.min(YMAX, v));
 function yawSync() {
-  const k = yawRoom(); if (k === yawKey) return; yawKey = k; let v = .5;
+  const k = yawRoom(); if (k === yawKey) return; yawKey = k; let v = .5; ZM.z = 1; ZM.px = ZM.pz = 0;
   if (k) { try { const s = parseFloat(localStorage.getItem('myshop.yaw.' + k)); if (s >= 0 && s <= YMAX) v = s; } catch (e) { /* private mode */ } }
   yawCur = yawT = v; yawBtns();
 }
@@ -1255,25 +1315,51 @@ function yawBtns() { const c = document.getElementById('fcamb'); if (c) c.classL
 R3.yawBtns = yawBtns;
 const yawMoving = () => Math.abs(yawT - yawCur) > .002;
 R3.turn = d => {
-  yawSync(); if (!yawRoom() || ED.on || !R3.on) return false;
+  yawSync(); if (!yawRoom() || !R3.on) return false;
   const v = d > 0 ? YAW.find(q => q > yawT + .05) : [...YAW].reverse().find(q => q < yawT - .05);
   if (v == null) return false;
   yawT = v; if (reduce()) yawCur = v; yawSave(); need = Math.max(need, 2); kick(); return true;
 };
 R3.yaw = v => { yawSync(); if (v != null) { yawT = yawCur = yawClamp(v); yawSave(); need = Math.max(need, 2); kick(); } return { cur: +yawCur.toFixed(3), to: +yawT.toFixed(3), room: yawRoom() }; };   // for the tests
 const SW = { id: null };
+/* v34: zoom: ZM.z 1 (all the room) .. .45 (close); px/pz move the middle of a zoomed view (kept inside the room) */
+const ZM = { z: 1, px: 0, pz: 0, ps: new Map(), p0: null };
+function zmClamp(B) { const f = 1 - ZM.z, hx = (B.x1 - B.x0) / 2 * f, hz = (B.z1 - B.z0) / 2 * f; ZM.px = Math.max(-hx, Math.min(hx, ZM.px)); ZM.pz = Math.max(-hz, Math.min(hz, ZM.pz)); if (ZM.z >= .999) ZM.px = ZM.pz = 0; }
+function zmSet(z) { ZM.z = Math.max(.45, Math.min(1, z)); if (ZM.z > .99) { ZM.z = 1; ZM.px = ZM.pz = 0; } need = Math.max(need, 2); kick(); zmBtns(); }
+function zmBtns() { document.querySelectorAll('.fzoom').forEach(b => b.classList.toggle('end', +b.dataset.d > 0 ? ZM.z <= .46 : ZM.z >= 1)); }
+R3.zoom = d => { if (d === 0) zmSet(1); else if (d != null) zmSet(ZM.z * (d > 0 ? .8 : 1.25)); return { z: +ZM.z.toFixed(3), px: +ZM.px.toFixed(2), pz: +ZM.pz.toFixed(2) }; };
+R3.zmBtns = zmBtns;
+function zmPair() { const a = [...ZM.ps.values()]; return { d: Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y), x: (a[0].x + a[1].x) / 2, y: (a[0].y + a[1].y) / 2 }; }
+function zmDown(e) {
+  if (e.pointerType === 'mouse') return false;
+  ZM.ps.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (ZM.ps.size !== 2) return false;
+  SW.id = null; if (ED.drag && !ED.drag.moved) ED.drag = null; if (LED.drag) LED.drag = null;          // two fingers: no turning, no dragging
+  ZM.p0 = Object.assign(zmPair(), { z: ZM.z, px: ZM.px, pz: ZM.pz }); return true;
+}
+function zmMove(e) {
+  if (!ZM.ps.has(e.pointerId)) return false; ZM.ps.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (ZM.ps.size !== 2 || !ZM.p0) return false;
+  const q = zmPair(), P = ZM.p0; zmSet(P.z * P.d / Math.max(20, q.d));
+  const h = roomEl.clientHeight || 300, wpp = 2 * cam.position.distanceTo(new THREE.Vector3(0, 1.3, 0)) * Math.tan(cam.fov * Math.PI / 360) / h, dx = (q.x - P.x) * wpp, dy = (q.y - P.y) * wpp;
+  const r = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0); r.y = 0; r.normalize(); const f = new THREE.Vector3(-r.z, 0, r.x);   // the ground's right and its far side
+  ZM.px = P.px - r.x * dx + f.x * dy; ZM.pz = P.pz - r.z * dx + f.z * dy; need = Math.max(need, 2); kick(); return true;
+}
+function zmUp(e) { ZM.ps.delete(e.pointerId); if (ZM.ps.size < 2) ZM.p0 = null; }
+function zmWheel(e) { if (!R3.on || !yawRoom()) return; e.preventDefault(); zmSet(ZM.z * (e.deltaY > 0 ? 1.1 : .9)); }
 function swDown(e) {
   if (LED.on && RN && e.target === RN.domElement && lgArrDown(e)) return;       // v33: the lounge's Arrange screen picks first
-  if (ED.on || e.button > 0 || !RN || e.target !== RN.domElement) return; yawSync(); if (!yawRoom()) return;
+  if (zmDown(e)) return;                                                         // v34: a second finger: pinch to zoom
+  if (e.button > 0 || !RN || e.target !== RN.domElement || (ED.on && (ED.drag || edPick(e)))) return; yawSync(); if (!yawRoom()) return;   // v34: in Arrange, the empty floor turns the room
   SW.id = e.pointerId; SW.x = e.clientX; SW.y = e.clientY; SW.y0 = yawT; SW.moved = false;
 }
 function swMove(e) {
+  if (zmMove(e)) return;
   if (LED.drag) { lgArrMove(e); return; }
   if (SW.id !== e.pointerId) return; const dx = e.clientX - SW.x;
   if (!SW.moved) { if (Math.abs(dx) < 12 || Math.abs(dx) < Math.abs(e.clientY - SW.y)) return; SW.moved = true; try { roomEl.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ } }
   yawT = yawCur = yawClamp(SW.y0 - dx / Math.max(240, roomEl.clientWidth) * 2.4); need = Math.max(need, 2); kick();
 }
-function swUp(e) { if (LED.drag) { lgArrUp(e); return; } if (SW.id !== e.pointerId) return; SW.id = null; if (SW.moved) yawSave(); }
+function swUp(e) { zmUp(e); if (LED.drag) { lgArrUp(e); return; } if (SW.id !== e.pointerId) return; SW.id = null; if (SW.moved) yawSave(); }
 function frameCam(T) {
   const w = roomEl.clientWidth || 400, h = roomEl.clientHeight || 280; cam.aspect = w / h;
   yawSync(); { const d = yawT - yawCur, m = Math.max(Math.abs(d) * .22, .015); yawCur = Math.abs(d) <= m ? yawT : yawCur + Math.sign(d) * m; }
@@ -1281,13 +1367,15 @@ function frameCam(T) {
   // v19: a bigger room: the camera looks at its middle and stands further back
   const B = WHM ? WHB : LGM ? LGB : LAY;                // v28: the lounge too                             // v24: the warehouse has its own room
   const ex = B.x1 - 4.4, ez = B.z1 - 3.4, k = 1 + (ex + ez) * .075;
-  const arr = ED.on && edArr(), a = arr ? (ED.view ? 1.0 : .5) : WHM ? .5 : yawCur, d = (arr ? 20.5 : 13.5) * k, C0 = arr ? (ED.view ? [-.2, 1.1, .2] : [.15, 1.1, .1]) : [-.3, 1.5, -.3], C = [C0[0] + ex / 2, C0[1], C0[2] + ez / 2], hh = (arr ? 6.2 * 20.5 / 13.5 : 5) * k;
+  const arr = ED.on && edArr(), a = WHM ? -yawCur : yawCur, d = (arr ? 20.5 : 13.5) * k, C0 = arr ? [.15, 1.1, .1] : WHM ? [.3, 1.5, -.3] : [-.3, 1.5, -.3], C = [C0[0] + ex / 2, C0[1], C0[2] + ez / 2], hh = (arr ? 6.2 * 20.5 / 13.5 : 5) * k;   // v34: Arrange turns like the shop; the warehouse is seen from the other side (it lies left of the shop)
   cam.position.set(C[0] + Math.sin(a) * d, C[1] + hh, C[2] + Math.cos(a) * d); cam.lookAt(C[0], C[1], C[2]); cam.updateProjectionMatrix();
   // v23: a wide screen (phone sideways) showed only part of a big room: step back until the whole floor and the walls fit
   const V = new THREE.Vector3(), pts = [[B.x0 - .25, -.6, B.z1 + .25], [B.x1 + .25, -.6, B.z1 + .25], [B.x1 + .25, -.6, B.z0], [B.x0, 4.6, B.z0], [B.x1, 4.6, B.z0], [B.x0, 4.6, B.z1]];
   const off = () => Math.max(...pts.map(q => { V.set(q[0], q[1], q[2]).project(cam); return Math.max(Math.abs(V.x) / .97, Math.abs(V.y) / .96); }));
   cam.updateMatrixWorld();
   for (let m = 1.04, i = 0; i < 20 && off() > 1; i++, m += .04) { cam.position.set(C[0] + Math.sin(a) * d * m, C[1] + hh * m, C[2] + Math.cos(a) * d * m); cam.lookAt(C[0], C[1], C[2]); cam.updateMatrixWorld(); }
+  // v34: zoom in (pinch, the wheel or the + - buttons) and move around a zoomed room with two fingers
+  if (ZM.z < .999) { zmClamp(B); const X = C[0] + ZM.px, Z = C[2] + ZM.pz; cam.position.set(X + (cam.position.x - C[0]) * ZM.z, C[1] + (cam.position.y - C[1]) * ZM.z, Z + (cam.position.z - C[2]) * ZM.z); cam.lookAt(X, C[1], Z); cam.updateMatrixWorld(); }
 }
 function animWorld(now, T) {
   const K = keeper && keeper.userData;
@@ -1351,6 +1439,7 @@ R3.mount = room => {
   for (const [w, q] of people) if (!ROOM.walkers.includes(w)) { drop(q.o); people.delete(w); }
   sync(); anchors.length = 0; bindAnchors(); if (LGM) R3.lgBind(); edMount(room); need = 3; kick();
   room.addEventListener('pointerdown', swDown); room.addEventListener('pointermove', swMove); room.addEventListener('pointerup', swUp); room.addEventListener('pointercancel', swUp);   // v32: swipe to turn
+  room.addEventListener('wheel', zmWheel, { passive: false });                    // v34: the mouse wheel zooms
   yawSync(); yawBtns();
   if (LGM && S.lgArr) R3.lgArr(true); else if (LED.on) R3.lgArr(false);           // v33
   room.classList.add('r3d'); room.classList.remove('r3wait');
@@ -1559,7 +1648,7 @@ R3.edPreset = id => {                                   // v19: a ready-made lay
   const L = layPreset(p, id, ED.lay); ED.lay = JSON.parse(JSON.stringify(L.lay)); ED.sel = null;
   Object.keys(ED.lay).forEach(k => edPlace(k)); edShow(); edSave();
 };
-R3.edView = () => { if (!ED.on) return; ED.view = ED.view ? 0 : 1; need = 3; kick(); setTimeout(() => { edShow(); }, 40); };
+R3.edView = () => { if (!ED.on) return; ED.view = ED.view ? 0 : 1; yawSync(); yawT = ED.view ? 1.0 : .5; if (reduce()) yawCur = yawT; yawSave(); need = 3; kick(); setTimeout(() => { edShow(); }, 400); };   // v34: View steps between the two usual angles (the turn buttons and a swipe do the rest)
 R3.edState = () => ({ on: ED.on, sel: ED.sel, why: ED.why, view: ED.view, undo: ED.undo.length, lay: ED.lay && JSON.parse(JSON.stringify(ED.lay)), faded: (() => { const s = new Set(); scene.traverse(o => { if (o.userData.faded) { let q = o; while (q && !q.userData.lk && q !== keeper) q = q.parent; if (q) s.add(q === keeper ? 'keeper' : q.userData.lk); } }); return [...s]; })() });
 R3.edScreen = k => { const ob = edObjs(k).filter(o => o !== keeper); if (!ob.length) return null; _bx.makeEmpty(); ob.forEach(o => _bx.expandByObject(o)); const c = _bx.getCenter(new THREE.Vector3()); if (k === 'rug') c.y = .05; c.project(cam); const r = roomEl.getBoundingClientRect(); return [r.left + (c.x + 1) / 2 * r.width, r.top + (1 - c.y) / 2 * r.height]; };   // for the tests
 R3.edFloorAt = (x, z) => { _p.set(x, 0, z).project(cam); const r = roomEl.getBoundingClientRect(); return [r.left + (_p.x + 1) / 2 * r.width, r.top + (1 - _p.y) / 2 * r.height]; };   // for the tests
@@ -1583,7 +1672,7 @@ R3.restart = () => {                                    // a new look was chosen
 R3.petsOk = () => [...pets.values()].every(q => { const [i, j] = cell(q.o.position.x, q.o.position.z); return q.path || q.nap || !BLOCK[j * NX + i]; });   // for the tests: a resting pet stands on open floor
 R3.doorState = () => G.door ? { ry: +G.door.rotation.y.toFixed(3), x: +G.door.position.x.toFixed(2) } : null;   // for the tests
 R3.sigs = () => Object.assign({}, built);
-R3.state = () => ({ frames: R3.frames || 0, on: R3.on, light: R3.light, calls: RN ? RN.info.render.calls : 0, tris: RN ? RN.info.render.triangles : 0, parts: Object.keys(built), people: people.size, pets: pets.size, anchors: anchors.length, wh: WHM, lg: LGM, diners: [...diners.values()].map(d => ({ ph: d.ph, n: d.ps.length, vis: d.ps.filter(o => o.visible).length })), lgBuilt: !!(G._lg && G._lg.visible), lgStaff: [...lgStaff3.keys()].filter(k => lgStaff3.get(k).visible), lgW: !!LGW, lgTabs: G.lgTabs ? G.lgTabs.length : 0, whBuilt: !!(G._wh && G._wh.visible), helpers: [...helpers.keys()].filter(k => helpers.get(k).visible), whDoor: !!G.whDoor });
+R3.state = () => ({ frames: R3.frames || 0, on: R3.on, light: R3.light, calls: RN ? RN.info.render.calls : 0, tris: RN ? RN.info.render.triangles : 0, parts: Object.keys(built), people: people.size, pets: pets.size, anchors: anchors.length, wh: WHM, lg: LGM, diners: [...diners.values()].map(d => ({ ph: d.ph, n: d.ps.length, vis: d.ps.filter(o => o.visible).length })), lgBuilt: !!(G._lg && G._lg.visible), lgStaff: [...lgStaff3.keys()].filter(k => lgStaff3.get(k).visible), lgW: !!LGW, lgTabs: G.lgTabs ? G.lgTabs.length : 0, whBuilt: !!(G._wh && G._wh.visible), helpers: [...helpers.keys()].filter(k => helpers.get(k).visible), whDoor: !!G.whDoor, whFlip: G._wh ? G._wh.scale.x : null, peek: G.whPeek ? G.whPeek.visible : null, sdLeaf: G.whSdLeaf ? +G.whSdLeaf.rotation.y.toFixed(2) : null, whHelperVis: !!(G.whHelper && G.whHelper.visible) });   // v34
 R3.pref = pref;
 /* tell room.js we are here: draw the shop again, now in 3D */
 R3.ready = true;
