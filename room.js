@@ -514,7 +514,7 @@ function notesOf(p) {
   if (!p) return [];
   const todo = S.orders.filter(o => o.status !== 'delivered').length, ev = todayEvent(p), low = feat(p, 'lowstock') ? S.products.filter(x => x.qty > 0 && x.qty <= 2) : [];
   const h = (todo ? '<div class="card2 nord"><span class="te2">🛒</span><span class="gr"><b>' + t('nOrders', { n: todo }) + '</b></span><button class="btn sm" style="width:auto;margin:0" data-act="fmGo" data-v="orders">' + t('nOpen') + '</button></div>' : '') +
-    (ev ? '<div class="evt">' + ev.e + ' ' + t('ev_' + ev.id) + '</div>' : '') + growCards(p) + goalHtml(p) + shopCards(p) +
+    (ev ? '<div class="evt">' + ev.e + ' ' + t('ev_' + ev.id) + '</div>' : '') + growCards(p) + goalHtml(p) + shopCards(p) + (typeof lgPartyNote === 'function' ? lgPartyNote(p) : '') +
     (low.length ? '<div class="card2 nlow"><span class="te2">⚠️</span><span class="gr"><b>' + (low.length === 1 ? t('lowStock1') : t('lowStock', { n: low.length })) + '</b><small class="muted"> ' + low.slice(0, 3).map(x => esc(x.name) + ' ×' + x.qty).join(' · ') + '</small></span><button class="btn sm" style="width:auto;margin:0" data-act="shelves">🧺</button></div>' : '');
   const d = document.createElement('div'); d.innerHTML = h;
   return [...d.children].map(el => { const c = el.cloneNode(true); c.querySelectorAll('button,input,.seg').forEach(x => { if (x !== c) x.remove(); }); c.querySelectorAll('*').forEach(x => x.append(' '));   // v34: words of two parts keep a space between them

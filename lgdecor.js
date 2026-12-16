@@ -28,8 +28,8 @@ const LG_MAXP = 8, LG_MAXW = 6;
 const LG_FREE = ['f_checker', 'd_zel_g'];                                          // the lounge came with these
 const lgPlants = p => DECOR.filter(d => d.slot === 'plant' && (!d.season || typeof seasonOn !== 'function' || seasonOn(d.season) || ((p.lg.dec || {}).own || {})[d.id]));
 const lgWallThings = () => ROOM_ITEMS.filter(x => !SIGN_K(x[0]));
-const lgThing = id => { const d = DECOR.find(x => x.id === id && x.slot === 'plant'); if (d) return { id, kind: 'f', e: d.e, usd: d.p, lv: 1 }; const w = ROOM_ITEMS.find(x => x[0] === id && !SIGN_K(x[0])); return w ? { id, kind: 'w', e: w[1], usd: w[2], lv: w[3] } : null; };
-const lgThingName = id => lgThing(id) && lgThing(id).kind === 'f' ? t('d_' + id) : t('ri_' + id);
+const lgThing = id => { if (isFun(id)) { const f = lgFunDef(id); return f ? { id, kind: 'f', e: f[1], usd: f[2], lv: f[3], fun: true } : null; } const d = DECOR.find(x => x.id === id && x.slot === 'plant'); if (d) return { id, kind: 'f', e: d.e, usd: d.p, lv: 1 }; const w = ROOM_ITEMS.find(x => x[0] === id && !SIGN_K(x[0])); return w ? { id, kind: 'w', e: w[1], usd: w[2], lv: w[3] } : null; };
+const lgThingName = id => isFun(id) ? t('lgf_' + id.slice(4)) : lgThing(id) && lgThing(id).kind === 'f' ? t('d_' + id) : t('ri_' + id);
 function lgDec(p) {
   const g = p.lg, d = g.dec = isObj(g.dec) ? g.dec : {};
   if (typeof d.wc !== 'string') d.wc = '';
@@ -38,6 +38,9 @@ function lgDec(p) {
   if (d.dado !== '' && !DADO_IDS().includes(d.dado)) d.dado = 'zel_g';
   if (typeof d.cloth !== 'string') d.cloth = '';
   if (!isObj(d.own)) d.own = { plant_pot: 2 };
+  if (!LG_PFIN.some(f => f[0] === d.pfin)) d.pfin = 'black';                       // v36: the piano's finish, the finishes and table covers bought, a cover per table
+  if (!Array.isArray(d.pown)) d.pown = []; if (!Array.isArray(d.covOwn)) d.covOwn = [];
+  if (!Array.isArray(d.cov)) d.cov = []; d.cov = d.cov.map(c => LG_COV.some(x => x[0] === c) ? c : '');
   const ok2 = a => Array.isArray(a) && a.length === 2 && a.every(v => typeof v === 'number' && isFinite(v));
   LGG = lgGeo(p);
   if (!Array.isArray(d.tabs) || d.tabs.length < 4 || !d.tabs.every(ok2)) d.tabs = LG_TAB0.map(a => a.slice());
@@ -73,7 +76,7 @@ function lgTabsOf(p) { const d = lgDec(p), L = lgLayOf(d); return lgTabsAll(L, L
 /* ---------- the rules: everything inside the room, nothing on top of anything, the way in and the counter free, every table can be reached ---------- */
 const lgBoxHit = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
 const lgTabBox = ([x, z], m) => [x - LG_TH - (m || 0), z - LG_TH - (m || 0), x + LG_TH + (m || 0), z + LG_TH + (m || 0)];
-const lgPlBox = (o, m) => [o.x - LG_PR - (m || 0), o.z - LG_PR - (m || 0), o.x + LG_PR + (m || 0), o.z + LG_PR + (m || 0)];
+const lgPlBox = (o, m) => isFun(o.id) ? lgFunBox(o, m) : [o.x - LG_PR - (m || 0), o.z - LG_PR - (m || 0), o.x + LG_PR + (m || 0), o.z + LG_PR + (m || 0)];   // v36: the fun things are bigger
 function lgFitOne(L, key, terr) {             // why one thing does not fit ('' = it fits)
   const R = LG_R, X1 = LGG.x1, k = key[0], i = +key.slice(1), all = lgTabsAll(L, terr), me = k === 'u' ? L.tabs.length + i : i;
   if (k === 't' || k === 'u') {
@@ -86,11 +89,11 @@ function lgFitOne(L, key, terr) {             // why one thing does not fit ('' 
     return '';
   }
   if (k === 'f') {
-    const o = L.fl[i], b = lgPlBox(o);
-    if (b[0] < R.x0 + .05 || b[1] < R.z0 + .05 || b[2] > (terr ? LGG.tx1 - .3 : X1 + .2) || b[3] > R.z1 + .2) return 'out';    // v35: plants may stand on the terrace
+    const o = L.fl[i], b = lgPlBox(o), w = isFun(o.id) ? .01 : .05;                   // v36: a fun thing may stand against the wall
+    if (b[0] < R.x0 + w || b[1] < R.z0 + w || b[2] > (terr ? LGG.tx1 - .3 : X1 + .2) || b[3] > R.z1 + .2) return 'out';    // v35: plants may stand on the terrace
     if ([LG_NOGO[0], [2.05, -3, 3.35, -1.7], LG_NOGO[2]].some(n => lgBoxHit(b, n))) return 'nogo';        // the counter, the doorway itself, the waiter's spot
     if (all.some(q => lgBoxHit(b, lgTabBox(q, -.2)))) return 'hit';
-    if (L.fl.some((q, j) => j !== i && !q.away && Math.hypot(q.x - o.x, q.z - o.z) < LG_PR * 2 - .02)) return 'hit';
+    if (L.fl.some((q, j) => j !== i && !q.away && lgBoxHit(b, lgPlBox(q, -.02)))) return 'hit';
     return '';
   }
   const o = L.wl[i], Z = lgWallZ(o.w);
@@ -117,7 +120,7 @@ function lgGrid(L, terr) {
     let bl = x < x0 + .3 || (z < z0 + .3 && !(x > 2.15 && x < 3.25)) || x > x1 - .2 || z > z1 - .2;
     if (!bl && x < -.7 && x > -3.95 && z < -1.55) bl = true;                       // the counter and the cook
     if (!bl) bl = tabs.some(q => Math.abs(x - q[0]) < LG_TH - .05 && Math.abs(z - q[1]) < LG_TH - .05);
-    if (!bl) bl = L.fl.some(o => !o.away && Math.hypot(x - o.x, z - o.z) < LG_PR + .12);
+    if (!bl) bl = L.fl.some(o => { if (o.away) return false; if (!isFun(o.id)) return Math.hypot(x - o.x, z - o.z) < LG_PR + .12; const q = lgFunBox(o, .1); return x > q[0] && x < q[2] && z > q[1] && z < q[3]; });
     b[j * nx + i] = bl ? 1 : 0;
   }
   return { b, nx, nz, x0, z0 };
@@ -146,9 +149,16 @@ function lgRoute(L, terr, a, ti, toPt) {
   out.push(toPt); return out;
 }
 /* a free spot for a new plant or wall thing (null = the room is full) */
-function lgFreeSpot(p, kind) {
+function lgFreeSpot(p, kind, fid) {
   const d = lgDec(p), terr = LGG.terr, L = lgLayOf(d);
   if (kind === 'w') { for (const w of ['b', 'l']) for (const [a, c] of lgWallZ(w)) for (let u = a + LG_WW / 2; u <= c - LG_WW / 2 + .001; u += .25) { L.wl = d.wl.concat({ w, u: +u.toFixed(2) }); if (lgFit(L, terr).ok) return { w, u: +u.toFixed(2) }; } return null; }
+  if (kind === 'fun') {                                                            // v36: along the back wall, then the left wall
+    const sp = []; for (let x = .5; x <= LGG.x1 - .9; x += .25) sp.push([+x.toFixed(2), -2.66]); for (let x = -.25; x >= -.6; x -= .25) sp.push([+x.toFixed(2), -2.66]);
+    for (let z = 1.6; z <= 2.6; z += .25) sp.push([-3.66, +z.toFixed(2)]); for (let z = 1.35; z >= .5; z -= .25) sp.push([-3.66, +z.toFixed(2)]);
+    for (let x = -3.2; x <= (terr ? LGG.tx1 - 1 : LGG.x1 - 1); x += .5) for (let z = -1.2; z <= 2.2; z += .5) sp.push([+x.toFixed(2), +z.toFixed(2)]);
+    for (const [x, z] of sp) { L.fl = d.fl.concat({ id: fid, x, z }); if (lgFit(L, terr).ok) return { x, z }; }
+    return null;
+  }
   const spots = [[-3.6, 2.65], [3.7, -2.45], [3.6, 2.6], [-3.55, -1.25], [3.6, -1.0], [3.6, .6], [-1.1, 2.6], [1.7, 2.6], [-3.55, .9], [1.7, .85]];
   for (let x = -3.5; x <= (terr ? LGG.tx1 - .6 : LGG.x1 - .4); x += .5) for (let z = -1.2; z <= 2.7; z += .5) spots.push([+x.toFixed(2), +z.toFixed(2)]);
   for (const [x, z] of spots) { L.fl = d.fl.concat({ x, z }); if (lgFit(L, terr).ok) return { x, z }; }
@@ -165,16 +175,17 @@ function lgDecorHtml(p) {
     return '<div class="dcard lgthing' + (n ? ' eq' : '') + '"><i>' + x.e + '</i><b>' + lgThingName(x.id) + '</b><small class="muted">' + (n || st ? bdi('×' + (n + st)) + (st ? ' · ' + t('lgStored', { n: bdi(String(st)) }) : '') : '&nbsp;') + '</small>' +
       (st ? '<button class="btn sm" data-act="lgThingPlace" data-id="' + x.id + '">' + t('lgPlace') + '</button>' : '') +
       '<button class="btn sm blue" data-act="lgThingBuy" data-id="' + x.id + '"' + (lock ? ' disabled' : '') + '>' + (lock ? '🔒 ' + t('level', { n: x.lv }) : '+1 · ' + money(lp(x.usd))) + '</button></div>'; };
-  const nf = d.fl.length, nw = d.wl.length;
+  const nf = d.fl.filter(o => !isFun(o.id)).length, nw = d.wl.length;
   return '<div data-lgp="1"><div class="oh"><h2 style="margin:0">🎨 ' + t('lgDecT') + '</h2><span class="pill gold">' + ic('coin', 14) + ' ' + money(p.cash) + '</span></div>' +
     '<p class="muted small">' + t('lgDecH') + '</p><button class="btn ghost avkb" data-act="lgArr">🔀 ' + t('lgArrB') + '</button>' +
+    '<div class="chips wrap" style="margin:8px 0"><button class="chip" data-act="lgJump" data-v="lgfun">✨ ' + t('lgFunT') + '</button><button class="chip" data-act="lgJump" data-v="lgcovs">🍽️ ' + t('lgCovT') + '</button></div>' +   // v36: straight to the new parts
     '<div class="muted small" style="margin-top:10px">' + t('roomPaint') + '</div><div class="swr"><button class="auto ' + (d.wc ? '' : 'sel') + '" data-act="lgDecPick" data-k="paint" data-v="">' + t('auto') + '</button>' + ROOM_PAINT.map(c => '<button class="' + (d.wc === c ? 'sel' : '') + '" style="background:' + c + '" data-act="lgDecPick" data-k="paint" data-v="' + c + '" aria-label="' + c + '"></button>').join('') + '</div>' +
     '<div class="muted small" style="margin-top:10px">' + t('roomWall') + '</div><div class="rcards">' + ROOM_WALLS.map(([id, pr, nd]) => card('wall', id, sw('w', id), pr, nd, d.wall === id, lgOwnsLook(p, 'w_' + id), t('rw_' + id))).join('') + '</div>' +
     '<div class="muted small" style="margin-top:10px">' + t('roomFloor') + '</div><div class="rcards">' + ROOM_FLOORS.map(([id, pr, nd]) => card('floor', id, sw('f', id), pr, nd, d.floor === id, lgOwnsLook(p, 'f_' + id), t('rf_' + id))).join('') + '</div>' +
     '<div class="muted small" style="margin-top:10px">🧱 ' + t('dadoT') + '</div><div class="rcards">' + card('dado', '', '<svg viewBox="0 0 40 28" class="rsw"><rect width="40" height="28" rx="6" fill="#F6E9D6"/></svg>', 0, 1, !d.dado, true, t('none')) + DADOS.map(([id, pr, nd]) => card('dado', id, dadoSw(id), pr, nd, d.dado === id, lgOwnsLook(p, 'd_' + id), t('rd_' + id))).join('') + '</div>' +
     '<div class="muted small" style="margin-top:10px">🍽️ ' + t('lgClothT') + '</div><div class="swr"><button class="auto ' + (d.cloth ? '' : 'sel') + '" data-act="lgDecPick" data-k="cloth" data-v="">' + t('auto') + '</button>' + LG_CLOTH.map(c => '<button class="' + (d.cloth === c ? 'sel' : '') + '" style="background:' + c + '" data-act="lgDecPick" data-k="cloth" data-v="' + c + '" aria-label="' + c + '"></button>').join('') + '</div>' +
     '<h3 class="sech">🪴 ' + t('lgPlantsT') + ' <small class="muted">' + bdi(nf + '/' + LG_MAXP) + '</small></h3><div class="dgrid">' + lgPlants(p).map(x => thing(lgThing(x.id), 'f')).join('') + '</div>' +
-    '<h3 class="sech">🖼️ ' + t('roomItems') + ' <small class="muted">' + bdi(nw + '/' + LG_MAXW) + '</small></h3><div class="dgrid">' + lgWallThings().map(x => thing(lgThing(x[0]), 'w')).join('') + '</div>' +
+    '<h3 class="sech">🖼️ ' + t('roomItems') + ' <small class="muted">' + bdi(nw + '/' + LG_MAXW) + '</small></h3><div class="dgrid">' + lgWallThings().map(x => thing(lgThing(x[0]), 'w')).join('') + '</div>' + lgFunHtml(p) +
     '<button class="btn ghost big" data-act="closeSheet">' + t('done') + '</button></div>';
 }
 /* the Arrange screen's bar and name tag (lounge.js draws them in loungeView) */
@@ -211,16 +222,16 @@ Object.assign(ACT, {
   async lgThingBuy(dt) {
     const p = S.cur, d = lgDec(p), x = lgThing(dt.id); if (!x) return;
     if (level(p) < x.lv) { toast(t('lockedLevel', { n: x.lv }), '🔒'); sfx.err(); return; }
-    const all = Object.keys(d.own).filter(id => lgThing(id) && lgThing(id).kind === x.kind).reduce((a, id) => a + (d.own[id] | 0), 0);
-    if (all >= (x.kind === 'f' ? LG_MAXP : LG_MAXW)) { toast(t('lgMax'), '✋'); sfx.err(); return; }
+    const all = Object.keys(d.own).filter(id => lgThing(id) && lgThing(id).kind === x.kind && !isFun(id)).reduce((a, id) => a + (d.own[id] | 0), 0);
+    if (x.fun ? (d.own[x.id] | 0) >= 1 : all >= (x.kind === 'f' ? LG_MAXP : LG_MAXW)) { toast(t(x.fun ? 'lgFunOne' : 'lgMax'), '✋'); sfx.err(); return; }   // v36: one of each fun thing
     const price = lp(x.usd); if (p.cash < price) { toast(t('notEnough'), '⚠️'); sfx.err(); return; }
     pay(p, price, 'decor'); p.st.decor++; d.own[x.id] = (d.own[x.id] | 0) + 1; sfx.cha(); checkBadges();
-    const at = lgFreeSpot(p, x.kind); if (at) (x.kind === 'f' ? d.fl : d.wl).push(Object.assign({ id: x.id }, at)); else toast(t('lgBoughtStore'), '📦');
+    const at = lgFreeSpot(p, x.fun ? 'fun' : x.kind, x.id); if (at) (x.kind === 'f' ? d.fl : d.wl).push(Object.assign({ id: x.id }, at)); else toast(t('lgBoughtStore'), '📦');
     await lgSave(); sheet(lgDecorHtml(p)); render();
   },
   async lgThingPlace(dt) {
     const p = S.cur, d = lgDec(p), x = lgThing(dt.id); if (!x || !lgStored(d, x.id)) return;
-    const at = lgFreeSpot(p, x.kind); if (!at) { toast(t('lgRoomFull'), '📐'); sfx.err(); return; }
+    const at = lgFreeSpot(p, x.fun ? 'fun' : x.kind, x.id); if (!at) { toast(t('lgRoomFull'), '📐'); sfx.err(); return; }
     (x.kind === 'f' ? d.fl : d.wl).push(Object.assign({ id: x.id }, at)); sfx.pop();
     await lgSave(); sheet(lgDecorHtml(p)); render();
   },

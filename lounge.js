@@ -146,6 +146,7 @@ function lgTick() {
   if (S.lgMeal && S.lgMeal !== m) { S.lgMeal = m; render(); if (lgMealSay(m)) sfx.bell(); return; }   // v29: a new meal time: the menu board and the light change
   S.lgMeal = m;
   lgClockPaint(p);
+  if (p.lg.pch) { p.lg.pch = 0; render(); return lgSave(); }                                     // v36: the party decor comes or goes
   if (ch) { lgRefresh(); }
   if (++lgSaveN >= 10 || ch === 'save') { lgSaveN = 0; lgSave(); }
 }
@@ -169,12 +170,13 @@ function lgStep(p, n) {
       else if (x.st === 'out' && g.t - x.t0 >= 5) { g.tables[i] = null; ch = true; }
     });
     if (lgStaffWork(p)) ch = true;                                                                // v30: the waiter and the cook
+    const pc = lgPartyStep(p); if (pc) { ch = pc === 'save' ? 'save' : (ch || true); g.pch = 1; }  // v36: a birthday party starts or ends
     // new diners come while a meal time has more than 25 seconds left
     if (m && m.left > 25 && g.t >= g.nx) {
-      const free = g.tables.map((x, i) => x ? -1 : i).filter(i => i >= 0);
+      const hold = lgPartyHold(p), free = g.tables.map((x, i) => x || (hold && lgPartyTabs().includes(i)) ? -1 : i).filter(i => i >= 0);   // v36: the party's tables are kept for it
       const r = lgRand((g.day * 7919 + (g.seq + 1) * 104729 + g.t * 613) >>> 0);
       if (free.length) { const grp = lgNewGroup(p, m.id, r); if (grp) { g.tables[free[Math.floor(r() * free.length)]] = grp; ch = true; if (S.view === 'lounge' && !S.lgQuiet) sfx.door(); } }
-      const rush = (m.k < .5 ? 1 : 1.5) * (g.terr ? .8 : 1);                                      // the first half of a meal time is busier; the terrace brings more
+      const rush = (m.k < .5 ? 1 : 1.5) * (g.terr ? .8 : 1) * lgRushX(p);                       // v36: the jukebox brings diners a bit faster                                      // the first half of a meal time is busier; the terrace brings more
       g.nx = g.t + Math.round((12 + r() * 16) * rush);
     }
     // the day is over when the last meal time has ended and the tables are empty
@@ -212,7 +214,8 @@ function lgStaffWork(p) {
 function lgServeT(p, i) { const g = p.lg, x = g.tables[i]; x.sp = Math.max(0, 1 - (g.t - x.tk) / x.pat); x.st = 'eat'; x.te = g.t; }
 const lg3 = (k, a) => { try { if (S.view === 'lounge' && !S.lgQuiet && G3D && window.ROOM3D && ROOM3D[k]) ROOM3D[k](a); } catch (e) { } };
 function lgNewGroup(p, meal, r) {
-  const g = p.lg, ks = Object.keys(LG_KINDS).filter(k => LG_KINDS[k].meals.includes(meal)), kind = ks[Math.floor(r() * ks.length)], K = LG_KINDS[kind];
+  const g = p.lg, ks = Object.keys(LG_KINDS).filter(k => LG_KINDS[k].meals.includes(meal)); if (ks.includes('family')) for (let f = 1; f < lgFamX(p); f++) ks.push('family');   // v36: the kids corner brings more families
+  const kind = ks[Math.floor(r() * ks.length)], K = LG_KINDS[kind];
   const menu = lgMenuFor(p, meal); if (!menu.length) return null;
   const n = Math.min(LG_SEATS, K.n[0] + Math.floor(r() * (K.n[1] - K.n[0] + 1))), want = [], seed = ++g.seq;
   for (let i = 0; i < n; i++) {
@@ -223,7 +226,7 @@ function lgNewGroup(p, meal, r) {
     if (r() < K.two) { const drinks = ok.filter(x => x[0] !== d[0]); if (drinks.length) want.push(drinks[Math.floor(r() * drinks.length)][0]); }
   }
   if (!want.length) { if (S.view === 'lounge') toast(t('lgDear'), '💸'); return null; }
-  return { id: g.day + '-' + seed, seed, kind, n, st: 'in', t0: g.t, tk: 0, te: 0, want: want.slice(0, 6), made: want.slice(0, 6).map(() => false), pat: K.pat * (lgEasy(p) ? 2 : 1), mad: 0 };
+  return { id: g.day + '-' + seed, seed, kind, n, st: 'in', t0: g.t, tk: 0, te: 0, want: want.slice(0, 6), made: want.slice(0, 6).map(() => false), pat: Math.round(K.pat * (lgEasy(p) ? 2 : 1) * lgPatX(p)), mad: 0 };   // v36: the aquarium: diners wait longer
 }
 
 /* ---------- the screen ---------- */
@@ -277,7 +280,7 @@ function lgPanelHtml(p, noClock) {
     return '<div class="whrow lgrow"><b class="gr">' + bdi(String(i + 1)) + ' · ' + (K ? K.e + ' ' : '🪑 ') + '<small>' + what + '</small></b>' + (x && (x.st === 'order' || x.st === 'wait') ? '<span class="lgmood">' + lgMood(x, g.t) + '</span>' : '') + (btn || '<span></span>') + '</div>';
   };
   return (noClock ? '' : lgClockHtml(p)) + (g.done ? '<button class="btn big gold" data-act="lgDay">🌙 ' + t('lgSeeDay') + '</button>' : '') +
-    '<div class="whlist">' + g.tables.map(row).join('') + '</div>' +
+    lgPartyBtn(p) + '<div class="whlist">' + g.tables.map(row).join('') + '</div>' +
     '<div class="lgacts"><button class="btn sm blue" data-act="lgMenu">📋 ' + t('lgMenuT') + '</button><button class="btn sm" data-act="lgPantry">🧺 ' + t('lgPantryT') + '</button>' +
     '<button class="btn sm ghost" data-act="lgDecor">🎨 ' + t('lgDecB') + '</button><button class="btn sm ghost" data-act="lgStaff">👥 ' + t('lgStaffB') + lgStaffPics(p) + '</button>' + (g.terr ? '' : '<button class="btn sm ghost" data-act="lgTerr">⛱️ ' + t('lgTerrT') + '</button>') + (lgGeo(p).sz < LG_SZ.length ? '<button class="btn sm ghost" data-act="lgSz">📐 ' + t('lgSzB') + '</button>' : '') + '</div>' +
     '<div class="whcap lgtoday"><b>' + t('lgTodayT') + '</b><div class="lgstats"><span>🍽️ ' + bdi(String(td.n)) + '</span><span>🛒 ' + money(td.sales) + '</span><span>💛 ' + money(td.tips) + '</span><span>🥣 −' + money(td.used) + '</span>' + (td.lost ? '<span>😠 ' + bdi(String(td.lost)) + '</span>' : '') + (lgWageDue(p) ? '<span>👥 −' + money(lgWageDue(p)) + '</span>' : '') + '</div></div>';
@@ -351,7 +354,7 @@ function lgLines(p, x) {
   const L = []; x.want.forEach(d => { const l = L.find(q => q.id === d); if (l) l.q++; else L.push({ id: d, e: lgDish(d)[1], name: lgName(p, d), price: lgPrice(p, d), q: 1 }); });
   return L;
 }
-const lgTipPct = (p, x) => { const sp = x.sp == null ? .5 : x.sp, K = LG_KINDS[x.kind], b = sp > .6 ? 15 : sp > .35 ? 10 : sp > .1 ? 5 : 0; return b ? Math.min(20, b + (K.tip > 1.2 ? 5 : 0)) : 0; };
+const lgTipPct = (p, x) => { const sp = x.sp == null ? .5 : x.sp, K = LG_KINDS[x.kind], b = sp > .6 ? 15 : sp > .35 ? 10 : sp > .1 ? 5 : 0; return b ? Math.min(20 + lgTipX(p), b + (K.tip > 1.2 ? 5 : 0) + lgTipX(p)) : 0; };   // v36: the piano: happy diners tip a bit more
 
 /* ---------- the menu: prices, the cost of one plate, on or off the menu ---------- */
 function lgMenuHtml(p) {
@@ -571,10 +574,12 @@ Object.assign(ACT, {
     g.hist = g.hist.concat([Object.assign({ day: g.day }, g.td)]).slice(-14);
     g.day++; g.t = 0; g.nx = 6; g.td = lgToday(); g.done = false; g.tables = g.tables.map(() => null); g.ck = null; g.wt = null;
     home.forEach(id => { g.staff[id].home = g.day; });
+    const pa = lgPartyAsk(p);                                                                   // v36: sometimes a family asks for a birthday party tomorrow
     const off = lgSpoil(p);
     sfx.up(); await lgSave(); closeSheet(); render(); toast(t('lgNewDay', { n: g.day }), '☀️');
     if (wage) toast(t('lgWagePaid', { n: money(wage) }), '💸');
     home.forEach(id => toast(t('lgStaffHome', { n: t(id + 'Name') }), '🏠'));
+    if (pa) setTimeout(() => { toast(t('lgPartyNew', { f: pa.fam }), '🎂'); sfx.bell(); }, 600);
     if (off.length) toast(t('lgWentOff', { e: off.map(([k, n]) => lgIng(k)[1] + '×' + n).join(' ') }), '🗑️');
   }
 });

@@ -770,8 +770,9 @@ function buildLounge(p) {
   [1.75, 2.35].forEach(y => { add(RB(2.6, .06, .32, .02), M('#8B5A33'), -2.3, y, -2.85, g); for (let i = 0; i < 7; i++) { const x = -3.4 + i * .37, k = (i + y * 10) % 3 | 0; if (k === 0) { add(CYL(.08, .065, .14, 12), M(['#FFFFFF', '#E9C46A', '#2A9D8F'][i % 3]), x, y + .1, -2.85, g); } else if (k === 1) add(CYL(.07, .07, .22, 10), M(['#F4A261', '#E76F51', '#90BE6D'][i % 3]), x, y + .14, -2.85, g); else add(RB(.22, .2, .16, .03), M('#C8A06A'), x, y + .13, -2.85, g); } });
   // the tables with two chairs each, a lamp above each
   if (terr) buildTerrace(g, X1, Q.tw);                                                                 // v30 (v35: it moves and grows with the lounge)
+  const party = typeof lgPartyOn === 'function' && lgPartyOn(p), th = party ? 'birthday' : evtTheme(p);       // v36: the party day dresses the room (and the piano)
   G.lgTabs = LG_T3.map(([x, z], i) => { const tb = part(grp(x, 0, z, g)), cl = dc.cloth || ['#FFFFFF', '#FDE2E4', '#E0F2F1', '#FFF3C4', '#FFFFFF', '#FFF3C4'][i % 6];
-    add(CYL(.56, .56, .06, 24), M('#B7794A'), 0, .76, 0, tb); add(CYL(.6, .6, .02, 24), M(cl), 0, .8, 0, tb); add(CYL(.06, .08, .72, 10), M('#5B3A23'), 0, .38, 0, tb); add(CYL(.3, .32, .04, 16), M('#5B3A23'), 0, .02, 0, tb);
+    add(CYL(.56, .56, .06, 24), M('#B7794A'), 0, .76, 0, tb); { const K = (party && i < 2) ? 'party' : (dc.cov || [])[i]; if (K) { add(CYL(.64, .64, .02, 32), own(new THREE.MeshStandardMaterial({ map: coverTex(K, cl), roughness: .85 })), 0, .8, 0, tb); add(CYL(.645, .6, .14, 32, 1, true), own(new THREE.MeshStandardMaterial({ map: coverTex(K, cl, 1), roughness: .85, side: THREE.DoubleSide })), 0, .74, 0, tb); } else add(CYL(.6, .6, .02, 24), M(cl), 0, .8, 0, tb); }   // v36: table covers add(CYL(.06, .08, .72, 10), M('#5B3A23'), 0, .38, 0, tb); add(CYL(.3, .32, .04, 16), M('#5B3A23'), 0, .02, 0, tb);
     add(CYL(.05, .05, .1, 8), M('#FFFFFF'), .18, .86, -.18, tb); add(SPH(.06, 8, 6), M('#E63946'), .18, .95, -.18, tb);               // a little flower in a vase
     [0, 1, 2, 3].forEach(s => { const [cx, cz, cr] = lgSeat(i, s), ch = grp(cx - x, 0, cz - z, tb); ch.rotation.y = cr - Math.PI / 2;
       add(RB(.46, .07, .46, .03), M('#C98B4F'), 0, .46, 0, ch); add(RB(.07, .55, .46, .03), M('#8B5A33'), -.22, .78, 0, ch);
@@ -781,9 +782,81 @@ function buildLounge(p) {
     else { const lmp = grp(0, 3.95, 0, tb); add(CYL(.01, .01, .5, 4), M('#374151'), 0, .25, 0, lmp); add(CONE(.28, .25, 16), M('#E9C46A'), 0, -.05, 0, lmp); add(SPH(.08, 8, 6), GLOW('#FFE8A8'), 0, -.17, 0, lmp); }
     tb.userData.plates = part(grp(0, 0, 0, tb)); return tb; });
   // v33: the plants and the wall things the kid bought for the lounge (each moves on the Arrange screen)
-  G.lgFl = dc.fl.map(o => { const pl = part(grp(o.x, 0, o.z, g)); if (o.id === 'plant_pot') lgPot(pl); else if (o.id === 'plant_pine') pine(pl, 'none'); else (PLANT[o.id] || PLANT.plant_pot)(pl); return pl; });
+  G.lgParty = party; G.lgPfin = dc.pfin; if (party) lgPartyDeco(g, p);
+  G.lgFl = dc.fl.map(o => { const pl = part(grp(o.x, 0, o.z, g)); if (isFun(o.id)) { pl.rotation.y = lgFunRot(o); pl.userData.fun = o.id; FUN3[o.id](grp(0, 0, 0, pl), dc, th); return pl; } if (o.id === 'plant_pot') lgPot(pl); else if (o.id === 'plant_pine') pine(pl, 'none'); else (PLANT[o.id] || PLANT.plant_pot)(pl); return pl; });
   G.lgWl = dc.wl.map(o => { const w = part(grp(0, 0, 0, g)); lgWallPose(w, o); if (STAND.includes(o.id)) { add(RB(.6, .06, .3, .02), M('#A86A31'), 0, -.35, .15, w); WALLT[o.id](grp(0, -.32, .15, w)); } else WALLT[o.id](w); return w; });
   G.lgBoard = null; bake(g); return g;
+}
+/* ---------- v36: the lounge's fun things, the table covers, the party ---------- */
+const COVTX = new Map();
+function coverTex(kind, base, side) {
+  const k = kind + base + (side ? 's' : ''); if (COVTX.has(k)) return COVTX.get(k);
+  const a = kind === 'check' || kind === 'lace' || kind === 'party' ? '#FFFFFF' : kind === 'stripe' ? '#FFF3C4' : kind === 'flower' ? (base && base !== '#FFFFFF' ? base : '#E0F2F1') : base;
+  const tx = tex(256, side ? 64 : 256, (q, W, H) => {
+    q.fillStyle = a; q.fillRect(0, 0, W, H);
+    if (kind === 'check') { q.fillStyle = base && base !== '#FFFFFF' && base !== '#FFF3C4' ? shade(col(base), .8) : '#E63946'; for (let y = 0; y < H; y += 32) for (let x = 0; x < W; x += 32) if (((x + y) / 32) % 2) q.fillRect(x, y, 32, 32); q.globalAlpha = .45; for (let y = 0; y < H; y += 32) q.fillRect(0, y, W, 16); q.globalAlpha = 1; }
+    if (kind === 'stripe') { q.fillStyle = '#2A9D8F'; for (let x = 0; x < W; x += 40) q.fillRect(x, 0, 20, H); }
+    if (kind === 'lace') { q.strokeStyle = '#D6D3D1'; q.fillStyle = '#D6D3D1'; q.lineWidth = 3; for (let r = 20; r < 128; r += 22) { q.beginPath(); q.arc(W / 2, H / 2, r, 0, Math.PI * 2); q.stroke(); } for (let n = 0; n < 24; n++) { const an = n / 24 * Math.PI * 2; q.beginPath(); q.arc(W / 2 + Math.cos(an) * 116, H / 2 + Math.sin(an) * 116, 8, 0, Math.PI * 2); q.fill(); } if (side) for (let x = 0; x < W; x += 16) { q.beginPath(); q.arc(x + 8, H, 9, Math.PI, 0); q.fill(); } }
+    if (kind === 'flower') { const cs = ['#F472B6', '#9B5DE5', '#FF8A3D', '#E63946']; for (let n = 0; n < 26; n++) { const x = (n * 97) % W, y = (n * 57) % H; q.fillStyle = cs[n % 4]; for (let pp = 0; pp < 5; pp++) { const an = pp / 5 * Math.PI * 2; q.beginPath(); q.arc(x + Math.cos(an) * 7, y + Math.sin(an) * 7, 6, 0, Math.PI * 2); q.fill(); } q.fillStyle = '#FFD23F'; q.beginPath(); q.arc(x, y, 4, 0, Math.PI * 2); q.fill(); } }
+    if (kind === 'party') { const cs = ['#FF4D6D', '#FFD23F', '#4D9BFF', '#3DDC84', '#9B5DE5']; for (let n = 0; n < 60; n++) { q.fillStyle = cs[n % 5]; q.save(); q.translate((n * 71) % W, (n * 43) % H); q.rotate(n); q.fillRect(-6, -3, 12, 6); q.restore(); } }
+  });
+  tx.userData = { keep: 1 }; COVTX.set(k, tx); return tx;
+}
+const PIANO_C = { black: ['#16161D', .25, .15], white: ['#F5F5F4', .3, .05], red: ['#9B111E', .25, .15], wood: ['#7A4A2A', .55, 0], blue: ['#9CC9E8', .35, .05], pink: ['#F4B6C8', .35, .05] };
+const FUN3 = {
+  fun_aqua: a => {                                   // a long aquarium on a cabinet
+    add(RB(1.9, .8, .6, .06), M('#5B3A23'), 0, .4, 0, a); add(RB(1.95, .06, .65, .02), M('#C98B4F'), 0, .82, 0, a); add(RB(1.8, .08, .5, .01), M('#F4D58D'), 0, .89, 0, a);
+    const gl = new THREE.Mesh(geo('lgaqg', () => new THREE.BoxGeometry(1.8, .9, .5)), own(new THREE.MeshStandardMaterial({ color: '#38BDF8', roughness: .1, transparent: true, opacity: .42, depthWrite: false }))); gl.position.set(0, 1.3, 0); gl.renderOrder = 3; gl.material.userData.keep = true; a.add(gl);
+    add(RB(1.84, .06, .54, .02), M('#1F2937'), 0, 1.78, 0, a);
+    [[-.7, '#1B9E5A', .5], [-.55, '#3DDC84', .35], [.65, '#2D6A4F', .55], [.2, '#E76F51', .2]].forEach(([x, c, h]) => add(CONE(.06, h, 6), M(c), x, .93 + h / 2, -.1, a));
+    add(SPH(.12, 10, 8), M('#9CA3AF'), .35, .95, .05, a).scale.y = .6; add(SPH(.08, 8, 6), M('#F4A3B5'), -.2, .95, .1, a);
+    [['#FF8A3D', -.4, 1.35], ['#FFD23F', .3, 1.15], ['#4D9BFF', .55, 1.5], ['#FF4D6D', -.05, 1.55], ['#9B5DE5', -.6, 1.2]].forEach(([c, x, y], k) => { const f = grp(x, y, (k % 2 ? .08 : -.05), a); add(SPH(.07, 10, 8), M(c), 0, 0, 0, f).scale.set(1.6, 1, .6); add(CONE(.05, .09, 6), M(c), -.12, 0, 0, f).rotation.z = Math.PI / 2; f.rotation.y = k % 2 ? Math.PI : 0; });
+  },
+  fun_piano: (pn, dc, th) => {                       // an upright piano: its finish, a stool, dressed for the season or the party
+    const F = PIANO_C[dc.pfin] || PIANO_C.black, body = M(F[0], { roughness: F[1], metalness: F[2] }), gold = M('#D4AF37', { metalness: .8, roughness: .25 });
+    add(RB(1.55, 1.3, .55, .04), body, 0, .65, -.05, pn); add(RB(1.62, .06, .62, .02), body, 0, 1.33, -.05, pn); add(RB(1.55, .5, .08, .02), body, 0, .27, .26, pn); add(RB(1.5, .07, .34, .02), body, 0, .74, .38, pn);
+    add(RB(1.42, .03, .26, .005), M('#FAFAF7', { roughness: .4 }), 0, .79, .42, pn);
+    for (let k = 0; k <= 26; k++) add(RB(.004, .031, .26, .001), M('#C9C9C2'), -.71 + k * .0546, .791, .42, pn);
+    for (let k = 0; k < 26; k++) { const m = k % 7; if (m === 2 || m === 6) continue; add(RB(.03, .03, .15, .005), M('#0B0B0F', { roughness: .3 }), -.71 + (k + 1) * .0546, .815, .37, pn); }
+    [-.78, .78].forEach(x => add(RB(.07, .34, .4, .02), body, x, .77, .25, pn));
+    add(RB(.8, .45, .03, .01), body, 0, 1.08, .2, pn).rotation.x = -.18;
+    const sh = plane(.32, .4, tex(96, 120, (q, W, H) => { q.fillStyle = '#FFFDF5'; q.fillRect(0, 0, W, H); q.strokeStyle = '#555'; q.lineWidth = 1; for (let l = 0; l < 4; l++) for (let r = 0; r < 5; r++) { q.beginPath(); q.moveTo(8, 18 + l * 26 + r * 3); q.lineTo(W - 8, 18 + l * 26 + r * 3); q.stroke(); } q.fillStyle = '#222'; for (let n = 0; n < 14; n++) { q.beginPath(); q.arc(14 + (n * 11) % (W - 24), 20 + ((n / 4) | 0) * 26 + (n % 3) * 3, 2.5, 0, Math.PI * 2); q.fill(); } }), pn); own(sh.material); sh.position.set(-.18, 1.1, .225); sh.rotation.x = -.18;
+    [-.12, 0, .12].forEach(x => add(RB(.05, .02, .1, .005), gold, x, .06, .32, pn)); add(RB(.28, .02, .02, .005), gold, 0, .55, .31, pn);
+    const st = grp(0, 0, .95, pn); add(RB(.7, .1, .38, .04), body, 0, .5, 0, st); add(RB(.66, .05, .34, .03), M('#2B2B33', { roughness: .9 }), 0, .57, 0, st);
+    [[-.3, -.15], [.3, -.15], [-.3, .15], [.3, .15]].forEach(([x, z]) => add(RB(.05, .45, .05, .01), body, x, .23, z, st));
+    const top = grp(0, 1.36, -.05, pn), ev = th === 'birthday' ? 'party' : th;
+    if (EVT[ev]) garland3(pn, [-.78, 1.3, .28], [.78, 1.3, .28], ev, 5);
+    if (th === 'winter') { const t2 = grp(.5, 0, 0, top); add(CONE(.18, .45, 10), M('#166534'), 0, .3, 0, t2); add(CONE(.13, .3, 10), M('#15803D'), 0, .5, 0, t2); add(SPH(.035, 6, 4), M('#FBBF24'), 0, .67, 0, t2); add(CYL(.04, .05, .08, 8), M('#7A4A2A'), 0, .04, 0, t2);
+      [['#DC2626', -.45], ['#2563EB', -.25]].forEach(([c, x]) => { add(RB(.16, .14, .16, .02), M(c), x, .07, 0, top); add(RB(.17, .02, .04, .005), M('#FBBF24'), x, .1, 0, top); add(RB(.04, .02, .17, .005), M('#FBBF24'), x, .1, 0, top); }); }
+    else if (th === 'ramadan' || th === 'eid') { const l = lantern(top, '#F59E0B', .7); l.position.set(-.45, .1, 0); const m = add(TOR(.13, .03, 8, 20, Math.PI * 1.3), M('#FDE68A', { emissive: '#FBBF24', emissiveIntensity: .5 }), .45, .3, 0, top); m.rotation.z = .6; add(CYL(.07, .09, .1, 12), M('#B45309'), .05, .05, 0, top); }
+    else if (th === 'spring') { add(CYL(.08, .06, .22, 12), M('#93C5FD'), -.4, .11, 0, top); for (let k = 0; k < 6; k++) { const a2 = k / 6 * Math.PI * 2; add(CYL(.006, .006, .25, 4), M('#16A34A'), -.4 + Math.cos(a2) * .03, .32, Math.sin(a2) * .03, top); add(SPH(.04, 8, 6), M(['#F9A8D4', '#FDE68A', '#FFFFFF'][k % 3]), -.4 + Math.cos(a2) * .06, .46, Math.sin(a2) * .06, top); } }
+    else if (th === 'autumn') { add(SPH(.12, 10, 8), M('#EA580C'), -.4, .1, 0, top).scale.y = .8; add(CYL(.015, .015, .06, 4), M('#166534'), -.4, .21, 0, top); [['#F59E0B', .3], ['#DC2626', .45]].forEach(([c, x]) => add(SPH(.08, 6, 4), M(c), x, .03, .05, top).scale.set(1, .25, .6)); }
+    else if (th === 'birthday') { const cs = ['#FF4D6D', '#FFD23F', '#4D9BFF', '#3DDC84']; for (let b2 = 0; b2 < 4; b2++) { const x = -.55 + b2 * .08, y = .55 + (b2 % 2) * .18; add(CYL(.004, .004, y, 4), M('#FFFFFF'), x, y / 2, 0, top); add(SPH(.13, 12, 10), M(cs[b2], { roughness: .3 }), x + (b2 - 1.5) * .05, y + .1, 0, top).scale.y = 1.2; } }
+    else { add(CYL(.06, .08, .3, 10), gold, .5, .15, 0, top); add(SPH(.09, 10, 8), GLOW('#FFE8A8'), .5, .36, 0, top); }      // a little lamp
+  },
+  fun_juke: j => {                                   // a jukebox with lights
+    add(RB(.9, 1.3, .55, .1), M('#C1121F'), 0, .65, 0, j); add(CYL(.45, .45, .55, 24, 1, false, 0, Math.PI), M('#C1121F'), 0, 1.3, 0, j).rotation.x = Math.PI / 2;
+    add(CYL(.38, .38, .02, 24), GLOW('#FFD166'), 0, 1.3, .28, j).rotation.x = Math.PI / 2; add(RB(.6, .35, .02, .01), GLOW('#9FF2D0'), 0, .95, .28, j);
+    [-.3, -.15, 0, .15, .3].forEach((x, k) => add(RB(.08, .5, .02, .01), GLOW(['#FF4D6D', '#FFD23F', '#3DDC84', '#4D9BFF', '#9B5DE5'][k]), x, .45, .28, j));
+    add(RB(.95, .1, .6, .02), M('#D4AF37', { metalness: .7, roughness: .3 }), 0, .05, 0, j);
+  },
+  fun_kids: k => {                                   // a soft mat, blocks, a little slide, a toy box
+    const mt = plane(1.6, 1.4, tex(256, 224, (q, W, H) => { const cs = ['#FFD23F', '#4D9BFF', '#FF4D6D', '#3DDC84']; for (let y = 0; y < 4; y++) for (let x = 0; x < 5; x++) { q.fillStyle = cs[(x + y) % 4]; q.fillRect(x * W / 5, y * H / 4, W / 5, H / 4); } }), k); own(mt.material); mt.rotation.x = -Math.PI / 2; mt.position.y = .015;
+    [['#FF4D6D', -.45, .25], ['#FFD23F', -.25, .3], ['#4D9BFF', -.35, .05]].forEach(([c, x, z], n) => add(RB(.2, .2, .2, .03), M(c), x, .1 + (n === 1 ? .2 : 0), z, k));
+    const sl = grp(.4, 0, -.25, k); add(RB(.35, .6, .35, .05), M('#9B5DE5'), 0, .3, 0, sl); add(RB(.3, .05, .8, .02), M('#3DDC84'), 0, .3, .5, sl).rotation.x = .6;
+    add(RB(.5, .35, .32, .05), M('#F4A261'), -.45, .175, -.45, k); add(SPH(.12, 12, 10), M('#FF8A3D'), .1, .12, .45, k);
+  },
+};
+function lgPartyDeco(g, p) {                         // the birthday: a cake and balloons on the first table, presents on the second, a banner
+  const P = p.lg.party, cs = ['#FF4D6D', '#FFD23F', '#4D9BFF', '#3DDC84', '#9B5DE5'], T = LG_T3[0], T2 = LG_T3[1];
+  if (T) { const pg = grp(T[0], 0, T[1], g);
+    add(CYL(.22, .22, .16, 20), M('#FFF1D6'), 0, .9, 0, pg); add(CYL(.225, .225, .04, 20), M('#F472B6'), 0, .98, 0, pg); add(CYL(.16, .16, .1, 18), M('#FFF1D6'), 0, 1.05, 0, pg); add(CYL(.165, .165, .03, 18), M('#F472B6'), 0, 1.1, 0, pg);
+    for (let c = 0; c < 5; c++) { const an = c / 5 * Math.PI * 2; add(CYL(.012, .012, .1, 6), M(cs[c]), Math.cos(an) * .1, 1.16, Math.sin(an) * .1, pg); add(SPH(.02, 6, 4), GLOW('#FFB347'), Math.cos(an) * .1, 1.23, Math.sin(an) * .1, pg); }
+    for (let b = 0; b < 5; b++) { const x = .45 + (b % 2) * .18, z = .1 + b * .1, y = 1.65 + (b % 3) * .2; add(CYL(.006, .006, y - .82, 4), M('#FFFFFF'), x, (y + .82) / 2, z, pg); add(SPH(.16, 14, 12), M(cs[b], { roughness: .3 }), x + (b - 2) * .06, y + .12, z, pg).scale.y = 1.2; } }
+  if (T2) { const pg = grp(T2[0], 0, T2[1], g); [[-.3, .2], [.2, -.25], [.25, .25]].forEach(([x, z], n) => { const gb = grp(x, .83, z, pg); add(RB(.2, .14, .2, .02), M(cs[n + 1]), 0, .07, 0, gb); add(RB(.04, .15, .21, .01), M('#FFFFFF'), 0, .07, 0, gb); add(RB(.21, .15, .04, .01), M('#FFFFFF'), 0, .07, 0, gb); }); }
+  const bn = grp(.45, 3.15, -3.0, g);
+  for (let k = 0; k < 11; k++) add(CONE(.14, .3, 3), M(cs[k % 5]), -1.5 + k * .3, -.15 - Math.sin(k / 10 * Math.PI) * .25, 0, bn).rotation.z = Math.PI;
+  const sgn = plane(2.6, .42, tex(780, 126, (q, W, H) => { q.fillStyle = '#FFFFFF'; q.beginPath(); q.roundRect(4, 4, W - 8, H - 8, 40); q.fill(); q.fillStyle = '#E63946'; const s2 = '🎂 ' + t('lgBanner', { k: P.kid }); fitText(q, s2, W - 40, 64); q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(s2, W / 2, H / 2 + 4); }), bn); own(sgn.material); sgn.position.set(0, .3, .02); sgn.userData.sign = 1;
 }
 function lgPot(pl) { add(CYL(.24, .2, .4, 14), M('#E76F51'), 0, .2, 0, pl); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; add(SPH(.22, 10, 8), M(i % 2 ? '#2D6A4F' : '#40916C'), Math.cos(a) * .18, .62 + (i % 3) * .14, Math.sin(a) * .18, pl); } }
 function lgWallPose(w, o) { if (o.w === 'l') { w.position.set(-4.02, LG_WY, o.u); w.rotation.y = Math.PI / 2; } else { w.position.set(o.u, LG_WY, -3.02); w.rotation.y = 0; } }
@@ -1092,7 +1165,7 @@ function sync() {
   if (LGM) {                                            // v28: the lounge
     if (G._wh) G._wh.visible = false;
     const lq = p.lg ? (lgDec(p), LGG) : lgGeo(null); LGB.x1 = lq.terr ? lq.tx1 : lq.x1;                 // v30: the camera takes in the terrace (v35: and the bigger lounge)
-    const ls = sig([p.lg && p.lg.own, p.lg && p.lg.terr, p.lg && p.lg.sz, isEve(), S.lang, R3.light, p.lg && lgDec(p)]);           // v33: and its decor
+    const ls = sig([p.lg && p.lg.own, p.lg && p.lg.terr, p.lg && p.lg.sz, isEve(), S.lang, R3.light, p.lg && lgDec(p), typeof lgPartyOn === 'function' && p.lg && lgPartyOn(p), evtTheme(p)]);           // v33: and its decor
     if (built.lg !== ls || !G._lg) { drop(G._lg); diners.forEach(d => d.ps.forEach(drop)); diners.clear(); G._lg = buildLounge(p); G._lg.userData.pk = 'lg'; scene.add(G._lg); built.lg = ls; RN.shadowMap.needsUpdate = true; R3.lastChanged = ['lg']; }
     const lm = p.lg && typeof lgMeal === 'function' ? lgMeal(Math.min(p.lg.t || 0, LG_DAY - 1)) : null, bs = sig([lm && lm.id, p.lg && p.lg.menu, S.lang, curCode(), document.dir]);
     if (built.lgb !== bs || !G._lgb) { drop(G._lgb); G._lgb = buildLgBoard(p); scene.add(G._lgb); built.lgb = bs; }
@@ -1252,7 +1325,7 @@ const lgCopy = L => ({ tabs: L.tabs.map(a => a.slice()), tt: (L.tt || []).map(a 
 function lgPut(k) {                                      // move the 3D thing to where the layout says
   const o = lgObj(k), i = +k.slice(1); if (!o) return;
   if (lgTk(k)) { const [x, z] = (k[0] === 'u' ? LED.lay.tt : LED.lay.tabs)[i]; o.position.set(x, 0, z); LG_T3[lgTi(k)] = [x, z]; }
-  else if (k[0] === 'f') { const q = LED.lay.fl[i]; o.visible = !q.away; o.position.set(q.x, 0, q.z); }
+  else if (k[0] === 'f') { const q = LED.lay.fl[i]; o.visible = !q.away; o.position.set(q.x, 0, q.z); if (isFun(q.id)) o.rotation.y = lgFunRot(q); }   // v36: a fun thing turns its back to the wall
   else { const q = LED.lay.wl[i]; o.visible = !q.away; lgWallPose(o, q); }
 }
 const lgAll = () => { LED.lay.tabs.forEach((_, i) => lgPut('t' + i)); if (LGTERR) LED.lay.tt.forEach((_, i) => lgPut('u' + i)); LED.lay.fl.forEach((_, i) => lgPut('f' + i)); LED.lay.wl.forEach((_, i) => lgPut('w' + i)); };
@@ -1694,7 +1767,7 @@ R3.restart = () => {                                    // a new look was chosen
 R3.petsOk = () => [...pets.values()].every(q => { const [i, j] = cell(q.o.position.x, q.o.position.z); return q.path || q.nap || !BLOCK[j * NX + i]; });   // for the tests: a resting pet stands on open floor
 R3.doorState = () => G.door ? { ry: +G.door.rotation.y.toFixed(3), x: +G.door.position.x.toFixed(2) } : null;   // for the tests
 R3.sigs = () => Object.assign({}, built);
-R3.state = () => ({ frames: R3.frames || 0, lgX1: LGB.x1, lgTabsN: (G.lgTabs || []).length, on: R3.on, light: R3.light, calls: RN ? RN.info.render.calls : 0, tris: RN ? RN.info.render.triangles : 0, parts: Object.keys(built), people: people.size, pets: pets.size, anchors: anchors.length, wh: WHM, lg: LGM, diners: [...diners.values()].map(d => ({ ph: d.ph, n: d.ps.length, vis: d.ps.filter(o => o.visible).length })), lgBuilt: !!(G._lg && G._lg.visible), lgStaff: [...lgStaff3.keys()].filter(k => lgStaff3.get(k).visible), lgW: !!LGW, lgTabs: G.lgTabs ? G.lgTabs.length : 0, whBuilt: !!(G._wh && G._wh.visible), helpers: [...helpers.keys()].filter(k => helpers.get(k).visible), whDoor: !!G.whDoor, whFlip: G._wh ? G._wh.scale.x : null, peek: G.whPeek ? G.whPeek.visible : null, sdLeaf: G.whSdLeaf ? +G.whSdLeaf.rotation.y.toFixed(2) : null, whHelperVis: !!(G.whHelper && G.whHelper.visible) });   // v34
+R3.state = () => ({ frames: R3.frames || 0, lgX1: LGB.x1, lgTabsN: (G.lgTabs || []).length, on: R3.on, light: R3.light, calls: RN ? RN.info.render.calls : 0, tris: RN ? RN.info.render.triangles : 0, parts: Object.keys(built), people: people.size, pets: pets.size, anchors: anchors.length, wh: WHM, lg: LGM, diners: [...diners.values()].map(d => ({ ph: d.ph, n: d.ps.length, vis: d.ps.filter(o => o.visible).length })), lgBuilt: !!(G._lg && G._lg.visible), lgStaff: [...lgStaff3.keys()].filter(k => lgStaff3.get(k).visible), lgW: !!LGW, lgTabs: G.lgTabs ? G.lgTabs.length : 0, whBuilt: !!(G._wh && G._wh.visible), helpers: [...helpers.keys()].filter(k => helpers.get(k).visible), whDoor: !!G.whDoor, whFlip: G._wh ? G._wh.scale.x : null, peek: G.whPeek ? G.whPeek.visible : null, sdLeaf: G.whSdLeaf ? +G.whSdLeaf.rotation.y.toFixed(2) : null, whHelperVis: !!(G.whHelper && G.whHelper.visible), lgParty: !!G.lgParty, lgPfin: G.lgPfin || null, lgFun: (G.lgFl || []).filter(o => o.userData.fun).length });   // v34
 R3.pref = pref;
 /* tell room.js we are here: draw the shop again, now in 3D */
 R3.ready = true;
