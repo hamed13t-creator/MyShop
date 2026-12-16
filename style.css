@@ -1022,3 +1022,37 @@ body.lgarr #fullbar{display:none}
 .lgarrbar .btn:disabled{opacity:.45;background:#1E2747;color:#fff}
 .lgthing small{min-height:1.2em}
 .lgthing .btn{margin-top:4px}
+/* v34: sideways, the shop's Arrange screen fills the screen (like the lounge's): a hint on top, the buttons at the bottom, the storage on the side */
+body.edfull{overflow:hidden}
+body.edfull #app > .tabbar{display:none}
+body.edfull #room{position:fixed;inset:0;z-index:41;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;min-height:0;aspect-ratio:auto;margin:0;border-radius:0;box-shadow:none}
+body.edfull .edtop{position:fixed;z-index:43;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);flex-direction:row;align-items:center;gap:10px;margin:0;padding:7px 16px;border-radius:999px;background:rgba(30,39,71,.92);color:#fff;white-space:nowrap;max-width:92vw}
+body.edfull .edtop span{font-size:15px}body.edfull .edtop small{color:#C9CFEF}
+body.edfull .edbar{position:fixed;z-index:43;left:50%;bottom:calc(8px + env(safe-area-inset-bottom));transform:translateX(-50%);margin:0}
+body.edfull .edbar button{box-shadow:0 4px 14px rgba(0,0,0,.3)}
+body.edfull .edtray{position:fixed;z-index:43;top:calc(58px + env(safe-area-inset-top));inset-inline-start:calc(8px + env(safe-area-inset-left));width:150px;max-height:calc(50dvh - 100px);overflow:auto;margin:0;padding:8px;background:rgba(30,39,71,.92);color:#fff}
+body.edfull .edtray h3{font-size:13px;margin:0 0 6px}body.edfull .edtray .muted{color:#C9CFEF}
+body.edfull .edtray .trow{flex-direction:column;overflow:visible}
+body.edfull .toast{top:calc(60px + env(safe-area-inset-top))}
+.edbar button.lgo{background:#F97316;color:#fff}.edbar button.lgo i{font-style:normal;font-size:20px;line-height:24px}
+.fcam.fzoom{width:40px;height:40px;font-size:20px;right:calc(15px + env(safe-area-inset-right));margin-top:34px}
+.fcam.fzoom.zo{margin-top:82px}
+[dir=rtl] .fcam.fzoom{right:auto;left:calc(15px + env(safe-area-inset-left))}
+body.edfull .edtray.empty{display:none}
+body.edfull .edhint{top:calc(56px + env(safe-area-inset-top));bottom:auto}
+/* v34: sideways, messages and notifications pop in the same place (top right, under the bell), one at a time */
+body.fullv .toast,body.lgfull .toast,body.edfull .toast{left:auto;transform:none;inset-inline-end:calc(10px + env(safe-area-inset-right));top:calc(58px + env(safe-area-inset-top));max-width:min(320px,70vw);background:#fff;color:#1B1F3B;border-inline-start:6px solid #4D9BFF;border-radius:14px;padding:9px 12px;text-align:start;justify-content:flex-start;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+body.edfull .toast{top:calc(58px + env(safe-area-inset-top))}
+#fmenu .fmhd{display:flex;justify-content:flex-end;flex:none}
+#fmenu .fmhd .fx{width:38px;height:38px;border:0;border-radius:12px;background:rgba(255,255,255,.12);color:inherit;font-size:18px;cursor:pointer}
+/* v34: a phone held sideways: the tab bar becomes a slim rail on the side, so it no longer covers the middle of short pages */
+@media (orientation:landscape) and (max-height:520px){
+  .tabbar{top:0;bottom:0;left:0;right:auto;margin:0;max-width:none;width:76px;flex-direction:column;align-items:stretch;justify-content:center;gap:2px;border-radius:0 22px 22px 0;padding:8px 4px calc(8px + env(safe-area-inset-bottom)) calc(4px + env(safe-area-inset-left))}
+  [dir=rtl] .tabbar{left:auto;right:0;border-radius:22px 0 0 22px;padding:8px calc(4px + env(safe-area-inset-right)) 8px 4px}
+  .tab{flex:none;padding:7px 0}
+  .tab.on::before{top:50%;left:-4px;width:4px;height:30px;margin-top:-15px;border-radius:0 4px 4px 0}
+  [dir=rtl] .tab.on::before{left:auto;right:-4px;border-radius:4px 0 0 4px}
+  .fab{margin:6px auto;width:52px;height:52px}
+  body:has(#app > .tabbar) #app{padding-inline-start:calc(92px + env(safe-area-inset-left));padding-bottom:calc(24px + env(safe-area-inset-bottom));max-width:none}
+}
+@media (orientation:landscape) and (max-height:520px) and (min-width:700px){.tabbar{border-radius:0 22px 22px 0;bottom:0}}

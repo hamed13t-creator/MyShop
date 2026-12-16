@@ -140,7 +140,7 @@ function lgStart() { if (!lgTimer) lgTimer = setInterval(lgTick, 1000); }
 function lgPaused() { return document.hidden || !!S.lgArr || !!document.querySelector('#ov [data-lgp]'); }   // v33: and while the kid arranges the lounge   // sheets with maths or shopping stop the clock
 function lgTick() {
   const p = S.cur;
-  if (!p || S.view !== 'lounge') { clearInterval(lgTimer); lgTimer = 0; if (p && p.lg && lgSaveN) { lgSaveN = 0; lgSave(); } return; }
+  if (!p || S.view !== 'lounge') { clearInterval(lgTimer); lgTimer = 0; if (p && p.lg && p.lg.own && p.lg.open && !p.lg.done) { p.lg.away = Date.now(); lgSaveN = 1; } if (p && p.lg && lgSaveN) { lgSaveN = 0; lgSave(); } return; }   // v34: remember when the kid left
   if (!p.lg || !p.lg.own || !p.lg.open || p.lg.done || lgPaused()) return;
   const ch = lgStep(p, 1), m = lgMeal(Math.min(p.lg.t, LG_DAY - 1)).id;
   if (S.lgMeal && S.lgMeal !== m) { S.lgMeal = m; render(); if (lgMealSay(m)) sfx.bell(); return; }   // v29: a new meal time: the menu board and the light change
@@ -163,7 +163,7 @@ function lgStep(p, n) {
       else if ((x.st === 'order' || x.st === 'wait') && lgWaited(x, g.t) > lgPat(x)) {            // waited too long: they go
         const made = x.made.filter(Boolean).length; if (made) g.td.waste = rnd(g.td.waste + x.want.filter((d, j) => x.made[j]).reduce((a, d) => a + lgCost(d), 0));
         x.st = 'out'; x.t0 = g.t; x.mad = 1; g.td.lost++; ch = true;
-        if (S.view === 'lounge') toast(t('lgLeft', { n: i + 1 }), '😠');
+        if (S.view === 'lounge' && !S.lgQuiet) toast(t('lgLeft', { n: i + 1 }), '😠');
       }
       else if (x.st === 'eat' && g.t - x.te >= 22) { x.st = 'bill'; x.t0 = g.t; ch = true; }
       else if (x.st === 'out' && g.t - x.t0 >= 5) { g.tables[i] = null; ch = true; }
@@ -173,7 +173,7 @@ function lgStep(p, n) {
     if (m && m.left > 25 && g.t >= g.nx) {
       const free = g.tables.map((x, i) => x ? -1 : i).filter(i => i >= 0);
       const r = lgRand((g.day * 7919 + (g.seq + 1) * 104729 + g.t * 613) >>> 0);
-      if (free.length) { const grp = lgNewGroup(p, m.id, r); if (grp) { g.tables[free[Math.floor(r() * free.length)]] = grp; ch = true; if (S.view === 'lounge') sfx.door(); } }
+      if (free.length) { const grp = lgNewGroup(p, m.id, r); if (grp) { g.tables[free[Math.floor(r() * free.length)]] = grp; ch = true; if (S.view === 'lounge' && !S.lgQuiet) sfx.door(); } }
       const rush = (m.k < .5 ? 1 : 1.5) * (g.terr ? .8 : 1);                                      // the first half of a meal time is busier; the terrace brings more
       g.nx = g.t + Math.round((12 + r() * 16) * rush);
     }
@@ -210,7 +210,7 @@ function lgStaffWork(p) {
   return ch;
 }
 function lgServeT(p, i) { const g = p.lg, x = g.tables[i]; x.sp = Math.max(0, 1 - (g.t - x.tk) / x.pat); x.st = 'eat'; x.te = g.t; }
-const lg3 = (k, a) => { try { if (S.view === 'lounge' && G3D && window.ROOM3D && ROOM3D[k]) ROOM3D[k](a); } catch (e) { } };
+const lg3 = (k, a) => { try { if (S.view === 'lounge' && !S.lgQuiet && G3D && window.ROOM3D && ROOM3D[k]) ROOM3D[k](a); } catch (e) { } };
 function lgNewGroup(p, meal, r) {
   const g = p.lg, ks = Object.keys(LG_KINDS).filter(k => LG_KINDS[k].meals.includes(meal)), kind = ks[Math.floor(r() * ks.length)], K = LG_KINDS[kind];
   const menu = lgMenuFor(p, meal); if (!menu.length) return null;
@@ -566,5 +566,19 @@ function lgAutoBuy(p) {
 }
 VIEWS.lounge = loungeView;
 /* the lounge screen was drawn: start its clock */
-function lgMount() { const p = S.cur; if (!p) return; lgNorm(p); if (lgAutoBuy(p)) lgSave(); lgStart(); }
+function lgMount() { const p = S.cur; if (!p) return; lgNorm(p); if (lgAutoBuy(p)) lgSave(); lgAway(p); lgStart(); }
+/* v34: with both helpers (Lina serves and takes the bills, Omar cooks) the lounge keeps going while the kid is in the shop; without them it waits */
+function lgAway(p) {
+  const g = p.lg; if (!g || !g.away) return; const since = g.away; delete g.away;
+  if (!g.own || !g.open || g.done || !lgWorks(p, 'w1') || !lgWorks(p, 'c1')) return;
+  const n = Math.min(1800, Math.floor((Date.now() - since) / 1000)); if (n < 5) return;
+  let tab = 0, got = 0; S.lgQuiet = true;
+  try {
+    for (let s = 0; s < n && !g.done; s++) {
+      lgStep(p, 1);
+      g.tables.forEach(x => { if (x && x.st === 'bill') { const tot = rnd(lgLines(p, x).reduce((a, l) => a + l.price * l.q, 0)); earn(p, tot, 'lgsale'); g.td.n++; g.td.sales = rnd(g.td.sales + tot); p.st.lg = (p.st.lg || 0) + 1; x.st = 'out'; x.t0 = g.t; tab++; got = rnd(got + tot); } });
+    }
+  } finally { S.lgQuiet = false; }
+  lgSave(); if (tab) setTimeout(() => toast(t('lgAwayT', { n: tab, m: money(got) }), '🧑‍💼'), 400);
+}
 window.LG = { step: n => { const p = S.cur; const ch = lgStep(p, n); lgRefresh(); return ch; }, meal: lgMeal, cost: lgCost, price: lgPrice, due: lgWageDue, rent: lgRentOf };

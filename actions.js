@@ -711,7 +711,9 @@ const ACT = {
   fullView() { if (S.full) fullOff(true); else { sfx.pop(); return fullOn(); } },
   fmenu() { S.fmenu = !S.fmenu; S.fbell = false; const q = $('#fpop'); if (q) q.classList.remove('on'); sfx.tick(); fullBar(); },                           // v21: the full view's side menu
   fdraw() { S.fdraw = !S.fdraw; const d = $('#fdraw'); if (d) { d.classList.toggle('on', S.fdraw); d.querySelector('.fda').textContent = S.fdraw ? '▼' : '▲'; d.querySelector('.fdt').setAttribute('aria-expanded', String(S.fdraw)); } },   // v31: the products drawer
-  camTurn(d) { if (window.ROOM3D && ROOM3D.turn) ROOM3D.turn(+d.d); },                                                  // v32: turn the room
+  whDraw() { S.whDraw = !S.whDraw; const d = $('#whdraw'); if (d) { d.classList.toggle('on', S.whDraw); d.querySelector('.fdt').innerHTML = '<i class="fdh"></i>' + whDrawTab(S.cur); d.querySelector('.fdt').setAttribute('aria-expanded', S.whDraw); } },   // v34
+  camTurn(d) { if (window.ROOM3D && ROOM3D.turn) ROOM3D.turn(+d.d); },
+  camZoom(d) { if (window.ROOM3D && ROOM3D.zoom) { ROOM3D.zoom(+d.d); sfx.tick(); } },                                   // v34: zoom in and out                                                  // v32: turn the room
   fbell() { S.fbell = !S.fbell; S.fmenu = false; const q = $('#fpop'); if (q) q.classList.remove('on'); if (S.full) fullBar(); },                                    // v31: the notifications
   upright() { try { localStorage.setItem('myshop.upright', '1'); } catch (e) { S.uprightMem = true; } turnCard(); render(); },                                       // v31: play with the phone upright after all
   fmGo(d) {
@@ -747,7 +749,8 @@ const ACT = {
   roomEdit() {
     closeSheet();
     if (window.ROOM3D && ROOM3D.on && ROOM3D.edStart && feat(S.cur, 'room')) {    // v18: the 3D room opens the Arrange screen; the shop closes while the kid arranges
-      if (S.full) fullOff(); ROOM3D.edStart(); ROOM.edit = true; ROOM.walkers = []; setView('arrange'); return;
+      ROOM.edit = true; ROOM.walkers = []; if (S.full) { S.full = false; S.fmenu = false; S.fbell = false; S.fdraw = false; fullBar(); }   // v34: no render here (it used to turn the full view back on over the Arrange screen)
+      ROOM3D.edStart(); setView('arrange'); return;
     }
     ROOM.edit = true; render(); const el = $('#room'); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); },
   roomEditDone() { ROOM.edit = false; sfx.pop(); render(); },
@@ -783,6 +786,9 @@ const ACT = {
   layouts() { sheet(layoutsHtml()); },
   async layPick(d) { closeSheet(); if (window.ROOM3D && ROOM3D.edPreset) { ROOM3D.edPreset(d.v); sfx.star(); toast(t('lp_done'), LPRESET_E[d.v] || '✨'); } },
   edDone() { if (window.ROOM3D && ROOM3D.edStop) ROOM3D.edStop(); ROOM.edit = false; sfx.star(); setView('shop'); },
+  edToLg() {                                             // v34: from the shop's Arrange screen straight to the lounge's
+    if (window.ROOM3D && ROOM3D.edStop) ROOM3D.edStop(); ROOM.edit = false; S.full = false; S.lgArr = true; S.lgDraw = false; setView('lounge');
+  },
   edUndo() { if (window.ROOM3D && ROOM3D.edUndo) ROOM3D.edUndo(); },
   edTurn(d) { if (window.ROOM3D && ROOM3D.edTurn) ROOM3D.edTurn(+d.v || 1); },
   edView() { if (window.ROOM3D && ROOM3D.edView) { ROOM3D.edView(); sfx.pop(); } },

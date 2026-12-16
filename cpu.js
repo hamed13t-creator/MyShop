@@ -30,7 +30,13 @@ function cpuBudget(c, day) {                 // hidden daily budget of a robot c
 const decorCount = p => Math.min(6, SLOTS.filter(s => p.eq[s]).length + DUO.filter(s => (p.eq2 || {})[s]).length);
 
 /* ---------- catch-up ---------- */
+let cpuLock = null;                       // v34: one catch-up at a time (the live one every 20 s and the one when the app comes back must never both count the same visits)
 async function cpuCatchUp(p) {
+  while (cpuLock) await cpuLock;
+  let done; cpuLock = new Promise(r => { done = r; });
+  try { return await cpuCatchUp0(p); } finally { const d = done; cpuLock = null; d(); }
+}
+async function cpuCatchUp0(p) {
   if (!p || S.view === 'store' || $('#ans')) return null;      // never change stock while a cart or a question is open
   const now = Date.now(), cpu = p.cpu = p.cpu || { last: now, lost: [] };
   const res = { orders: [], lost: [], cash: 0 };
@@ -133,6 +139,27 @@ async function cpuRun(show) {            // called when a profile opens and when
   if (show && (r.orders.length || r.lost.length)) { if (r.orders.length) sfx.cha(); sheet(awayHtml(r)); }
   if (S.view === 'shop' || S.view === 'orders' || S.view === 'custs') render();
 }
+
+/* v34: the shop sells while the kid watches it: every 20 seconds the robot customers whose time has come buy (they used to be counted only when the app opened again) */
+let cpuLiveBusy = false;
+async function cpuLive() {
+  const p = S.cur;
+  if (!p || cpuLiveBusy || document.hidden || $('#ov') || $('#ans') || !['shop', 'orders', 'custs', 'lounge', 'wh'].includes(S.view)) return;
+  cpuLiveBusy = true;
+  try {
+    if (S.customers.some(c => (c.day || '') < today())) { await refill(); await saveP(); }   // midnight passed with the app open: fresh budgets
+    await arrivals(p); await billsRun(p);
+    const r = await cpuCatchUp(p);
+    if (r && r.orders.length && S.cur === p) {
+      const o = r.orders[r.orders.length - 1], n = r.orders.length;
+      toast('🛒 ' + (n > 1 ? t('liveSales', { n, m: money(r.orders.reduce((a, q) => a + q.total, 0)) }) : t('liveSale', { c: o.cname, m: money(o.total) })));
+      sfx.cha(); if (window.ROOM3D && ROOM3D.coins && S.view === 'shop') ROOM3D.coins();
+      if (S.view === 'shop' || S.view === 'orders' || S.view === 'custs') render();
+    }
+  } catch (e) { console.error(e); }
+  cpuLiveBusy = false;
+}
+setInterval(() => { if (!window.__noCpuLive) cpuLive(); }, 20000);   // (the older test suites switch it off to count visits themselves)
 
 /* ---------- screens ---------- */
 const lostLine = l => LOST_E[l.why] + ' ' + t('lost_' + l.why, { c: esc(l.cname), i: esc(l.item) });

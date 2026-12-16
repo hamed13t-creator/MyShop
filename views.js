@@ -563,9 +563,10 @@ function arrangeView() {
     '<div class="edbar">' + b('view', 'edView', 'view', t('arrView')) + b('lays', 'layouts', 'lays', t('arrLayouts')) + b('undo', 'edUndo', 'undo', t('arrUndo'), ' hidden') +
     b('turn', 'edTurn', 'tl', t('arrTurn'), ' data-v="1" hidden aria-label="↺ ' + t('arrTurn') + '"') + b('turn', 'edTurn', 'tr', t('arrTurn'), ' data-v="-1" hidden aria-label="↻ ' + t('arrTurn') + '"') +
     b('away', 'trayAway', 'away', t('arrAway'), ' hidden') +
+    (p.lg && p.lg.own && G3D ? '<button class="lgo" data-act="edToLg"><i>🍽️</i><b>' + t('arrLg') + '</b></button>' : '') +   // v34: arrange the lounge next
     '<button class="go" data-act="edDone">' + ED_IC.done + '<b>' + t('done') + '</b></button></div>' +
     /* v19: the storage tray: tap a thing to put it out in the shop */
-    '<div class="edtray"><h3>🧺 ' + t('arrTray') + '</h3>' + (tray.length ? '<div class="trow">' + tray.map(x => '<button class="tcard" data-act="trayPut" data-k="' + x.k + '" data-id="' + x.id + '"><i>' + x.e + '</i><span>' + esc(x.name) + '</span></button>').join('') + '</div>' :
+    '<div class="edtray' + (tray.length ? '' : ' empty') + '"><h3>🧺 ' + t('arrTray') + '</h3>' + (tray.length ? '<div class="trow">' + tray.map(x => '<button class="tcard" data-act="trayPut" data-k="' + x.k + '" data-id="' + x.id + '"><i>' + x.e + '</i><span>' + esc(x.name) + '</span></button>').join('') + '</div>' :
       '<p class="muted small">' + t('arrTrayEmpty') + '</p>') + '</div>';
 }
 /* v19: ready-made layouts, each with a little map seen from above */
@@ -584,11 +585,16 @@ function layoutsHtml() {
 }
 /* v24: the warehouse: its own little 3D room behind the side door, with the racks the kid buys, and a panel */
 function whView() {
-  const p = S.cur;
-  return '<div class="whwrap">' + head('🏬 ' + t('whT'), '<span class="pill gold">' + ic('coin', 14) + ' ' + money(p.cash) + '</span>', 'toShop') +
+  const p = S.cur, F = S.whFull = landOn() && G3D;      // v34: sideways, the warehouse fills the screen like the shop and the lounge (bar on top, the stock in a drawer)
+  document.body.classList.toggle('lgfull', !!F);
+  return '<div class="whwrap' + (F ? ' lgwrap lgf whf' : '') + '">' + head('🏬 ' + t('whT'), '<span class="pill gold">' + ic('coin', 14) + ' ' + money(p.cash) + '</span>', 'toShop') +
     '<div class="whmain"><div class="whroomw"><div class="room whr" id="room" data-mode="wh"' + (p.room.door ? ' style="--door:' + esc(p.room.door) + '"' : '') + '><button class="whback" data-act="toShop">🏪 ' + t('backShop') + '</button>' +
-    (G3D ? '' : '<div class="wh2d">' + '📦'.repeat(Math.min(12, Math.ceil(whUsed(p) / 10))) + '</div>') + '</div></div><div class="whpanel">' + whPanelHtml(p) + '</div></div></div>';
+    '<button class="whdoor whsdoor" data-act="toShop" aria-label="' + t('backShop') + '"></button>' +            // v34: tap the door to go back to the shop
+    (G3D ? '' : '<div class="wh2d">' + '📦'.repeat(Math.min(12, Math.ceil(whUsed(p) / 10))) + '</div>') + '</div></div>' +
+    (F ? '<div class="lgdraw' + (S.whDraw ? ' on' : '') + '" id="whdraw"><button class="fdt" data-act="whDraw" aria-expanded="' + !!S.whDraw + '"><i class="fdh"></i>' + whDrawTab(p) + '</button>' : '') +
+    '<div class="whpanel">' + whPanelHtml(p) + '</div>' + (F ? '</div>' : '') + '</div></div>';
 }
+function whDrawTab(p) { const low = S.products.filter(x => displayed(x) && x.qty < SHELF_MAX && inWh(x) > 0).length; return '🏬 <span>' + t('whStock') + ' · ' + bdi(whUsed(p) + ' / ' + whCap(p)) + '</span>' + (low ? '<b class="fdn">' + bdi(String(low)) + '</b>' : '') + '<i class="fda">' + (S.whDraw ? '▼' : '▲') + '</i>'; }
 function whPanelHtml(p) {
   const used = whUsed(p), cap = whCap(p), w = p.wh || {}, lv = level(p), mx = RACK.max[w.big ? 1 : 0], pend = id => (p.inbox || []).filter(o => o.x === id).reduce((a, o) => a + o.n, 0);
   const row = x => { const pd = pend(x.id), can = displayed(x) && x.qty < SHELF_MAX && inWh(x) > 0;
@@ -616,12 +622,16 @@ function render() {
   }
   if (S.cur && S.view === 'shop' && feat(S.cur, 'room') && landOn() && !ROOM.edit && !S.full) { S.full = true; S.autoF = true; }   // v31: sideways, the shop always fills the screen
   $('#app').innerHTML = VIEWS[S.view]() + (S.cur && ['custs', 'orders', 'goals'].includes(S.view) ? tabBar(S.view) : '');
+  document.body.classList.toggle('edfull', S.view === 'arrange' && landOn());   // v34: sideways, the Arrange screen fills the screen like the game
   turnCard();
   roomMount();
   window.scrollTo(0, S.view === lastView ? y : 0);
   lastView = S.view;
 }
-const setView = v => { S.view = v; render(); };
+const setView = v => {
+  if (S.view === 'arrange' && v !== 'arrange') { if (window.ROOM3D && ROOM3D.edStop) ROOM3D.edStop(); ROOM.edit = false; ROOM.walkers = []; }   // v34: leaving the Arrange screen any way never leaves the shop stuck in it
+  S.view = v; render();
+};
 
 /* ---------- drafts ---------- */
 const newDraft = () => ({ lvl: 'explorer', id: null, name: '', shopName: '', mascot: 'fox', theme: S.theme, accent: ACCENTS[0], currency: 'USD' });
