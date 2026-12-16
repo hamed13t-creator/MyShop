@@ -161,6 +161,7 @@ const ACT = {
   addItem() { S.idraft = { id: null, name: '', price: '', cur: S.cur.currency, qty: 1, img: '', cat: 'toys', disc: 0 }; setView('item'); },
   cancelItem() { setView('shop'); },
   pickCat(d) { syncItem(); S.idraft.cat = d.v; render(); },
+  pickWar() { syncItem(); S.idraft.war = !S.idraft.war; render(); },
   pickDisc(d) { syncItem(); S.idraft.disc = parseInt(d.v, 10); render(); },
   suggestPrice() { syncItem(); S.idraft.price = String(mktOf(S.idraft.cat || 'other')); S.idraft.cur = curCode(); S.idraft.disc = 0; sfx.coin(); render(); },
   prod(d) {
@@ -170,7 +171,7 @@ const ACT = {
       (feat(S.cur, 'profit') ? '<div class="tot"><span>' + t('costEach') + '</span><b>' + fmt(costOf(x)) + '</b></div><div class="tot"><span>' + t('profitEach') + '</span><b style="color:' + (unitLocal(x) < costOf(x) ? '#F87171' : 'inherit') + '">' + bdi(fmt(rnd(unitLocal(x) - costOf(x)))) + '</b></div>' +
         '<div class="tot"><span>' + t('margin') + '</span><b>' + bdi(marginPct(x) + '%') + '</b></div><p class="muted small">' + t('marginHint') + '</p>' : '') +
       (feat(S.cur, 'lowstock') && x.qty <= 2 ? '<div class="hintbox">⚠️ ' + t(x.qty ? 'lowOne' : 'outOne') + '</div>' : '') +
-      (feat(S.cur, 'room') ? '<div class="muted small">' + t('standsOn') + '</div><div class="seg' + (placesOf(S.cur).length > 2 ? ' wrap pseg' : '') + '">' + placesOf(S.cur).map(q => q[0]).concat('s').map(k => [k, ({ w: '🧱', m: '🛒', s: '📦' })[k] || FURN.find(f => f[0] === k)[1]]).map(([k, e]) => '<button class="' + (whereOf(x) === k ? 'sel' : '') + '" data-act="shelfMove" data-id="' + x.id + '" data-v="' + k + '" aria-label="' + (k.length > 1 ? t('fu_' + k) : t('sh_' + k)) + '">' + e + (placesOf(S.cur).length > 2 ? '' : ' ' + t('sh_' + k)) + '</button>').join('') + '</div>' : '') +
+      (feat(S.cur, 'room') ? '<div class="muted small">' + t('standsOn') + '</div><div class="seg' + (placesOf(S.cur).length > 2 ? ' wrap pseg' : '') + '">' + placesOf(S.cur).map(q => q[0]).filter(k => placeOk(x, k)).concat('s').map(k => [k, ({ w: '🧱', m: '🛒', s: '📦' })[k] || FURN.find(f => f[0] === k)[1]]).map(([k, e]) => '<button class="' + (whereOf(x) === k ? 'sel' : '') + '" data-act="shelfMove" data-id="' + x.id + '" data-v="' + k + '" aria-label="' + (k.length > 1 ? t('fu_' + k) : t('sh_' + k)) + '">' + e + (placesOf(S.cur).length > 2 ? '' : ' ' + t('sh_' + k)) + '</button>').join('') + '</div>' : '') +
       (feat(S.cur, 'plan') ? '<button class="btn ghost big" data-act="planStart" data-id="' + x.id + '">🧮 ' + t('planT') + '</button>' : '') +
       '<div class="stockbox"><span>🧺 ' + t('onShelf', { n: x.qty, m: SHELF_MAX }) + '</span><span>🏬 ' + t('whN', { n: inWh(x) }) + '</span></div>' +
       '<div class="row"><button class="btn ghost" data-act="refillShelf" data-id="' + x.id + '"' + (x.qty >= SHELF_MAX || !inWh(x) || !displayed(x) || feat(S.cur, 'autofill') ? ' disabled' : '') + '>↻ ' + t('refillT') + '</button>' +
@@ -206,7 +207,7 @@ const ACT = {
   editItem(d) {
     closeSheet();
     const x = S.products.find(p => p.id === d.id);
-    S.idraft = { id: x.id, name: x.name, price: x.pr, cur: curCode(), qty: x.qty, img: x.img, created: x.created, cat: x.cat || 'other', disc: x.disc || 0, fav: x.fav };
+    S.idraft = { id: x.id, name: x.name, price: x.pr, cur: curCode(), qty: x.qty, img: x.img, created: x.created, cat: x.cat || 'other', disc: x.disc || 0, fav: x.fav, war: !!x.war };
     setView('item');
   },
   delItem(d) {
@@ -227,7 +228,7 @@ const ACT = {
       const n = Math.floor((p.cash + 1e-9) / cost);
       toast(n > 0 ? t('stockLower', { n }) : t('notEnough'), '📦'); sfx.err(); return;
     }
-    const rec = { id: d.id || uid(), pid: p.id, name, price: pr, cur: curCode(), pr, cost, qty, img: d.img || '', created: d.created || Date.now(), cat: d.cat || 'other', disc: d.disc || 0, fav: !!d.fav };
+    const rec = { id: d.id || uid(), pid: p.id, name, price: pr, cur: curCode(), pr, cost, qty, img: d.img || '', created: d.created || Date.now(), cat: d.cat || 'other', disc: d.disc || 0, fav: !!d.fav, war: d.cat === 'elec' && !!d.war };
     if (old) ['shelf', 'deal', 'dd', 'wh'].forEach(k => { if (old[k] != null) rec[k] = old[k]; });   // editing keeps the item's shelf, deal and warehouse stock
     else { rec.wh = Math.max(0, qty - SHELF_MAX); rec.qty = Math.min(qty, SHELF_MAX); }              // v13: at most 10 on the shelf, the rest in the warehouse
     if (!old) { pay(p, due, 'stock'); track('add', 1); }
@@ -693,6 +694,7 @@ const ACT = {
     if (to === 'w' && at === 'm' && dealCorner(S.cur) && dealBadge(x)) { toast(t('dcKeep'), '🏷️'); sfx.err(); return; }   // v15: deals stay in the deals corner
     const P = placesOf(S.cur), cap = (P.find(q => q[0] === to) || [])[1];
     if (to !== 's' && !cap) return;                            // v23: that furniture is not in the room
+    if (!placeOk(x, to)) { toast(t(x.cat === 'cold' ? 'coldH' : 'luxOnly'), x.cat === 'cold' ? '🧊' : '💎'); sfx.err(); return; }   // v35
     if (cap && L[to].length >= cap) { toast(t('shelfFull'), '✋'); sfx.err(); return; }
     const ch = [];
     Object.keys(L).forEach(k => L[k].forEach(y => { if (y.shelf !== k) { y.shelf = k; ch.push(y); } }));

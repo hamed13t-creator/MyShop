@@ -46,7 +46,7 @@ const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
 function normCust(c) { if (c.mode !== 'cpu') c.mode = 'manual'; c.favs = Array.isArray(c.favs) ? c.favs.slice(0, 2) : []; c.hunt = !!c.hunt; if (c.look != null && !isObj(c.look)) delete c.look; return c; }   // v17: c.look, the customer's 3D look
 /* Every change of the shop's cash goes through earn() / pay(), so the jars and the cash book see it.
    Earned money is split into the Spend / Save / Share jars (p.cash is the Spend jar); spending always comes from Spend. */
-const SPLIT_KINDS = ['sale', 'tip', 'mission', 'quest', 'exch', 'keep', 'lgsale', 'lgtip'];   // v28: the lounge's sales and tips too
+const SPLIT_KINDS = ['sale', 'tip', 'war', 'mission', 'quest', 'exch', 'keep', 'lgsale', 'lgtip'];   // v28: the lounge's sales and tips too
 const splitOf = p => feat(p, 'split') ? p.split : { save: 20, share: 10 };     // Starter: fixed split, shown as pictures
 const LQ = [];                                                                 // cash book lines waiting for the next save
 function book(p, k, a, sv, sh) {
@@ -140,7 +140,7 @@ function checkBadges() {
    so a kid cannot make customers rich by pricing one item at a million. */
 const mktOf = cat => lp(MKT[cat] || MKT.other);
 function mktAvg() {
-  const cats = Array.from(new Set(S.products.map(x => x.cat || 'other')));
+  const cats = Array.from(new Set(S.products.map(x => x.cat || 'other'))).filter(c => c !== 'lux');   // v35: luxuries have their own rich buyers
   return cats.length ? cats.reduce((a, c) => a + mktOf(c), 0) / cats.length : lp(5);
 }
 function avgPrice() {

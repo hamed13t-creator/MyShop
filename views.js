@@ -123,7 +123,9 @@ function draftUnit(d) {
 function meterHtml(d) {
   const u = draftUnit(d);
   if (u == null) return '<div class="pmeter" id="pmeter"><i>🏷️</i><span class="muted">' + t('pmEmpty') + '</span></div>';
-  const r = u / mktOf(d.cat || 'other'), k = r < 0.8 ? 'cheap' : r <= 1.25 ? 'fair' : 'pricey';
+  const r = u / mktOf(d.cat || 'other');
+  if (d.cat === 'lux') { const k = r <= 3 ? 'lux' : 'luxhi'; return '<div class="pmeter ' + (r <= 3 ? 'fair' : 'pricey') + ' lux" id="pmeter" role="status"><i>💎</i><span><b>' + t('pm_' + k) + '</b><small>' + t('pmd_' + k) + '</small></span></div>'; }   // v35: luxuries have no top price
+  const k = r < 0.8 ? 'cheap' : r <= 1.25 ? 'fair' : 'pricey';
   return '<div class="pmeter ' + k + '" id="pmeter" role="status"><i>' + { cheap: '😀', fair: '🙂', pricey: '😬' }[k] + '</i><span><b>' + t('pm_' + k) + '</b><small>' + t('pmd_' + k) + '</small></span></div>';
 }
 function stockHtml(d) {          // Merchant and Tycoon: what the first stock costs (half the price for each item)
@@ -148,12 +150,23 @@ function itemView() {
     '<div class="row two"><label>' + t('price') + '<input id="i_price" class="inp" inputmode="decimal" autocomplete="off" value="' + esc(d.price == null ? '' : d.price) + '"></label>' +
     '<label>' + t('currency') + '<select id="i_cur" class="inp">' + CURRENCIES.map(c => '<option ' + (cur === c ? 'selected' : '') + '>' + c + '</option>').join('') + '</select></label></div>' +
     meterHtml(d) + (!feat(S.cur, 'sum') ? '<button class="btn ghost big" style="margin-top:8px" data-act="suggestPrice">💡 ' + t('suggest') + ' · ' + fmt(mktOf(d.cat || 'other')) + '</button>' : '') +
-    '<label>' + t('category') + '</label><div class="chips wrap">' + CATS.map(c => '<button class="chip ' + (d.cat === c[0] ? 'sel' : '') + '" data-act="pickCat" data-v="' + c[0] + '">' + c[1] + ' ' + t('cat_' + c[0]) + '</button>').join('') + '</div>' +
+    '<label>' + t('category') + '</label><div class="chips wrap">' + CATS.filter(c => c[0] !== 'cold' || d.cat === 'cold' || coldOk(S.cur)).map(c => '<button class="chip ' + (d.cat === c[0] ? 'sel' : '') + '" data-act="pickCat" data-v="' + c[0] + '">' + c[1] + ' ' + t('cat_' + c[0]) + '</button>').join('') + '</div>' +
+    catNote(d) +
     '<label>' + t('discount') + '</label><div class="seg wrap">' + DISCS.map(n => '<button class="' + (d.disc === n ? 'sel' : '') + '" data-act="pickDisc" data-v="' + n + '">' + (n ? bdi('-' + n + '%') : t('none')) + '</button>').join('') + '</div>' +
     (edit ? '<p class="muted small">' + t('inStock', { n: d.qty }) + ' · ' + t('restockHint') + '</p>' +
       (feat(S.cur, 'profit') ? '<p class="muted small">🔒 ' + t('costLocked', { c: fmt(costOf(S.products.find(x => x.id === d.id) || { pr: 0 })) }) + '</p>' : '') :
       '<label>' + t('quantity') + '<input id="i_qty" class="inp" type="number" inputmode="numeric" min="1" max="99" value="' + esc(d.qty) + '"></label>' + stockHtml(d)) +
     '<button class="btn big" data-act="saveItem">' + ic('check') + ' ' + t('save') + '</button>';
+}
+
+/* v35: cold food needs the fridge (when the shop has a room); electronics may come with a warranty; luxuries sell best in their corner */
+const coldOk = p => !feat(p, 'room') || ((p.room && p.room.furn) || {}).fridge != null;
+function catNote(d) {
+  const p = S.cur, fu = (p.room && p.room.furn) || {};
+  if (d.cat === 'cold') return '<p class="small catnote" id="catnote">🧊 ' + t(feat(p, 'room') && fu.fridge !== true ? 'coldNeed' : 'coldH') + '</p>';
+  if (d.cat === 'elec') return '<div class="chips wrap" id="catnote" style="margin-top:8px"><button class="chip ' + (d.war ? 'sel' : '') + '" data-act="pickWar">🛡️ ' + t('warT', { n: bdi(WAR.pct + '%') }) + ' · ' + t(d.war ? 'on' : 'off') + '</button></div><p class="muted small">' + t('warH', { n: bdi(WAR.pct + '%') }) + '</p>';
+  if (d.cat === 'lux') return '<p class="small catnote" id="catnote">💎 ' + t(feat(p, 'room') && fu.luxc !== true ? 'luxNeed' : 'luxH') + '</p>';
+  return '';
 }
 
 /* ----- customers ----- */
@@ -289,7 +302,7 @@ function payHtml() {
     head2 = P.inv ? '🧾 ' + t('invTitle') : '🧮 ' + t('addUp'); q = P.inv ? t('invQ') : t(P.hard ? 'sumQ2' : 'sumQ');
     ctx = payLines().map(l => '<div class="tot"><span>' + esc(l.name) + ' ' + bdi('×' + l.qty) + ' <small class="muted">(' + fmt(l.unit) + ')</small></span></div>').join('') +
       (P.free ? tl('🎁 ' + t('dealB2g1'), sgn('-', P.free)) : '') +
-      (P.hard && P.pct ? tl(t('coupon'), bdi('-' + P.pct + '%')) : '') + (P.hard && P.fee ? tl(t('fee'), sgn('+', P.fee)) : '') + (P.hard && P.freeDel ? tl('🚚 ' + t('freeDel'), fmt(0)) : '');
+      (P.hard && P.pct ? tl(t('coupon'), bdi('-' + P.pct + '%')) : '') + (P.hard && P.fee ? tl(t('fee'), sgn('+', P.fee)) : '') + (P.hard && P.war ? tl('🛡️ ' + t('warLine'), sgn('+', P.war)) : '') + (P.hard && P.freeDel ? tl('🚚 ' + t('freeDel'), fmt(0)) : '');
   } else if (st === 'change') {
     head2 = t('checkout'); q = t('giveChange');
     ctx = (P.disc ? tl(t('coupon'), sgn('-', P.disc)) : '') + (P.fee ? tl(t('fee'), sgn('+', P.fee)) : '') + tl(t('total'), fmt(P.total), 'big') +
@@ -344,6 +357,7 @@ function orderHtml(o) {
     (o.disc ? '<div class="tot"><span>' + esc(o.code) + ' ' + bdi('(-' + o.pct + '%)') + '</span><b>' + sgn('-', o.disc, o.cur) + '</b></div>' : '') +
     (o.freeDel ? '<div class="tot"><span>🚚 ' + t('freeDel') + '</span><b>' + fmt(0, o.cur) + '</b></div>' : '') +
     (o.fee ? '<div class="tot"><span>' + t('fee') + '</span><b>' + sgn('+', o.fee, o.cur) + '</b></div>' : '') +
+    (o.war ? '<div class="tot"><span>🛡️ ' + t('warLine') + '</span><b>' + sgn('+', o.war, o.cur) + '</b></div>' : '') +
     '<div class="tot big"><span>' + t('total') + '</span><b>' + fmt(o.total, o.cur) + '</b></div>' +
     (feat(S.cur, 'profit') && o.cost != null ? '<div class="tot muted"><span>' + t('itemsCost') + '</span><b>' + fmt(o.cost, o.cur) + '</b></div><div class="tot"><span>' + t('profit') + '</span><b>' + fmt(rnd(o.total - o.cost, o.cur), o.cur) + '</b></div>' : '') +
     (rv ? '<div class="review">' + stars(rv.stars) + '<p>“' + (rv.late || rv.stars < 3 ? t('lateRv') : t('rv' + rv.stars + '_' + rv.k)) + '”</p>' + (o.tip ? '<p class="tag">' + sgn('+', o.tip, o.cur) + ' ' + t('tip') + '</p>' : '') + '</div>' : '') +
@@ -470,7 +484,7 @@ function shelvesHtml() {
   const L = shelves(), P = placesOf(S.cur), E = k => ({ w: '🧱', m: '🛒', s: '📦' })[k] || (FURN.find(f => f[0] === k) || [])[1], N = k => k.length > 1 ? t('fu_' + k) : t('sh_' + k);   // v23: and the bought furniture
   const keys = P.map(q => q[0]).concat('s');
   const row = (x, at) => '<div class="prow shrow"><div class="thumb">' + imgOrPh(x, 20) + '</div><b class="gr">' + esc(x.name) + '<small class="muted"> ' + bdi('×' + x.qty) + '</small></b><div class="seg' + (keys.length > 3 ? ' segw' : '') + '">' +
-    keys.map(k => '<button class="' + (at === k ? 'sel' : '') + '" data-act="shelfMove" data-id="' + x.id + '" data-v="' + k + '" aria-label="' + N(k) + '">' + E(k) + '</button>').join('') + '</div></div>';
+    keys.map(k => !placeOk(x, k) ? '<button disabled aria-hidden="true" class="off">' + E(k) + '</button>' : '<button class="' + (at === k ? 'sel' : '') + '" data-act="shelfMove" data-id="' + x.id + '" data-v="' + k + '" aria-label="' + N(k) + '">' + E(k) + '</button>').join('') + '</div></div>';
   const part = (k, list, cap) => '<h3 class="sech">' + E(k) + ' ' + N(k) + ' <small class="muted">' + bdi(cap ? list.length + '/' + cap : String(list.length)) + '</small></h3>' +
     (k === 's' ? '<p class="muted small">' + t('stockHint') + '</p>' : '') + (list.length ? list.map(x => row(x, k)).join('') : '<p class="muted small">' + t('shEmpty') + '</p>');
   return '<h2>🧺 ' + t('shelvesT') + '</h2><p class="muted small">' + t('shelvesHint') + '</p>' +
@@ -571,7 +585,7 @@ function arrangeView() {
 }
 /* v19: ready-made layouts, each with a little map seen from above */
 function layMapSvg(L) {
-  const X0 = LAY.x0, Z0 = LAY.z0, W = LAY.x1 - X0, D = LAY.z1 - Z0, c = { counter: '#C98B4F', side: '#9A6640', shelf: '#7A4A2A', aqua: '#38BDF8', cage: '#E5B832', rug: '#93C5FD', pine: '#16A34A', plant: '#4ADE80', nest: '#F9A8D4', side2: '#9A6640', island: '#B9773D', fridge: '#94A3B8', stand: '#2A9D8F', basket: '#C8A06A', dogh: '#E9C46A', cattw: '#D4A373', play: '#7C5CFF' };
+  const X0 = LAY.x0, Z0 = LAY.z0, W = LAY.x1 - X0, D = LAY.z1 - Z0, c = { counter: '#C98B4F', side: '#9A6640', shelf: '#7A4A2A', aqua: '#38BDF8', cage: '#E5B832', rug: '#93C5FD', pine: '#16A34A', plant: '#4ADE80', nest: '#F9A8D4', side2: '#9A6640', island: '#B9773D', fridge: '#94A3B8', luxc: '#9B1B30', stand: '#2A9D8F', basket: '#C8A06A', dogh: '#E9C46A', cattw: '#D4A373', play: '#7C5CFF' };
   let o = '<svg viewBox="0 0 ' + W * 10 + ' ' + D * 10 + '" class="lmap"><rect width="' + W * 10 + '" height="' + D * 10 + '" rx="4" fill="#F3E3C7"/><rect x="' + (LDOOR[0] - X0) * 10 + '" y="0" width="' + (LDOOR[2] - LDOOR[0]) * 10 + '" height="3" fill="#0F9D8A"/>';
   const ks = Object.keys(L.lay).filter(k => L.items[k] && L.items[k] !== 'wall').sort((a, b) => (L.items[a] === 'rug' ? -1 : 0) - (L.items[b] === 'rug' ? -1 : 0));
   for (const k of ks) { const b = layBox(L.items[k], L.lay[k]); if (!b) continue; o += '<rect x="' + ((b[0] - X0) * 10).toFixed(1) + '" y="' + ((b[1] - Z0) * 10).toFixed(1) + '" width="' + ((b[2] - b[0]) * 10).toFixed(1) + '" height="' + ((b[3] - b[1]) * 10).toFixed(1) + '" rx="' + (L.items[k] === 'rug' ? 8 : 2) + '" fill="' + (c[L.items[k]] || '#CBD5E1') + '"' + (L.items[k] === 'rug' ? ' opacity=".7"' : '') + '/>'; }

@@ -62,6 +62,7 @@ const VIPS = [
   { id: 'chef', m: 'bear', cat: 'food', n: 3 }, { id: 'teacher', m: 'owl', cat: 'books', n: 2 },
   { id: 'artist', m: 'unicorn', cat: 'art', n: 2 }, { id: 'gamer', m: 'robot', cat: 'games', n: 1 },
   { id: 'star', m: 'cat', cat: 'clothes', n: 2 }, { id: 'collector', m: 'monkey', cat: 'toys', n: 2 },
+  { id: 'rich', m: 'lion', cat: 'lux', n: 1 }, { id: 'techie', m: 'alien', cat: 'elec', n: 1 },   // v35
   { id: 'picky', m: 'penguin', cat: '', n: 1 }          // buys anything, but only from a shop rated 4 stars or more
 ];
 const vipDef = id => id.startsWith('s_') ? Object.assign({ id, cat: SEASONS[id.slice(2)].cat, n: 2, m: SEASONS[id.slice(2)].m, season: id.slice(2) }) : VIPS.find(v => v.id === id);
