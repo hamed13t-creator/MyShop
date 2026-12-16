@@ -5,8 +5,19 @@
    The Arrange screen moves the 4 indoor tables, the plants and the wall things; layout rules and the walking paths are here,
    room3d.js draws them and lounge.js shows the screens. */
 const LG_TAB0 = [[-2.4, -.25], [.3, -.25], [-2.4, 2.0], [.3, 2.0]];                 // the 4 indoor tables at the start (centres)
-const LG_TABT = [[5.3, -.25], [5.3, 2.0]];                                          // v30: the terrace tables stay where they are
-const LG_R = { x0: -4, x1: 4, z0: -3, z1: 3 };                                     // the indoor floor
+const LG_TABT = [[1.3, -.25], [1.3, 2.0], [3.75, -.25], [3.75, 2.0]];             // the terrace tables at the start (x from where the terrace begins); v35: the kid moves them too
+const LG_TABX = [[3.3, -.25], [3.3, 2.0], [5.9, -.25], [5.9, 2.0]];                // v35: the tables a bigger lounge brings
+const LG_R = { x0: -4, x1: 4, z0: -3, z1: 3 };                                     // the indoor floor (v35: x1 grows with the lounge)
+/* v35: the lounge grows when the kid buys it, like the shop: [price in USD, level, rent more a week in USD]. Each size is 2.6 m wider with 2 more tables;
+   the second size also makes the terrace twice as big (4 tables) */
+const LG_SZ = [[60, 55, 2], [100, 65, 3]];
+function lgGeo(p) {
+  const g = (p && p.lg) || {}, sz = Math.max(0, Math.min(LG_SZ.length, g.sz | 0)), x1 = 4 + 2.6 * sz, terr = !!(g.own && g.terr), tw = sz >= 2 ? 5.2 : 2.75;
+  return { sz, x1, nIn: 4 + 2 * sz, terr, tw, tx1: x1 + tw, nT: terr ? (sz >= 2 ? 4 : 2) : 0 };
+}
+let LGG = lgGeo(null);                                                              // the lounge now (set by lgDec)
+const lgTabsAll = (L, terr) => L.tabs.concat(terr && L.tt ? L.tt : []);
+const lgWallZ = w => w === 'b' && LGG.x1 > 4.5 ? LG_WALLZ.b.concat([[3.6, LGG.x1 - .3]]) : LG_WALLZ[w];
 const LG_TH = 1.05, LG_PR = .35;                                                   // a table with its chairs (half a side), a plant (radius)
 const LG_NOGO = [[-3.95, -3, -.7, -1.6, 'counter'], [1.85, -3, 3.55, -1.7, 'door'], [1.15, -2.1, 1.85, -1.35, 'waiter']];   // x0, z0, x1, z1: the counter, the way in, where the waiter waits
 const LG_WALLZ = { b: [[-.75, 1.75]], l: [[.55, 2.95]] };                          // where wall things may hang: the back wall between the menu board and the door, the left wall after the windows
@@ -28,64 +39,82 @@ function lgDec(p) {
   if (typeof d.cloth !== 'string') d.cloth = '';
   if (!isObj(d.own)) d.own = { plant_pot: 2 };
   const ok2 = a => Array.isArray(a) && a.length === 2 && a.every(v => typeof v === 'number' && isFinite(v));
-  if (!Array.isArray(d.tabs) || d.tabs.length !== 4 || !d.tabs.every(ok2)) d.tabs = LG_TAB0.map(a => a.slice());
+  LGG = lgGeo(p);
+  if (!Array.isArray(d.tabs) || d.tabs.length < 4 || !d.tabs.every(ok2)) d.tabs = LG_TAB0.map(a => a.slice());
+  if (!Array.isArray(d.tt) || !d.tt.every(ok2)) d.tt = LG_TABT.slice(0, 2).map(a => a.slice());       // v35: the terrace tables (x from where the terrace begins)
+  if (d.tt.length > 4) d.tt.length = 4; while (d.tt.length < 4) d.tt.push(LG_TABT[d.tt.length].slice());
+  if (d.tabs.length > LGG.nIn) d.tabs.length = LGG.nIn;
   if (!Array.isArray(d.fl)) d.fl = [{ id: 'plant_pot', x: -3.6, z: 2.65 }, { id: 'plant_pot', x: 3.7, z: -2.45 }];
   if (!Array.isArray(d.wl)) d.wl = [];
   d.fl = d.fl.filter(o => isObj(o) && lgThing(o.id) && lgThing(o.id).kind === 'f' && isFinite(o.x) && isFinite(o.z));
   d.wl = d.wl.filter(o => isObj(o) && lgThing(o.id) && lgThing(o.id).kind === 'w' && (o.w === 'b' || o.w === 'l') && isFinite(o.u));
+  if (d.tabs.length < LGG.nIn) lgGrowTabs(d);
   return d;
 }
+/* v35: a bigger lounge: its new tables go to the first free spots (their usual place, or the nearest that fits) */
+function lgGrowTabs(d) {
+  const L = lgLayOf(d);
+  while (L.tabs.length < LGG.nIn) {
+    const want = LG_TABX[L.tabs.length - 4] || [LGG.x1 - 1.3, .9], tries = [want];
+    for (let x = LGG.x1 - 1.1; x >= -2.9; x -= .25) for (let z = -.25; z <= 1.95; z += .25) tries.push([+x.toFixed(2), +z.toFixed(2)]);
+    let at = null; for (const q of tries) { L.tabs.push(q); if (lgFit(L, LGG.terr).ok) { at = q; break; } L.tabs.pop(); }
+    if (!at) L.tabs.push(want);
+  }
+  d.tabs = L.tabs;
+}
+/* the layout as the rules and the 3D room use it (terrace tables where they stand now) */
+const lgLayOf = d => ({ tabs: d.tabs.map(a => a.slice()), tt: d.tt.slice(0, LGG.nT || (LGG.sz >= 2 ? 4 : 2)).map(([x, z]) => [+(LGG.x1 + x).toFixed(2), z]), fl: d.fl.map(o => Object.assign({}, o)), wl: d.wl.map(o => Object.assign({}, o)) });
 const DADO_IDS = () => DADOS.map(x => x[0]);
 const lgPlaced = (d, id) => d.fl.filter(o => o.id === id).length + d.wl.filter(o => o.id === id).length;
 const lgStored = (d, id) => Math.max(0, (d.own[id] | 0) - lgPlaced(d, id));
 const lgOwnsLook = (p, key) => LG_FREE.includes(key) || ((p.room && p.room.own) || []).includes(key);   // wallpaper, floor, lower wall: shared with the shop
 /* where the tables stand (indoor ones from the layout, then the terrace) */
-function lgTabsOf(p) { const d = lgDec(p); return d.tabs.map(a => a.slice()).concat(p.lg && p.lg.terr ? LG_TABT.map(a => a.slice()) : []); }
+function lgTabsOf(p) { const d = lgDec(p), L = lgLayOf(d); return lgTabsAll(L, LGG.terr); }
 /* ---------- the rules: everything inside the room, nothing on top of anything, the way in and the counter free, every table can be reached ---------- */
 const lgBoxHit = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
 const lgTabBox = ([x, z], m) => [x - LG_TH - (m || 0), z - LG_TH - (m || 0), x + LG_TH + (m || 0), z + LG_TH + (m || 0)];
 const lgPlBox = (o, m) => [o.x - LG_PR - (m || 0), o.z - LG_PR - (m || 0), o.x + LG_PR + (m || 0), o.z + LG_PR + (m || 0)];
 function lgFitOne(L, key, terr) {             // why one thing does not fit ('' = it fits)
-  const R = LG_R, k = key[0], i = +key.slice(1);
-  if (k === 't') {
-    const [x, z] = L.tabs[i], b = lgTabBox([x, z]);
-    if (b[0] < R.x0 + .02 || b[1] < R.z0 + .02 || b[2] > R.x1 + .05 || b[3] > R.z1 + .05) return 'out';
+  const R = LG_R, X1 = LGG.x1, k = key[0], i = +key.slice(1), all = lgTabsAll(L, terr), me = k === 'u' ? L.tabs.length + i : i;
+  if (k === 't' || k === 'u') {
+    const [x, z] = all[me], b = lgTabBox([x, z]);
+    if (k === 't' && (b[0] < R.x0 + .02 || b[1] < R.z0 + .02 || b[2] > X1 + .05 || b[3] > R.z1 + .05)) return 'out';
+    if (k === 'u' && (b[0] < X1 + .05 || b[1] < -3.12 || b[2] > LGG.tx1 - .38 || b[3] > 3.12)) return 'out';     // v35: a terrace table stays on the deck
     if (LG_NOGO.some(n => lgBoxHit(b, n))) return 'nogo';
-    if (L.tabs.some((q, j) => j !== i && lgBoxHit(b, lgTabBox(q, -.05)))) return 'hit';
+    if (all.some((q, j) => j !== me && lgBoxHit(b, lgTabBox(q, -.05)))) return 'hit';
     if (L.fl.some(o => !o.away && lgBoxHit(lgTabBox([x, z], -.2), lgPlBox(o, -.05)))) return 'hit';
     return '';
   }
   if (k === 'f') {
     const o = L.fl[i], b = lgPlBox(o);
-    if (b[0] < R.x0 + .05 || b[1] < R.z0 + .05 || b[2] > R.x1 + (terr ? .1 : .2) || b[3] > R.z1 + .2) return 'out';
+    if (b[0] < R.x0 + .05 || b[1] < R.z0 + .05 || b[2] > (terr ? LGG.tx1 - .3 : X1 + .2) || b[3] > R.z1 + .2) return 'out';    // v35: plants may stand on the terrace
     if ([LG_NOGO[0], [2.05, -3, 3.35, -1.7], LG_NOGO[2]].some(n => lgBoxHit(b, n))) return 'nogo';        // the counter, the doorway itself, the waiter's spot
-    if (L.tabs.some(q => lgBoxHit(b, lgTabBox(q, -.2)))) return 'hit';
+    if (all.some(q => lgBoxHit(b, lgTabBox(q, -.2)))) return 'hit';
     if (L.fl.some((q, j) => j !== i && !q.away && Math.hypot(q.x - o.x, q.z - o.z) < LG_PR * 2 - .02)) return 'hit';
     return '';
   }
-  const o = L.wl[i], Z = LG_WALLZ[o.w];
+  const o = L.wl[i], Z = lgWallZ(o.w);
   if (!Z || !Z.some(([a, c]) => o.u - LG_WW / 2 >= a - .01 && o.u + LG_WW / 2 <= c + .01)) return 'wall';
   if (L.wl.some((q, j) => j !== i && !q.away && q.w === o.w && Math.abs(q.u - o.u) < LG_WW - .01)) return 'hit';
   return '';
 }
 function lgFit(L, terr) {                       // the whole layout: { ok, key, why }
-  const keys = L.tabs.map((_, i) => 't' + i).concat(L.fl.map((o, i) => o.away ? '' : 'f' + i), L.wl.map((o, i) => o.away ? '' : 'w' + i)).filter(Boolean);   // put away things wait in storage
+  const keys = L.tabs.map((_, i) => 't' + i).concat(terr && L.tt ? L.tt.map((_, i) => 'u' + i) : [], L.fl.map((o, i) => o.away ? '' : 'f' + i), L.wl.map((o, i) => o.away ? '' : 'w' + i)).filter(Boolean);   // put away things wait in storage
   for (const k of keys) { const w = lgFitOne(L, k, terr); if (w) return { ok: false, key: k, why: w }; }
   const G = lgGrid(L, terr), st = lgCell(G, LG_DOOR[0], LG_DOOR[1]), seen = lgFlood(G, st);
-  const tabs = L.tabs.concat(terr ? LG_TABT : []);
-  for (let i = 0; i < tabs.length; i++) if (!lgRing(tabs[i]).some(q => { const c = lgCell(G, q[0], q[1]); return c >= 0 && seen[c]; })) return { ok: false, key: i < 4 ? 't' + i : '', why: 'path' };
+  const tabs = lgTabsAll(L, terr), nIn = L.tabs.length;
+  for (let i = 0; i < tabs.length; i++) if (!lgRing(tabs[i]).some(q => { const c = lgCell(G, q[0], q[1]); return c >= 0 && seen[c]; })) return { ok: false, key: i < nIn ? 't' + i : 'u' + (i - nIn), why: 'path' };
   const wh = lgCell(G, 1.45, -1.65); if (wh < 0 || !seen[wh]) return { ok: false, key: '', why: 'path' };
   return { ok: true, key: '', why: '' };
 }
 /* ---------- walking: a grid of 25 cm squares; people go round the tables, the plants and the counter ---------- */
 const LG_DOOR = [2.7, -2.55], LG_STEP = .25;
 function lgGrid(L, terr) {
-  const x0 = LG_R.x0, x1 = terr ? 6.75 : LG_R.x1, z0 = LG_R.z0, z1 = LG_R.z1, nx = Math.round((x1 - x0) / LG_STEP), nz = Math.round((z1 - z0) / LG_STEP), b = new Uint8Array(nx * nz);
-  const tabs = L.tabs.concat(terr ? LG_TABT : []);
+  const x0 = LG_R.x0, x1 = terr ? LGG.tx1 : LGG.x1, z0 = LG_R.z0, z1 = LG_R.z1, nx = Math.round((x1 - x0) / LG_STEP), nz = Math.round((z1 - z0) / LG_STEP), b = new Uint8Array(nx * nz);
+  const tabs = lgTabsAll(L, terr);
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     const x = x0 + (i + .5) * LG_STEP, z = z0 + (j + .5) * LG_STEP;
     let bl = x < x0 + .3 || (z < z0 + .3 && !(x > 2.15 && x < 3.25)) || x > x1 - .2 || z > z1 - .2;
-    if (!bl && terr && x > 3.9 && x < 4.35) bl = false;
     if (!bl && x < -.7 && x > -3.95 && z < -1.55) bl = true;                       // the counter and the cook
     if (!bl) bl = tabs.some(q => Math.abs(x - q[0]) < LG_TH - .05 && Math.abs(z - q[1]) < LG_TH - .05);
     if (!bl) bl = L.fl.some(o => !o.away && Math.hypot(x - o.x, z - o.z) < LG_PR + .12);
@@ -106,7 +135,7 @@ const lgRing = ([x, z]) => [[-1.3, 0], [1.3, 0], [0, -1.3], [0, 1.3], [-1.1, -1.
 function lgLine(G, a, b) { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / .1); for (let k = 1; k < n; k++) { const x = a[0] + (b[0] - a[0]) * k / n, z = a[1] + (b[1] - a[1]) * k / n; if (lgCell(G, x, z) < 0) return false; } return true; }
 /* the way from a to the table's chair (or to its side for the waiter): a list of points; straight lines where nothing is in the way */
 function lgRoute(L, terr, a, ti, toPt) {
-  const tabs = L.tabs.concat(terr ? LG_TABT : []), T = tabs[ti]; if (!T) return [a, toPt];
+  const tabs = lgTabsAll(L, terr), T = tabs[ti]; if (!T) return [a, toPt];
   const G = lgGrid(L, terr), from = new Int32Array(G.nx * G.nz), st = lgCell(G, a[0], a[1]), seen = lgFlood(G, st, from);
   const ring = lgRing(T).map(q => [q, lgCell(G, q[0], q[1])]).filter(([, c]) => c >= 0 && seen[c]).sort((p, q) => Math.hypot(p[0][0] - toPt[0], p[0][1] - toPt[1]) - Math.hypot(q[0][0] - toPt[0], q[0][1] - toPt[1]));
   if (st < 0 || !ring.length) return [a, toPt];
@@ -118,10 +147,10 @@ function lgRoute(L, terr, a, ti, toPt) {
 }
 /* a free spot for a new plant or wall thing (null = the room is full) */
 function lgFreeSpot(p, kind) {
-  const d = lgDec(p), terr = !!p.lg.terr, L = { tabs: d.tabs, fl: d.fl.slice(), wl: d.wl.slice() };
-  if (kind === 'w') { for (const w of ['b', 'l']) for (const [a, c] of LG_WALLZ[w]) for (let u = a + LG_WW / 2; u <= c - LG_WW / 2 + .001; u += .25) { L.wl = d.wl.concat({ w, u: +u.toFixed(2) }); if (lgFit(L, terr).ok) return { w, u: +u.toFixed(2) }; } return null; }
+  const d = lgDec(p), terr = LGG.terr, L = lgLayOf(d);
+  if (kind === 'w') { for (const w of ['b', 'l']) for (const [a, c] of lgWallZ(w)) for (let u = a + LG_WW / 2; u <= c - LG_WW / 2 + .001; u += .25) { L.wl = d.wl.concat({ w, u: +u.toFixed(2) }); if (lgFit(L, terr).ok) return { w, u: +u.toFixed(2) }; } return null; }
   const spots = [[-3.6, 2.65], [3.7, -2.45], [3.6, 2.6], [-3.55, -1.25], [3.6, -1.0], [3.6, .6], [-1.1, 2.6], [1.7, 2.6], [-3.55, .9], [1.7, .85]];
-  for (let x = -3.5; x <= 3.6; x += .5) for (let z = -1.2; z <= 2.7; z += .5) spots.push([+x.toFixed(2), +z.toFixed(2)]);
+  for (let x = -3.5; x <= (terr ? LGG.tx1 - .6 : LGG.x1 - .4); x += .5) for (let z = -1.2; z <= 2.7; z += .5) spots.push([+x.toFixed(2), +z.toFixed(2)]);
   for (const [x, z] of spots) { L.fl = d.fl.concat({ x, z }); if (lgFit(L, terr).ok) return { x, z }; }
   return null;
 }
@@ -154,9 +183,9 @@ function lgArrHtml() {
     '<div class="lgarrbar"><button class="btn" data-act="lgArrUndo" id="lgundo" disabled>↶ ' + t('arrUndo') + '</button><button class="btn" data-act="lgArrAway" id="lgaway" disabled>📦 ' + t('arrAway') + '</button>' + (G3D ? '<button class="btn" data-act="lgArrShop">🏪 ' + t('arrShop') + '</button>' : '') + '<button class="btn gold" data-act="lgArrDone">✓ ' + t('done') + '</button></div>';
 }
 function lgArrTag(st) {                                 // called by room3d.js after each change
-  const el = $('#lgtag'), u = $('#lgundo'), a = $('#lgaway'); if (u) u.disabled = !st.undo; if (a) a.disabled = !st.sel || st.sel[0] === 't';
+  const el = $('#lgtag'), u = $('#lgundo'), a = $('#lgaway'); if (u) u.disabled = !st.undo; if (a) a.disabled = !st.sel || st.sel[0] === 't' || st.sel[0] === 'u';
   if (!el) return; if (!st.sel) { el.hidden = true; return; }
-  const nm = st.sel[0] === 't' ? '🪑 ' + t('lgTable', { n: +st.sel.slice(1) + 1 }) : (lgThing(st.id) || {}).e + ' ' + lgThingName(st.id);
+  const nm = st.sel[0] === 't' || st.sel[0] === 'u' ? (st.sel[0] === 'u' ? '⛱️ ' : '🪑 ') + t('lgTable', { n: +st.sel.slice(1) + 1 + (st.sel[0] === 'u' ? LGG.nIn : 0) }) : (lgThing(st.id) || {}).e + ' ' + lgThingName(st.id);
   el.hidden = false; el.className = 'lgtag ' + (st.busy || !st.ok ? 'bad' : 'ok'); el.textContent = nm + ' · ' + (st.busy ? t('lgW_busy') : st.ok ? t('lgFits') : t('lgW_' + st.why));
 }
 function lgArrNo(why) { toast(t('lgW_' + (why || 'hit')), '✋'); sfx.err(); }
@@ -203,7 +232,7 @@ Object.assign(ACT, {
   lgArrAway() { if (window.ROOM3D && ROOM3D.lgArrAway && ROOM3D.lgArrAway()) sfx.pop(); },
   async lgArrDone() {
     const p = S.cur, L = window.ROOM3D && ROOM3D.lgArrLay && ROOM3D.lgArrLay(); S.lgArr = false;
-    if (L && lgFit(L, !!p.lg.terr).ok) { const d = lgDec(p); d.tabs = L.tabs; d.fl = L.fl.filter(o => !o.away).map(o => ({ id: o.id, x: o.x, z: o.z })); d.wl = L.wl.filter(o => !o.away).map(o => ({ id: o.id, w: o.w, u: o.u })); await lgSave(); toast(t('lgArrSaved'), '🔀'); sfx.star(); }
+    if (L && lgFit(L, LGG.terr).ok) { const d = lgDec(p); d.tabs = L.tabs; if (L.tt) L.tt.forEach(([x, z], i) => { d.tt[i] = [+(x - LGG.x1).toFixed(2), z]; }); d.fl = L.fl.filter(o => !o.away).map(o => ({ id: o.id, x: o.x, z: o.z })); d.wl = L.wl.filter(o => !o.away).map(o => ({ id: o.id, w: o.w, u: o.u })); await lgSave(); toast(t('lgArrSaved'), '🔀'); sfx.star(); }
     render();
   },
 });

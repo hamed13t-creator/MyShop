@@ -42,6 +42,10 @@ async function cpuCatchUp0(p) {
   const res = { orders: [], lost: [], cash: 0 };
   if (cpu.last > now + 48 * 36e5) { cpu.last = now; await saveP(); return res; }   // restored backup or wrong clock: start again from now
   if (now <= cpu.last) return res;                              // clock moved back: nothing, and last is never lowered
+  if (Array.isArray(p.wq) && p.wq.some(w => w.due <= now)) {       // v35: warranty repairs that are due: the shop pays for them
+    p.wq.filter(w => w.due <= now).forEach(w => { pay(p, w.c, 'repair'); toast('🔧 ' + t('warFix', { c: esc(w.cn), i: esc(w.n), m: money(w.c) })); });
+    p.wq = p.wq.filter(w => w.due > now);
+  }
   const from = Math.max(cpu.last, now - 864e5), cs = cpuCusts(), L0 = cpuLv(p), h2 = helperWorks(p, 'h2'), L = h2 ? Object.assign({}, L0, { cap: L0.cap + 4, busy: L0.busy + 10 }) : L0;   // v24: helper 2 serves at the second counter
   const SHOW = feat(p, 'room') ? onShow() : S.products;          // v12: robots only buy what is on a shelf, not in the stockroom
   if (!feat(p, 'cpu') || !cs.length || !SHOW.length) { cpu.last = now; await saveP(); res.empty = feat(p, 'cpu') && cs.length > 0; return res; }
@@ -79,27 +83,37 @@ async function cpuCatchUp0(p) {
     for (let j = 0; j < inCat.length; j++) { r -= w[j]; if (r <= 0) { x = inCat[j]; break; } }
     if (x.qty < 1 && (feat(p, 'autofill') || helperWorks(p, 'h1')) && shelfFill(x)) touchedP.add(x);      // Starter: the shelf refills by itself (v24: or helper 1 does it)
     if (x.qty < 1) { lose(v, 'stock', x); continue; }
-    // 2. is the price right?
-    const ratio = unitLocal(x) / mktFor(p, cat, v.d), ev = v.d === today() ? todayEvent(p) : null;
-    let P = 1 - L.k * (c.hunt ? 1.5 : 1) * (ratio - 1) + 0.1 * ((p.rr || 4) - 4) + 0.02 * decorCount(p) + (c.hunt && x.disc ? 0.1 : 0);
-    P = Math.min(0.95, Math.max(0.05, P));
-    if (c.pers === 'picky' && (p.rr || 4) < 3.5) P *= 0.5;
-    if (p.lvl === 'starter' && ratio <= 2) P = Math.max(P, 0.6);
-    P = Math.min(0.95, (P + (feat(p, 'pets') ? petBonus(p, v.d) : 0)) * seasonBoost(cat, v.d));      // v12: happy pets and the season's category
-    if (ev) P = Math.min(0.95, P * ev.m);
-    if (rng() > P) { lose(v, 'price', x); continue; }
-    // 3. how many, within the hidden budget
-    const lines = [{ x, q: itemDeal(x) && x.qty >= 3 && rng() < 0.5 ? 3 : x.qty >= 2 && rng() < 0.25 ? 2 : 1 }];
-    if (L.v[1] >= 3 && rng() < 0.2) {
-      const others = SHOW.filter(y => y !== x && y.qty > 0);
-      if (others.length) lines.push({ x: pickR(others, rng), q: 1 });
+    let lines;
+    if (cat === 'lux') {                                     // v35: luxuries: only a rich customer buys one, whatever the budget; fewer of them as the price climbs
+      const rr = p.rr || 4, rich = LUX.rich + (((p.room && p.room.furn) || {}).luxc === true && feat(p, 'room') ? LUX.corner : 0) + (rr >= 4.5 ? LUX.stars : 0);
+      if (rng() > rich) { lose(v, 'look', x); continue; }
+      const ratio = unitLocal(x) / mktFor(p, cat, v.d), P = Math.max(.03, Math.min(.9, .85 * Math.pow(Math.max(1, ratio), -.6) * (ratio > 3 ? Math.pow(3 / ratio, 1.5) : 1)));
+      if (rng() > P) { lose(v, 'price', x); continue; }
+      lines = [{ x, q: 1 }];
+    } else {
+      // 2. is the price right?
+      const ratio = unitLocal(x) / mktFor(p, cat, v.d), ev = v.d === today() ? todayEvent(p) : null;
+      let P = 1 - L.k * (c.hunt ? 1.5 : 1) * (ratio - 1) + 0.1 * ((p.rr || 4) - 4) + 0.02 * decorCount(p) + (c.hunt && x.disc ? 0.1 : 0);
+      P = Math.min(0.95, Math.max(0.05, P));
+      if (c.pers === 'picky' && (p.rr || 4) < 3.5) P *= 0.5;
+      if (p.lvl === 'starter' && ratio <= 2) P = Math.max(P, 0.6);
+      P = Math.min(0.95, (P + (feat(p, 'pets') ? petBonus(p, v.d) : 0)) * seasonBoost(cat, v.d));      // v12: happy pets and the season's category
+      if (ev) P = Math.min(0.95, P * ev.m);
+      if (rng() > P) { lose(v, 'price', x); continue; }
+      // 3. how many, within the hidden budget
+      lines = [{ x, q: itemDeal(x) && x.qty >= 3 && rng() < 0.5 ? 3 : x.qty >= 2 && rng() < 0.25 ? 2 : 1 }];
+      if (L.v[1] >= 3 && rng() < 0.2) {
+        const others = SHOW.filter(y => y !== x && y.qty > 0 && y.cat !== 'lux');
+        if (others.length) lines.push({ x: pickR(others, rng), q: 1 });
+      }
     }
     const B = cpuBudget(c, v.d), sum = () => rnd(lines.reduce((a, l) => a + unitLocal(l.x) * l.q - freeOf(l.x, l.q, unitLocal(l.x)), 0));
-    while (lines.length && sum() > B.left) { const l = lines[lines.length - 1]; if (l.q > 1) l.q--; else lines.pop(); }
+    while (cat !== 'lux' && lines.length && sum() > B.left) { const l = lines[lines.length - 1]; if (l.q > 1) l.q--; else lines.pop(); }
     if (!lines.length) { lose(v, 'budget', x); continue; }
+    const wl = lines.filter(l => l.x.cat === 'elec' && l.x.war && rng() < WAR.take), war = rnd(wl.reduce((a, l) => a + unitLocal(l.x) * l.q * WAR.pct / 100, 0));   // v35: the customer takes the warranty
     // 4. the order (paid now, delivered by the kid)
     const sub = sum(), cp = c.hunt && feat(p, 'invoice') && feat(p, 'coupons') && p.coupons.length && rng() < 0.3 ? pickR(p.coupons, rng) : null;
-    const pct = cp ? cp.pct : 0, disc = rnd(sub * pct / 100), count = lines.reduce((a, l) => a + l.q, 0), freeDel = feat(p, 'fee') && freeDelOk(p, count, c), fee = feat(p, 'fee') && !freeDel ? lp(1.5) : 0, total = rnd(sub - disc + fee);
+    const pct = cp ? cp.pct : 0, disc = rnd(sub * pct / 100), count = lines.reduce((a, l) => a + l.q, 0), freeDel = feat(p, 'fee') && freeDelOk(p, count, c), fee = feat(p, 'fee') && !freeDel ? lp(1.5) : 0, total = rnd(sub - disc + fee + war);
     const free = rnd(lines.reduce((a, l) => a + freeOf(l.x, l.q, unitLocal(l.x)), 0));
     p.seq = (p.seq || 0) + 1;
     const o = {
@@ -108,12 +122,13 @@ async function cpuCatchUp0(p) {
       sub, free, freeDel, disc, pct, code: cp ? cp.code : '', total, cur: curCode(), xp: 0, cost: rnd(lines.reduce((a, l) => a + costOf(l.x) * l.q, 0)), fee,
       status: 'ordered', day: v.d, ts: v.t, review: null, tip: 0, tipc: 1
     };
+    if (war) { o.war = war; if (rng() < WAR.claim) (p.wq = Array.isArray(p.wq) ? p.wq : []).push({ due: v.t + WAR.days * 864e5, c: costOf(wl[0].x), n: wl[0].x.name, cn: c.name }); }
     lines.forEach(l => { l.x.qty -= l.q; touchedP.add(l.x); });
     helperFill(p).forEach(x => touchedP.add(x));                    // v24: helper 1 fills shelves under 3
     if (h2 && dayN[v.d] % 2 === 1) { o.h2 = 1; hlog(p, 'h2', 'o'); hlog(p, 'h2', 's', total); }
     if (v.ad) o.ad = v.ad;                                           // v25: this customer came because of an ad   // v24: every second robot order is served at the second counter
-    B.left = Math.max(0, rnd(B.left - total)); c.orders = (c.orders || 0) + 1; c.spent = rnd((c.spent || 0) + total); touchedC.add(c);
-    res.cash = rnd(res.cash + earn(p, total, 'sale'));
+    if (cat !== 'lux') B.left = Math.max(0, rnd(B.left - total)); c.orders = (c.orders || 0) + 1; c.spent = rnd((c.spent || 0) + total); touchedC.add(c);
+    res.cash = rnd(res.cash + earn(p, rnd(total - war), 'sale') + earn(p, war, 'war'));
     p.st.rev = rnd(p.st.rev + total); p.st.sold += count; p.st.orders++;
     track('items', count); track('order', 1); if (count >= 3) track('big', 1);
     res.orders.push(o); dayN[v.d]++; pending++;
@@ -204,7 +219,7 @@ function missedHtml(day) {
 function startInvoice(o) {
   const p = S.cur, stages = ['sum'];
   if (feat(p, 'profitQ')) stages.push('profit');
-  S.pay = { inv: o, stages, hard: true, sub: o.sub, free: o.free || 0, freeDel: !!o.freeDel, total: o.total, disc: o.disc, pct: o.pct, fee: o.fee, cost: o.cost, bill: 0, ok: 0, asked: 0, res: [] };
+  S.pay = { inv: o, stages, hard: true, sub: o.sub, free: o.free || 0, freeDel: !!o.freeDel, total: o.total, disc: o.disc, pct: o.pct, fee: o.fee, war: o.war || 0, cost: o.cost, bill: 0, ok: 0, asked: 0, res: [] };
   enterStage(0);
 }
 async function finishInvoice() {
@@ -247,8 +262,8 @@ function reportTip(w) {
 }
 /* v24/v25: the real profit of the week, from the cash book: what came in (sales, tips) and every cost (stock, rent, electricity, wages, ads, the loan);
    the money per m2 of floor; what the helpers did. (The money borrowed from the bank is not profit.) */
-const REAL_IN = ['sale', 'tip', 'lgsale', 'lgtip'], REAL_OUT = ['stock', 'restock', 'rent', 'power', 'wage', 'ad', 'loan', 'lgbuy', 'lgwage', 'lgrent'];   // v28: the lounge too (v30: its wages and rent)
-const SHOP_K = ['sale', 'tip', 'stock', 'restock', 'rent', 'power', 'wage', 'ad'], LG_K = ['lgsale', 'lgtip', 'lgbuy', 'lgwage', 'lgrent'];
+const REAL_IN = ['sale', 'tip', 'war', 'lgsale', 'lgtip'], REAL_OUT = ['stock', 'restock', 'repair', 'rent', 'power', 'wage', 'ad', 'loan', 'lgbuy', 'lgwage', 'lgrent'];   // v28: the lounge too (v30: its wages and rent)
+const SHOP_K = ['sale', 'tip', 'war', 'stock', 'restock', 'repair', 'rent', 'power', 'wage', 'ad'], LG_K = ['lgsale', 'lgtip', 'lgbuy', 'lgwage', 'lgrent'];
 const realOn = p => staffOn(p) || !!(p && p.lg && p.lg.own);
 function realWeek(p, led, end) {
   const days = [0, 1, 2, 3, 4, 5, 6].map(i => addDays(end, -i)), c = {};
@@ -262,12 +277,12 @@ function realWeek(p, led, end) {
 function realHtml(p, led, end) {
   const R = realWeek(p, led, end), P = realWeek(p, led, addDays(end, -7)), c = R.c, tr = (a, b) => a > b ? ' 📈' : a < b ? ' 📉' : '';
   const sz = LSIZE[Math.max(0, Math.min(2, p.room.sz | 0))], who = HELPERS.filter(h => helperOf(p, h[0])).map(h => esc(helperName(p, h[0]))).join(', ');
-  const E = { sale: '🛒', tip: '💛', stock: '📦', rent: '🏠', power: '💡', wage: '👥', ad: '📣', loan: '🏦', lgsale: '🍽️', lgtip: '💛', lgbuy: '🥣', lgwage: '👥', lgrent: '🏠' };
+  const E = { sale: '🛒', tip: '💛', war: '🛡️', repair: '🔧', stock: '📦', rent: '🏠', power: '💡', wage: '👥', ad: '📣', loan: '🏦', lgsale: '🍽️', lgtip: '💛', lgbuy: '🥣', lgwage: '👥', lgrent: '🏠' };
   const note = { rent: t('szDim', { a: bdi((sz[0] + 4.1).toFixed(1)), b: bdi((sz[1] + 3.1).toFixed(1)) }), wage: who };
   const row = (k, v) => v ? '<div class="tot"><span>' + E[k] + ' ' + t('rl_' + k) + (note[k] ? ' <small class="muted">(' + note[k] + ')</small>' : '') + '</span><b class="' + (v < 0 ? 'neg' : 'pos') + '">' + bdi((v > 0 ? '+' : '−') + money(Math.abs(v))) + '</b></div>' : '';
   const h2 = helperOf(p, 'h2');
   const sgn = v => bdi((v > 0 ? '+' : v < 0 ? '−' : '') + money(Math.abs(v))), sub = (k, v) => '<div class="tot bizsub"><span>' + t(k) + '</span><b class="' + (v < 0 ? 'neg' : 'pos') + '">' + sgn(v) + '</b></div>';
-  const shopRows = row('sale', c.sale) + row('tip', c.tip) + row('stock', rnd(c.stock + c.restock)) + ['rent', 'power', 'wage', 'ad'].map(k => row(k, c[k])).join('');
+  const shopRows = row('sale', c.sale) + row('tip', c.tip) + row('war', c.war) + row('stock', rnd(c.stock + c.restock)) + row('repair', c.repair) + ['rent', 'power', 'wage', 'ad'].map(k => row(k, c[k])).join('');
   const lgRows = ['lgsale', 'lgtip', 'lgbuy', 'lgwage', 'lgrent'].map(k => row(k, c[k])).join('');
   const win = R.shop && R.lg && R.shop !== R.lg && Math.max(R.shop, R.lg) > 0 ? '<p class="small">🏆 ' + t('bizWin', { n: t(R.shop > R.lg ? 'bizShop' : 'bizLounge') }) + '</p>' : '';
   return '<h3 class="sech">💼 ' + t('realT') + '</h3>' +

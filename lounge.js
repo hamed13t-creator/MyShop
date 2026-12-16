@@ -54,12 +54,12 @@ const LG_STAFF = [['w1', 'waiter', 0, 2], ['c1', 'cook', 15, 3]];   // id, job, 
 const LG_TERR = { usd: 80, need: 30, tables: 2 };
 const LG_RENT = { usd: 5, terr: 2 };                                    // USD a week (the terrace adds to it)
 const LG_COOK = 8;                                                      // lounge seconds the cook takes for one dish
-const lgNT = p => LG_TABLES + (p.lg && p.lg.terr ? LG_TERR.tables : 0);
+const lgNT = p => { const q = lgGeo(p); return q.nIn + q.nT; };                     // v35: the bigger lounge has more tables (and its terrace too)
 const lgHired = (p, id) => !!(p.lg && p.lg.staff && p.lg.staff[id]);
 const lgWorks = (p, id) => lgHired(p, id) && p.lg.staff[id].home !== p.lg.day;
 const lgWage = id => lp(LG_STAFF.find(s => s[0] === id)[3]);
 const lgServedN = p => (p.st && p.st.lg) | 0;
-const lgRentOf = p => p && p.lg && p.lg.own ? lp(LG_RENT.usd + (p.lg.terr ? LG_RENT.terr : 0)) : 0;
+const lgRentOf = p => p && p.lg && p.lg.own ? lp(LG_RENT.usd + (p.lg.terr ? LG_RENT.terr : 0) + LG_SZ.slice(0, lgGeo(p).sz).reduce((a, z) => a + z[2], 0)) : 0;   // v35: a bigger lounge pays more rent
 const lgWageDue = p => rnd(LG_STAFF.filter(s => lgWorks(p, s[0])).reduce((a, s) => a + lgWage(s[0]), 0));
 function lgStaffLook(p, id) {          // the helper's look (always the same for this profile); the cook wears a chef's hat
   const P = window.PEOPLE; if (!P || !P.normLook) return null;
@@ -279,7 +279,7 @@ function lgPanelHtml(p, noClock) {
   return (noClock ? '' : lgClockHtml(p)) + (g.done ? '<button class="btn big gold" data-act="lgDay">🌙 ' + t('lgSeeDay') + '</button>' : '') +
     '<div class="whlist">' + g.tables.map(row).join('') + '</div>' +
     '<div class="lgacts"><button class="btn sm blue" data-act="lgMenu">📋 ' + t('lgMenuT') + '</button><button class="btn sm" data-act="lgPantry">🧺 ' + t('lgPantryT') + '</button>' +
-    '<button class="btn sm ghost" data-act="lgDecor">🎨 ' + t('lgDecB') + '</button><button class="btn sm ghost" data-act="lgStaff">👥 ' + t('lgStaffB') + lgStaffPics(p) + '</button>' + (g.terr ? '' : '<button class="btn sm ghost" data-act="lgTerr">⛱️ ' + t('lgTerrT') + '</button>') + '</div>' +
+    '<button class="btn sm ghost" data-act="lgDecor">🎨 ' + t('lgDecB') + '</button><button class="btn sm ghost" data-act="lgStaff">👥 ' + t('lgStaffB') + lgStaffPics(p) + '</button>' + (g.terr ? '' : '<button class="btn sm ghost" data-act="lgTerr">⛱️ ' + t('lgTerrT') + '</button>') + (lgGeo(p).sz < LG_SZ.length ? '<button class="btn sm ghost" data-act="lgSz">📐 ' + t('lgSzB') + '</button>' : '') + '</div>' +
     '<div class="whcap lgtoday"><b>' + t('lgTodayT') + '</b><div class="lgstats"><span>🍽️ ' + bdi(String(td.n)) + '</span><span>🛒 ' + money(td.sales) + '</span><span>💛 ' + money(td.tips) + '</span><span>🥣 −' + money(td.used) + '</span>' + (td.lost ? '<span>😠 ' + bdi(String(td.lost)) + '</span>' : '') + (lgWageDue(p) ? '<span>👥 −' + money(lgWageDue(p)) + '</span>' : '') + '</div></div>';
 }
 function lgSaleHtml(p) {
@@ -419,6 +419,18 @@ function lgTerrHtml(p) {
     '<button class="btn ghost" data-act="closeSheet">' + t('lgClose') + '</button></div>';
 }
 
+/* v35: a bigger lounge (like the shop room): 2 more tables each time, the second one also doubles the terrace */
+function lgSzHtml(p) {
+  const q = lgGeo(p), nx = LG_SZ[q.sz]; if (!nx) return '<div class="lgsh" data-k="sz"><h2>📐 ' + t('lgSzT') + '</h2><p>' + t('lgSzMax') + '</p><button class="btn ghost" data-act="closeSheet">' + t('lgClose') + '</button></div>';
+  const price = lp(nx[0]), lock = level(p) < nx[1];
+  return '<div class="lgsh" data-k="sz"><h2>📐 ' + t('lgSzT') + '</h2><p>' + t('lgSzH' + (q.sz + 1), { n: bdi(String(q.nIn)), m: bdi(String(q.nIn + 2)) }) + '</p>' +
+    '<div class="tot"><span>🪑 ' + t('lgSzNow') + '</span><b>' + bdi(String(q.nIn + q.nT)) + ' → ' + bdi(String(q.nIn + 2 + (q.terr && q.sz + 1 >= 2 ? 4 : q.nT))) + '</b></div>' +
+    '<p class="small muted">🏠 ' + t('lgSzRent', { n: money(lp(nx[2])) }) + '</p>' +
+    (lock ? '<button class="btn big" disabled>🔒 ' + t('level', { n: nx[1] }) + '</button>'
+      : '<button class="btn big gold" data-act="lgSzBuy">' + t('lgSzBuyB', { n: money(price) }) + '</button>' + (p.cash < price ? '<p class="muted small center">' + t('lgSave', { n: money(rnd(price - p.cash)) }) + '</p>' : '')) +
+    '<button class="btn ghost" data-act="closeSheet">' + t('lgClose') + '</button></div>';
+}
+
 /* ---------- taps ---------- */
 const lgSave = () => saveP().catch(failToast);
 function lgAnsOk(v, want) { return isFinite(v) && Math.abs(v - want) <= minUnit() * 1.01 + 1e-9; }
@@ -536,6 +548,15 @@ Object.assign(ACT, {
     delete g.staff[d.id]; if (d.id === 'c1') g.ck = null; if (d.id === 'w1') g.wt = null; sfx.tick(); await lgSave(); sheet(lgStaffHtml(p)); lgRefresh();
   },
   lgTerr() { sheet(lgTerrHtml(S.cur)); },
+  lgSz() { sheet(lgSzHtml(S.cur)); },
+  async lgSzBuy() {
+    const p = S.cur, g = p.lg, q = lgGeo(p), nx = LG_SZ[q.sz]; if (!g.own || !nx || level(p) < nx[1]) return;
+    const price = lp(nx[0]); if (p.cash < price) { toast(t('notEnough'), '⚠️'); sfx.err(); return; }
+    pay(p, price, 'decor'); p.st.decor++; g.sz = q.sz + 1;
+    g.tables.splice(q.nIn, 0, null, null);                                                       // the new indoor tables come before the terrace ones
+    lgDec(p); lgNorm(p); sfx.star(); checkBadges();
+    await lgSave(); closeSheet(); render(); toast(t('lgSzGot', { n: bdi(String(lgNT(p))) }), '📐');
+  },
   async lgTerrBuy() {
     const p = S.cur, g = p.lg; if (!g.own || g.terr || lgServedN(p) < LG_TERR.need) return;
     const price = lp(LG_TERR.usd); if (p.cash < price) { toast(t('notEnough'), '⚠️'); sfx.err(); return; }

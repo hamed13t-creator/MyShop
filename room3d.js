@@ -286,6 +286,13 @@ const TOY = {
     const b = add(CYL(.02, .02, .45, 6), M(c), .08, .26, -.05, g); b.rotation.z = -.6; },
   games: (g, c) => { add(RB(.46, .12, .26, .06), M(c), 0, .1, 0, g); [-1, 1].forEach(s => add(SPH(.1, 10, 8), M(c), s * .19, .1, .03, g).scale.y = .7); add(CYL(.035, .035, .04, 8), M('#fff'), -.15, .17, 0, g); [[.12, 0], [.18, .05], [.18, -.05]].forEach(([x, z], i) => add(SPH(.03, 6, 4), M(['#FFD23F', '#4D9BFF', '#FF4D6D'][i]), x, .17, z, g)); },
   other: (g, c) => { add(RB(.4, .36, .36, .08), M(c), 0, .18, 0, g); add(RB(.08, .38, .38, .02), M('#fff'), 0, .18, 0, g); add(TOR(.07, .03, 6, 12), M('#fff'), 0, .4, 0, g); },
+  // v35: cold food (a milk carton and an ice cream cup), electronics (a phone on its stand), luxuries (a jewel box with a diamond)
+  cold: (g, c) => { add(RB(.2, .34, .2, .02), M('#FFFFFF'), -.1, .17, 0, g); add(RB(.2, .1, .2, .02), M(c), -.1, .39, 0, g); add(RB(.21, .08, .21, .01), M(c), -.1, .22, 0, g);
+    add(CYL(.1, .08, .14, 14), M('#F4A3B5'), .14, .07, .02, g); add(SPH(.1, 12, 10), M('#FFF1D6'), .14, .18, .02, g); add(SPH(.07, 10, 8), M(c), .14, .26, .02, g); },
+  elec: (g, c) => { add(RB(.36, .04, .24, .02), M('#334155'), 0, .02, 0, g); const ph = grp(0, .04, -.03, g); ph.rotation.x = -.25;
+    add(RB(.3, .5, .045, .04), M('#1F2937'), 0, .25, 0, ph); add(RB(.25, .42, .01, .01), GLOW(c), 0, .26, .026, ph); add(SPH(.015, 6, 4), M('#9CA3AF'), 0, .045, .026, ph); },
+  lux: (g, c) => { add(RB(.36, .18, .28, .04), M(c), 0, .09, 0, g); add(RB(.38, .05, .3, .02), M('#D4AF37', { metalness: .8, roughness: .25 }), 0, .2, 0, g);
+    const d = add(geo('lxgem', () => new THREE.OctahedronGeometry(.11, 0)), M('#DFF6FF', { metalness: .2, roughness: .05, emissive: '#7DD3FC', emissiveIntensity: .35 }), 0, .34, 0, g); d.scale.y = 1.3; },
 };
 const DESK = {
   counter_bag: g => { add(RB(.34, .4, .18, .04), M('#FF8FB1'), 0, .2, 0, g); add(TOR(.09, .02, 6, 14, Math.PI), M('#C2185B'), 0, .4, 0, g); },
@@ -507,6 +514,16 @@ const FMODEL = {
   fridge: g => { add(RB(1.3, 2.3, .1, .04), M('#F8FAFC'), 0, 1.15, -.4, g); [-.6, .6].forEach(x => add(RB(.1, 2.3, .9, .04), M('#F8FAFC'), x, 1.15, 0, g)); add(RB(1.3, .3, .9, .06), M('#F8FAFC'), 0, .15, 0, g);
     add(RB(1.3, .35, .92, .06), M('#E63946'), 0, 2.33, 0, g); const bk = plane(1.1, 1.9, null, g); bk.material = GLOW('#CFF4FF'); bk.position.set(0, 1.25, -.34);
     [.35, .95, 1.55].forEach(y => add(RB(1.1, .04, .7, .01), M('#94A3B8'), 0, y, .02, g)); signPlane(g, 1.0, .26, '❄ ' + t('coldT'), null, '#FFFFFF', 0, 2.33, .47); },
+  luxc: g => {                                     // v35: the luxury corner: a red carpet, a glass showcase with gold trim, a spotlight
+    add(RB(2.0, .02, 1.5, .01), M('#9B1B30'), 0, .012, .05, g); [-1, 1].forEach(s => add(RB(2.0, .025, .08, .01), M('#D4AF37'), 0, .014, .05 + s * .7, g));
+    const gold = M('#D4AF37', { metalness: .8, roughness: .25 });
+    add(RB(1.6, .85, .62, .04), M('#2B1B2E'), 0, .425, 0, g); add(RB(1.66, .05, .68, .02), gold, 0, .87, 0, g); add(RB(1.66, .05, .68, .02), gold, 0, 1.62, 0, g);
+    [[-.8, -.3], [.8, -.3], [-.8, .3], [.8, .3]].forEach(([x, z]) => add(RB(.04, .75, .04, .01), gold, x, 1.245, z, g));
+    const gl = add(RB(1.58, .72, .6, .02), own(new THREE.MeshStandardMaterial({ color: '#E8F7FF', transparent: true, opacity: .22, roughness: .05, metalness: .1 })), 0, 1.25, 0, g); gl.material.userData.keep = true;
+    add(RB(1.5, .03, .5, .01), M('#F5EBDD'), 0, .9, 0, g);
+    add(CYL(.025, .025, 1.5, 8), gold, .95, 2.35, -.45, g); const lm = grp(.95, 3.1, -.45, g); lm.rotation.z = .6; add(CONE(.16, .26, 14), M('#1F2937'), 0, 0, 0, lm); add(SPH(.07, 8, 6), GLOW('#FFF6D5'), 0, -.12, 0, lm);
+    const cone = add(geo('lxbeam', () => new THREE.ConeGeometry(.75, 1.9, 24, 1, true)), own(new THREE.MeshBasicMaterial({ color: '#FFF3C4', transparent: true, opacity: .1, depthWrite: false, side: THREE.DoubleSide })), .35, 2.0, -.2, g); cone.rotation.z = .55; cone.material.userData.keep = true;
+    signPlane(g, 1.2, .26, '💎 ' + t('luxT'), '#2B1B2E', '#F7D77A', 0, 1.8, .32); },
   stand: (g, W) => { add(RB(1.8, .8, .9, .06), W.body, 0, .4, 0, g); add(RB(1.9, .08, 1.0, .03), W.light, 0, .84, 0, g); add(RB(1.8, .46, .42, .04), W.frame, 0, 1.07, -.25, g);
     [-1, 1].forEach(s => add(CYL(.03, .03, 1.3, 8), W.frame, s * .88, 1.5, -.45, g));
     for (let i = 0; i < 5; i++) add(RB(.39, .07, .7, .02), M(i % 2 ? '#FFFFFF' : '#2A9D8F'), -.78 + i * .39, 2.12, -.2, g).rotation.x = .3; },
@@ -529,6 +546,7 @@ const FSLOT = {
   side2: j => { const [a, b, c] = SIDE_P(j); return { pos: [a + 3.7, b, c + .35], ry: Math.PI / 2, s: 1.2, bs: 1.0, lip: [.53, b - .02, c + .45, Math.PI / 2] }; },
   island: j => { const s = j < 6 ? 1 : -1, y = [1.18, .58][(j % 6) >> 0 < 3 ? 0 : 1], x = -.85 + (j % 3) * .85, ry = s > 0 ? 0 : Math.PI; return { pos: [x, y, s * .3], ry, s: .9, bs: .85, lip: [x, y - .05, s * .535, ry] }; },
   fridge: j => { const y = [1.55, .95, .35][(j / 3) | 0], x = -.36 + (j % 3) * .36; return { pos: [x, y + .03, .02], ry: 0, s: .62, bs: .6, lip: [x, y - .045, .385, 0], ls: .62 }; },
+  luxc: j => { const x = -.57 + j * .38; return { pos: [x, .92, -.02], ry: 0, s: .7, bs: .55, lip: [x, .62, .315, 0], ls: .6 }; },
   stand: j => { const back = j >= 3, x = -.6 + (j % 3) * .6; return back ? { pos: [x, 1.3, -.25], ry: 0, s: .75, bs: .72, lip: [x, 1.24, -.035, 0], ls: .8 } : { pos: [x, .88, .25], ry: 0, s: .75, bs: .72, lip: [x, .66, .456, 0], ls: .8 }; },
   basket: j => { const x = j % 2 ? .18 : -.18, z = j < 2 ? .14 : -.14; return { pos: [x, .6, z], ry: 0, s: .5, bs: .45, lip: [j % 2 ? .135 : -.135, j < 2 ? .44 : .27, .47, 0], ls: .5 }; },
 };
@@ -715,18 +733,19 @@ function lgBand(g, id, len, x, z, ry) {                 // the lower wall (zelli
 }
 function buildLounge(p) {
   const g = grp(), eve = isEve(), own0 = p.lg && p.lg.own, terr = !!(own0 && p.lg.terr), dc = lgDec(p);       // v33: the lounge's own decor
-  LG_T3 = lgTabsOf(p).concat(LG_T3.slice(lgTabsOf(p).length)); LGL = { tabs: dc.tabs.map(a => a.slice()), fl: dc.fl.map(o => Object.assign({}, o)), wl: dc.wl.map(o => Object.assign({}, o)) }; LGTERR = terr; lgPaths.clear();
-  add(RB(8.5, .6, 6.5, .3), M('#9C6B43'), 0, -.3, 0, g);
-  const fc = LG_FLOORC[dc.floor] || LG_FLOORC.checker, ft = floorTex(dc.floor, fc[0], fc[1]); if (dc.floor === 'checker') ft.repeat.set(4, 3);
-  const f = new THREE.Mesh(geo('pllgf', () => new THREE.PlaneGeometry(8, 6)), own(new THREE.MeshStandardMaterial({ map: ft, roughness: dc.floor === 'marble' ? .35 : .8 }))); f.rotation.x = -Math.PI / 2; f.position.y = .004; f.receiveShadow = true; g.add(f);
+  const Q = LGG, X1 = Q.x1, FW = X1 + 4, RW = X1 - 3.25;                                            // v35: the lounge grows to the right (X1), the terrace follows it
+  LGL = lgLayOf(dc); LG_T3 = lgTabsAll(LGL, terr).map(a => a.slice()); LGTERR = terr; lgPaths.clear();
+  add(RB(FW + .5, .6, 6.5, .3), M('#9C6B43'), (X1 - 4) / 2, -.3, 0, g);
+  const fc = LG_FLOORC[dc.floor] || LG_FLOORC.checker, ft = floorTex(dc.floor, fc[0], fc[1]); if (dc.floor === 'checker') ft.repeat.set(FW / 2, 3); else if (FW > 8.5) { ft.wrapS = THREE.RepeatWrapping; ft.repeat.x *= FW / 8; }
+  const f = new THREE.Mesh(geo('pllgf' + FW, () => new THREE.PlaneGeometry(FW, 6)), own(new THREE.MeshStandardMaterial({ map: ft, roughness: dc.floor === 'marble' ? .35 : .8 }))); f.rotation.x = -Math.PI / 2; f.position.set((X1 - 4) / 2, .004, 0); f.receiveShadow = true; g.add(f);
   const wc = dc.wc || '#F6E7D0', wc2 = dc.wc ? shade(col(dc.wc), .95) : '#EFD9BA';
   // the back wall with the door opening (x 2.15 .. 3.25, up to 2.5 m); the left wall with two windows
-  add(RB(6.15, 4.2, .3, .1), M(wc), -.925, 2.1, -3.2, g); add(RB(.75, 4.2, .3, .1), M(wc), 3.625, 2.1, -3.2, g); add(RB(1.1, 1.7, .3, .05), M(wc), 2.7, 3.35, -3.2, g);
+  add(RB(6.15, 4.2, .3, .1), M(wc), -.925, 2.1, -3.2, g); add(RB(RW, 4.2, .3, .1), M(wc), 3.25 + RW / 2, 2.1, -3.2, g); add(RB(1.1, 1.7, .3, .05), M(wc), 2.7, 3.35, -3.2, g);
   add(RB(.3, 4.2, 6.5, .1), M(wc2), -4.2, 2.1, 0, g);
-  if (dc.wall !== 'paint') [[6.15, 4.2, -.925, 2.1, wc], [.75, 4.2, 3.625, 2.1, wc], [1.1, 1.7, 2.7, 3.35, wc], [6.5, 4.2, 0, 2.1, wc2, 1]].forEach(([w, h, u, y, c, l]) => {   // v33: wallpaper on the inner faces
+  if (dc.wall !== 'paint') [[6.15, 4.2, -.925, 2.1, wc], [RW, 4.2, 3.25 + RW / 2, 2.1, wc], [1.1, 1.7, 2.7, 3.35, wc], [6.5, 4.2, 0, 2.1, wc2, 1]].forEach(([w, h, u, y, c, l]) => {   // v33: wallpaper on the inner faces
     const q = new THREE.Mesh(new THREE.PlaneGeometry(w, h), own(new THREE.MeshStandardMaterial({ color: '#fff', roughness: .9, map: pattern(dc.wall, c, w, h, [w / 2.1, h / 2.1]) }))); q.geometry.userData.own = true;
     if (l) { q.position.set(-4.045, y, u); q.rotation.y = Math.PI / 2; } else q.position.set(u, y, -3.045); q.receiveShadow = true; g.add(q); });
-  if (dc.dado) { lgBand(g, dc.dado, 6.1, -.95, -3.03, 0); lgBand(g, dc.dado, .75, 3.625, -3.03, 0); lgBand(g, dc.dado, 6, -4.03, 0, Math.PI / 2); }
+  if (dc.dado) { lgBand(g, dc.dado, 6.1, -.95, -3.03, 0); lgBand(g, dc.dado, RW, 3.25 + RW / 2, -3.03, 0); lgBand(g, dc.dado, 6, -4.03, 0, Math.PI / 2); }
   // outside the door: the street
   const st = new THREE.Mesh(geo('pllgs', () => new THREE.PlaneGeometry(1.2, 2.6)), own(new THREE.MeshBasicMaterial({ map: tex(64, 128, (q, w, h) => { const gr = q.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, eve ? '#2B3A6B' : '#8FD0FF'); gr.addColorStop(.6, eve ? '#47507A' : '#CFEFFF'); gr.addColorStop(.61, '#7FB069'); gr.addColorStop(1, '#5E8C4A'); q.fillStyle = gr; q.fillRect(0, 0, w, h); }) })));
   st.position.set(2.7, 1.25, -3.3); g.add(st);
@@ -750,14 +769,14 @@ function buildLounge(p) {
   [[-1.25, '#F4A261'], [-1.05, '#2A9D8F']].forEach(([x, cl]) => { add(CYL(.09, .09, .3, 12), own(new THREE.MeshStandardMaterial({ color: cl, transparent: true, opacity: .75 })), x, 1.23, .05, c).material.userData.keep = true; add(CYL(.095, .095, .04, 12), M('#9CA3AF'), x, 1.4, .05, c); });
   [1.75, 2.35].forEach(y => { add(RB(2.6, .06, .32, .02), M('#8B5A33'), -2.3, y, -2.85, g); for (let i = 0; i < 7; i++) { const x = -3.4 + i * .37, k = (i + y * 10) % 3 | 0; if (k === 0) { add(CYL(.08, .065, .14, 12), M(['#FFFFFF', '#E9C46A', '#2A9D8F'][i % 3]), x, y + .1, -2.85, g); } else if (k === 1) add(CYL(.07, .07, .22, 10), M(['#F4A261', '#E76F51', '#90BE6D'][i % 3]), x, y + .14, -2.85, g); else add(RB(.22, .2, .16, .03), M('#C8A06A'), x, y + .13, -2.85, g); } });
   // the tables with two chairs each, a lamp above each
-  if (terr) buildTerrace(g);                                                                           // v30
-  G.lgTabs = LG_T3.slice(0, terr ? 6 : 4).map(([x, z], i) => { const tb = part(grp(x, 0, z, g)), cl = dc.cloth || ['#FFFFFF', '#FDE2E4', '#E0F2F1', '#FFF3C4', '#FFFFFF', '#FFF3C4'][i];
+  if (terr) buildTerrace(g, X1, Q.tw);                                                                 // v30 (v35: it moves and grows with the lounge)
+  G.lgTabs = LG_T3.map(([x, z], i) => { const tb = part(grp(x, 0, z, g)), cl = dc.cloth || ['#FFFFFF', '#FDE2E4', '#E0F2F1', '#FFF3C4', '#FFFFFF', '#FFF3C4'][i % 6];
     add(CYL(.56, .56, .06, 24), M('#B7794A'), 0, .76, 0, tb); add(CYL(.6, .6, .02, 24), M(cl), 0, .8, 0, tb); add(CYL(.06, .08, .72, 10), M('#5B3A23'), 0, .38, 0, tb); add(CYL(.3, .32, .04, 16), M('#5B3A23'), 0, .02, 0, tb);
     add(CYL(.05, .05, .1, 8), M('#FFFFFF'), .18, .86, -.18, tb); add(SPH(.06, 8, 6), M('#E63946'), .18, .95, -.18, tb);               // a little flower in a vase
     [0, 1, 2, 3].forEach(s => { const [cx, cz, cr] = lgSeat(i, s), ch = grp(cx - x, 0, cz - z, tb); ch.rotation.y = cr - Math.PI / 2;
       add(RB(.46, .07, .46, .03), M('#C98B4F'), 0, .46, 0, ch); add(RB(.07, .55, .46, .03), M('#8B5A33'), -.22, .78, 0, ch);
       [[-.19, -.19], [.19, -.19], [-.19, .19], [.19, .19]].forEach(([a, b]) => add(CYL(.025, .025, .44, 6), M('#5B3A23'), a, .22, b, ch)); });
-    if (i >= 4) { add(CYL(.03, .03, 1.6, 8), M('#F2E8CF'), 0, 1.6, 0, tb); const pc = i === 4 ? '#E76F51' : '#2A9D8F';   // v30: a parasol over the terrace tables
+    if (i >= Q.nIn) { add(CYL(.03, .03, 1.6, 8), M('#F2E8CF'), 0, 1.6, 0, tb); const pc = (i - Q.nIn) % 2 ? '#2A9D8F' : '#E76F51';   // v30: a parasol over the terrace tables
       for (let k = 0; k < 8; k++) { const sg = add(geo('lgpar' + k, () => new THREE.ConeGeometry(1.15, .42, 3, 1, true, k * Math.PI / 4, Math.PI / 4)), M(k % 2 ? '#FFFFFF' : pc, { side: THREE.DoubleSide }), 0, 2.55, 0, tb); sg.castShadow = true; } add(SPH(.06, 8, 6), M(pc), 0, 2.78, 0, tb); }
     else { const lmp = grp(0, 3.95, 0, tb); add(CYL(.01, .01, .5, 4), M('#374151'), 0, .25, 0, lmp); add(CONE(.28, .25, 16), M('#E9C46A'), 0, -.05, 0, lmp); add(SPH(.08, 8, 6), GLOW('#FFE8A8'), 0, -.17, 0, lmp); }
     tb.userData.plates = part(grp(0, 0, 0, tb)); return tb; });
@@ -769,14 +788,14 @@ function buildLounge(p) {
 function lgPot(pl) { add(CYL(.24, .2, .4, 14), M('#E76F51'), 0, .2, 0, pl); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; add(SPH(.22, 10, 8), M(i % 2 ? '#2D6A4F' : '#40916C'), Math.cos(a) * .18, .62 + (i % 3) * .14, Math.sin(a) * .18, pl); } }
 function lgWallPose(w, o) { if (o.w === 'l') { w.position.set(-4.02, LG_WY, o.u); w.rotation.y = Math.PI / 2; } else { w.position.set(o.u, LG_WY, -3.02); w.rotation.y = 0; } }
 /* v30: the terrace on the open side: a wooden deck, a low white fence with flower boxes */
-function buildTerrace(g) {
-  const dk = grp(5.5, 0, 0, g);
-  add(RB(2.5, .6, 6.5, .1), M('#7A4A2A'), 0, -.3, 0, dk);
-  for (let i = 0; i < 12; i++) add(RB(2.44, .03, .5, .01), M(i % 2 ? '#C98B4F' : '#B7794A'), 0, .012, -3 + .27 + i * .54, dk);
-  const fc = M('#FFFFFF'); add(RB(.07, .06, 6.4, .02), fc, 1.2, .62, 0, dk); add(RB(2.45, .06, .07, .02), fc, 0, .62, -3.18, dk); add(RB(2.45, .06, .07, .02), fc, 0, .62, 3.18, dk);
-  for (let z = -3.1; z <= 3.15; z += .52) add(RB(.06, .62, .06, .01), fc, 1.2, .31, z, dk);
-  for (let x = -1.15; x <= 1.2; x += .52) { add(RB(.06, .62, .06, .01), fc, x, .31, -3.18, dk); add(RB(.06, .62, .06, .01), fc, x, .31, 3.18, dk); }
-  [-2.2, .9].forEach(z => { const b = grp(1.0, 0, z, dk); add(RB(.3, .3, 1.2, .04), M('#E76F51'), 0, .15, 0, b);
+function buildTerrace(g, X1, TW) {
+  X1 = X1 || 4; TW = TW || 2.75; const w = TW - .25, h = w / 2, dk = grp(X1 + .125 + h, 0, 0, g);
+  add(RB(w, .6, 6.5, .1), M('#7A4A2A'), 0, -.3, 0, dk);
+  for (let i = 0; i < 12; i++) add(RB(w - .06, .03, .5, .01), M(i % 2 ? '#C98B4F' : '#B7794A'), 0, .012, -3 + .27 + i * .54, dk);
+  const fc = M('#FFFFFF'); add(RB(.07, .06, 6.4, .02), fc, h - .05, .62, 0, dk); add(RB(w - .05, .06, .07, .02), fc, 0, .62, -3.18, dk); add(RB(w - .05, .06, .07, .02), fc, 0, .62, 3.18, dk);
+  for (let z = -3.1; z <= 3.15; z += .52) add(RB(.06, .62, .06, .01), fc, h - .05, .31, z, dk);
+  for (let x = -h + .1; x <= h - .05; x += .52) { add(RB(.06, .62, .06, .01), fc, x, .31, -3.18, dk); add(RB(.06, .62, .06, .01), fc, x, .31, 3.18, dk); }
+  [-2.2, .9].forEach(z => { const b = grp(h - .25, 0, z, dk); add(RB(.3, .3, 1.2, .04), M('#E76F51'), 0, .15, 0, b);
     for (let k = 0; k < 5; k++) { add(SPH(.13, 8, 6), M('#40916C'), 0, .36, -.45 + k * .22, b); add(SPH(.06, 8, 6), M(['#FFD166', '#F4A3B5', '#FFFFFF'][k % 3]), .05, .48, -.45 + k * .22, b); } });
 }
 /* the menu board above the counter: the meal time and its dishes with prices (drawn again when the meal time or a price changes) */
@@ -1072,8 +1091,8 @@ function sync() {
   if (G._lg) G._lg.visible = LGM; if (G._lgb) G._lgb.visible = LGM; diners.forEach(d => d.ps.forEach(o => { o.visible = LGM; })); lgStaff3.forEach(o => { o.visible = LGM; });
   if (LGM) {                                            // v28: the lounge
     if (G._wh) G._wh.visible = false;
-    LGB.x1 = p.lg && p.lg.own && p.lg.terr ? 6.75 : 4;                 // v30: the camera takes in the terrace
-    const ls = sig([p.lg && p.lg.own, p.lg && p.lg.terr, isEve(), S.lang, R3.light, p.lg && lgDec(p)]);           // v33: and its decor
+    const lq = p.lg ? (lgDec(p), LGG) : lgGeo(null); LGB.x1 = lq.terr ? lq.tx1 : lq.x1;                 // v30: the camera takes in the terrace (v35: and the bigger lounge)
+    const ls = sig([p.lg && p.lg.own, p.lg && p.lg.terr, p.lg && p.lg.sz, isEve(), S.lang, R3.light, p.lg && lgDec(p)]);           // v33: and its decor
     if (built.lg !== ls || !G._lg) { drop(G._lg); diners.forEach(d => d.ps.forEach(drop)); diners.clear(); G._lg = buildLounge(p); G._lg.userData.pk = 'lg'; scene.add(G._lg); built.lg = ls; RN.shadowMap.needsUpdate = true; R3.lastChanged = ['lg']; }
     const lm = p.lg && typeof lgMeal === 'function' ? lgMeal(Math.min(p.lg.t || 0, LG_DAY - 1)) : null, bs = sig([lm && lm.id, p.lg && p.lg.menu, S.lang, curCode(), document.dir]);
     if (built.lgb !== bs || !G._lgb) { drop(G._lgb); G._lgb = buildLgBoard(p); scene.add(G._lgb); built.lgb = bs; }
@@ -1225,21 +1244,23 @@ R3.petTap = el => { const q = pets.get(el.dataset.k); if (q) { q.hop = performan
 /* ---------- v33: the lounge's Arrange screen: tap a table, a plant or a wall thing and drag it; the ring is green when it fits, red when not ----------
    The rules are in lgdecor.js (lgFit); lounge.js shows the bar and saves the layout (R3.lgArrLay) when the kid taps Done. */
 const LED = { on: false, lay: null, sel: null, drag: null, undo: [], ok: true, why: '', mark: null };
-const lgObj = k => !k ? null : k[0] === 't' ? (G.lgTabs || [])[+k.slice(1)] : k[0] === 'f' ? (G.lgFl || [])[+k.slice(1)] : (G.lgWl || [])[+k.slice(1)];
-const lgBusyT = k => !!(k && k[0] === 't' && S.cur && S.cur.lg && S.cur.lg.tables[+k.slice(1)]);
-const lgCopy = L => ({ tabs: L.tabs.map(a => a.slice()), fl: L.fl.map(o => Object.assign({}, o)), wl: L.wl.map(o => Object.assign({}, o)) });
+const lgTk = k => k && (k[0] === 't' || k[0] === 'u');                                  // v35: 'u' = a terrace table
+const lgTi = k => +k.slice(1) + (k[0] === 'u' ? LGG.nIn : 0);
+const lgObj = k => !k ? null : lgTk(k) ? (G.lgTabs || [])[lgTi(k)] : k[0] === 'f' ? (G.lgFl || [])[+k.slice(1)] : (G.lgWl || [])[+k.slice(1)];
+const lgBusyT = k => !!(lgTk(k) && S.cur && S.cur.lg && S.cur.lg.tables[lgTi(k)]);
+const lgCopy = L => ({ tabs: L.tabs.map(a => a.slice()), tt: (L.tt || []).map(a => a.slice()), fl: L.fl.map(o => Object.assign({}, o)), wl: L.wl.map(o => Object.assign({}, o)) });
 function lgPut(k) {                                      // move the 3D thing to where the layout says
   const o = lgObj(k), i = +k.slice(1); if (!o) return;
-  if (k[0] === 't') { const [x, z] = LED.lay.tabs[i]; o.position.set(x, 0, z); LG_T3[i] = [x, z]; }
+  if (lgTk(k)) { const [x, z] = (k[0] === 'u' ? LED.lay.tt : LED.lay.tabs)[i]; o.position.set(x, 0, z); LG_T3[lgTi(k)] = [x, z]; }
   else if (k[0] === 'f') { const q = LED.lay.fl[i]; o.visible = !q.away; o.position.set(q.x, 0, q.z); }
   else { const q = LED.lay.wl[i]; o.visible = !q.away; lgWallPose(o, q); }
 }
-const lgAll = () => { LED.lay.tabs.forEach((_, i) => lgPut('t' + i)); LED.lay.fl.forEach((_, i) => lgPut('f' + i)); LED.lay.wl.forEach((_, i) => lgPut('w' + i)); };
-const lgKeys = () => LED.lay ? LED.lay.tabs.map((_, i) => 't' + i).concat(LED.lay.fl.map((o, i) => o.away ? '' : 'f' + i), LED.lay.wl.map((o, i) => o.away ? '' : 'w' + i)).filter(Boolean) : [];
+const lgAll = () => { LED.lay.tabs.forEach((_, i) => lgPut('t' + i)); if (LGTERR) LED.lay.tt.forEach((_, i) => lgPut('u' + i)); LED.lay.fl.forEach((_, i) => lgPut('f' + i)); LED.lay.wl.forEach((_, i) => lgPut('w' + i)); };
+const lgKeys = () => LED.lay ? LED.lay.tabs.map((_, i) => 't' + i).concat(LGTERR ? LED.lay.tt.map((_, i) => 'u' + i) : [], LED.lay.fl.map((o, i) => o.away ? '' : 'f' + i), LED.lay.wl.map((o, i) => o.away ? '' : 'w' + i)).filter(Boolean) : [];
 function lgMark() {
   if (LED.mark) { scene.remove(LED.mark); LED.mark.traverse(c => { if (c.geometry) c.geometry.dispose(); if (c.material) c.material.dispose(); }); LED.mark = null; }
   const k = LED.sel, o = lgObj(k); if (!LED.on || !o) return;
-  const c = LED.ok && !lgBusyT(k) ? EDC.ok : EDC.bad, g = new THREE.Group(), r = k[0] === 't' ? 1.15 : k[0] === 'f' ? .48 : .5;
+  const c = LED.ok && !lgBusyT(k) ? EDC.ok : EDC.bad, g = new THREE.Group(), r = lgTk(k) ? 1.15 : k[0] === 'f' ? .48 : .5;
   const fill = new THREE.Mesh(new THREE.CircleGeometry(r, 40), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .3, depthWrite: false, side: THREE.DoubleSide }));
   const ring = new THREE.Mesh(new THREE.RingGeometry(r, r + .08, 40), new THREE.MeshBasicMaterial({ color: '#FFFFFF', transparent: true, opacity: .95, depthWrite: false, side: THREE.DoubleSide }));
   g.add(fill, ring); fill.renderOrder = 5; ring.renderOrder = 6;
@@ -1255,10 +1276,10 @@ R3.lgArr = on => {
   LED.on = true; LED.lay = lgCopy(LGL); LED.undo = []; LED.sel = null; LED.drag = null; LED.ok = true; LED.why = ''; lgSay(); return true;
 };
 R3.lgArrLay = () => LED.on ? lgCopy(LED.lay) : null;
-R3.lgArrState = () => ({ on: LED.on, sel: LED.sel, drag: !!LED.drag, ok: LED.ok, why: LED.why, busy: lgBusyT(LED.sel), undo: LED.undo.length, lay: LED.lay && lgCopy(LED.lay), id: LED.sel && LED.sel[0] !== 't' && LED.lay ? (LED.sel[0] === 'f' ? LED.lay.fl : LED.lay.wl)[+LED.sel.slice(1)].id : null });
+R3.lgArrState = () => ({ on: LED.on, sel: LED.sel, drag: !!LED.drag, ok: LED.ok, why: LED.why, busy: lgBusyT(LED.sel), undo: LED.undo.length, lay: LED.lay && lgCopy(LED.lay), id: LED.sel && !lgTk(LED.sel) && LED.lay ? (LED.sel[0] === 'f' ? LED.lay.fl : LED.lay.wl)[+LED.sel.slice(1)].id : null });
 R3.lgArrUndo = () => { if (!LED.on || !LED.undo.length) return false; LED.lay = LED.undo.pop(); lgAll(); if (LED.sel && !lgKeys().includes(LED.sel)) LED.sel = null; lgSay(); return true; };
-R3.lgArrAway = () => { const k = LED.sel; if (!LED.on || !k || k[0] === 't') return false; LED.undo.push(lgCopy(LED.lay)); (k[0] === 'f' ? LED.lay.fl : LED.lay.wl)[+k.slice(1)].away = true; lgPut(k); LED.sel = null; lgSay(); return true; };
-const lgAnchor = k => { const o = lgObj(k); if (!o) return null; const v = new THREE.Vector3(); if (k[0] === 'w') o.getWorldPosition(v); else v.set(o.position.x, k[0] === 't' ? .8 : .5, o.position.z); return v; };
+R3.lgArrAway = () => { const k = LED.sel; if (!LED.on || !k || lgTk(k)) return false; LED.undo.push(lgCopy(LED.lay)); (k[0] === 'f' ? LED.lay.fl : LED.lay.wl)[+k.slice(1)].away = true; lgPut(k); LED.sel = null; lgSay(); return true; };
+const lgAnchor = k => { const o = lgObj(k); if (!o) return null; const v = new THREE.Vector3(); if (k[0] === 'w') o.getWorldPosition(v); else v.set(o.position.x, lgTk(k) ? .8 : .5, o.position.z); return v; };
 R3.lgArrScreen = k => { const v = lgAnchor(k); if (!v) return null; v.project(cam); const r = roomEl.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; };   // for the tests
 R3.lgFloorAt = (x, z) => { _p.set(x, 0, z).project(cam); const r = roomEl.getBoundingClientRect(); return [r.left + (_p.x + 1) / 2 * r.width, r.top + (1 - _p.y) / 2 * r.height]; };   // for the tests
 R3.lgWallAt = (w, u) => { if (w === 'l') _p.set(-4.02, LG_WY, u); else _p.set(u, LG_WY, -3.02); _p.project(cam); const r = roomEl.getBoundingClientRect(); return [r.left + (_p.x + 1) / 2 * r.width, r.top + (1 - _p.y) / 2 * r.height]; };
@@ -1267,7 +1288,7 @@ const LGP = { floor: new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), back: new T
 function lgArrDown(e) {
   if (!LED.on || e.button > 0) return false;
   const r = roomEl.getBoundingClientRect(); let best = null, bd = 64;
-  for (const k of lgKeys()) { const q = R3.lgArrScreen(k); if (!q) continue; const d = Math.hypot(q[0] - e.clientX, q[1] - e.clientY) - (k[0] === 't' ? 10 : 0); if (d < bd) { bd = d; best = k; } }
+  for (const k of lgKeys()) { const q = R3.lgArrScreen(k); if (!q) continue; const d = Math.hypot(q[0] - e.clientX, q[1] - e.clientY) - (lgTk(k) ? 10 : 0); if (d < bd) { bd = d; best = k; } }
   if (!best) { if (LED.sel) { LED.sel = null; lgSay(); } return false; }
   e.preventDefault(); LED.sel = best;
   if (lgBusyT(best)) { lgSay(); return true; }
@@ -1283,12 +1304,13 @@ function lgArrMove(e) {
   if (k[0] === 'w') {
     const q = LED.lay.wl[i]; let w = null, u = null;
     if (ray.ray.intersectPlane(LGP.back, _p) && _p.x >= -4.02) { w = 'b'; u = _p.x; } else if (ray.ray.intersectPlane(LGP.left, _p)) { w = 'l'; u = _p.z; }
-    if (w == null) return; q.w = w; q.u = Math.max(w === 'b' ? -3.6 : -2.6, Math.min(w === 'b' ? 3.6 : 2.6, sn(u)));
+    if (w == null) return; q.w = w; q.u = Math.max(w === 'b' ? -3.6 : -2.6, Math.min(w === 'b' ? LGG.x1 - .4 : 2.6, sn(u)));
   } else {
     if (!ray.ray.intersectPlane(LGP.floor, _p)) return;
-    const x = sn(_p.x + D.off[0]), z = sn(_p.z + D.off[1]), m = k[0] === 't' ? 1.0 : .3;
-    const cx = Math.max(-4 + m, Math.min((LGTERR && k[0] === 'f' ? 4 : 4) - m * .9, x)), cz = Math.max(-3 + m, Math.min(3 - m * .9, z));
-    if (k[0] === 't') LED.lay.tabs[i] = [cx, cz]; else { LED.lay.fl[i].x = cx; LED.lay.fl[i].z = cz; }
+    const x = sn(_p.x + D.off[0]), z = sn(_p.z + D.off[1]), m = lgTk(k) ? 1.0 : .3, Q = LGG;             // v35: inside the bigger lounge; terrace tables stay on the terrace
+    const lo = k[0] === 'u' ? Q.x1 + m : -4 + m, hi = (k[0] === 'u' ? Q.tx1 - .3 : k[0] === 'f' && LGTERR ? Q.tx1 - .1 : Q.x1) - m * .9;
+    const cx = Math.max(lo, Math.min(hi, x)), cz = Math.max(-3 + m, Math.min(3 - m * .9, z));
+    if (k[0] === 't') LED.lay.tabs[i] = [cx, cz]; else if (k[0] === 'u') LED.lay.tt[i] = [cx, cz]; else { LED.lay.fl[i].x = cx; LED.lay.fl[i].z = cz; }
   }
   lgPut(k); lgSay();
 }
@@ -1672,7 +1694,7 @@ R3.restart = () => {                                    // a new look was chosen
 R3.petsOk = () => [...pets.values()].every(q => { const [i, j] = cell(q.o.position.x, q.o.position.z); return q.path || q.nap || !BLOCK[j * NX + i]; });   // for the tests: a resting pet stands on open floor
 R3.doorState = () => G.door ? { ry: +G.door.rotation.y.toFixed(3), x: +G.door.position.x.toFixed(2) } : null;   // for the tests
 R3.sigs = () => Object.assign({}, built);
-R3.state = () => ({ frames: R3.frames || 0, on: R3.on, light: R3.light, calls: RN ? RN.info.render.calls : 0, tris: RN ? RN.info.render.triangles : 0, parts: Object.keys(built), people: people.size, pets: pets.size, anchors: anchors.length, wh: WHM, lg: LGM, diners: [...diners.values()].map(d => ({ ph: d.ph, n: d.ps.length, vis: d.ps.filter(o => o.visible).length })), lgBuilt: !!(G._lg && G._lg.visible), lgStaff: [...lgStaff3.keys()].filter(k => lgStaff3.get(k).visible), lgW: !!LGW, lgTabs: G.lgTabs ? G.lgTabs.length : 0, whBuilt: !!(G._wh && G._wh.visible), helpers: [...helpers.keys()].filter(k => helpers.get(k).visible), whDoor: !!G.whDoor, whFlip: G._wh ? G._wh.scale.x : null, peek: G.whPeek ? G.whPeek.visible : null, sdLeaf: G.whSdLeaf ? +G.whSdLeaf.rotation.y.toFixed(2) : null, whHelperVis: !!(G.whHelper && G.whHelper.visible) });   // v34
+R3.state = () => ({ frames: R3.frames || 0, lgX1: LGB.x1, lgTabsN: (G.lgTabs || []).length, on: R3.on, light: R3.light, calls: RN ? RN.info.render.calls : 0, tris: RN ? RN.info.render.triangles : 0, parts: Object.keys(built), people: people.size, pets: pets.size, anchors: anchors.length, wh: WHM, lg: LGM, diners: [...diners.values()].map(d => ({ ph: d.ph, n: d.ps.length, vis: d.ps.filter(o => o.visible).length })), lgBuilt: !!(G._lg && G._lg.visible), lgStaff: [...lgStaff3.keys()].filter(k => lgStaff3.get(k).visible), lgW: !!LGW, lgTabs: G.lgTabs ? G.lgTabs.length : 0, whBuilt: !!(G._wh && G._wh.visible), helpers: [...helpers.keys()].filter(k => helpers.get(k).visible), whDoor: !!G.whDoor, whFlip: G._wh ? G._wh.scale.x : null, peek: G.whPeek ? G.whPeek.visible : null, sdLeaf: G.whSdLeaf ? +G.whSdLeaf.rotation.y.toFixed(2) : null, whHelperVis: !!(G.whHelper && G.whHelper.visible) });   // v34
 R3.pref = pref;
 /* tell room.js we are here: draw the shop again, now in 3D */
 R3.ready = true;

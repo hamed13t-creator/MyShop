@@ -20,13 +20,16 @@ const CPU_LV = {
   merchant: { max: 12, v: [1, 3], cap: 10, k: 1.0, drift: 0, busy: 20, late: [[24, 1], [48, 2]] },
   tycoon: { max: 12, v: [2, 4], cap: 14, k: 1.3, drift: 0.1, busy: 20, late: [[24, 1], [48, 2]] }
 };
-const LOST_E = { stock: '🚫', price: '💸', budget: '👛', closed: '🔒', busy: '⏳', stars: '⭐' };
+const LOST_E = { stock: '🚫', price: '💸', budget: '👛', closed: '🔒', busy: '⏳', stars: '⭐', look: '👀' };
 const EVENTS = [{ id: 'sale', m: 1.3, e: '🎉' }, { id: 'rain', m: 0.7, e: '🌧️' }, { id: 'holiday', m: 1.5, e: '🎈' }];
 
 // Game catalogs. Prices are in USD (shown in each kid's currency).
 // Hidden market price per category (USD). Customers' budgets and the price meter compare with it.
-const MKT = { toys: 8, books: 6, clothes: 12, food: 2, art: 5, games: 15, other: 5 };
-const CATS = [['toys', '🧸'], ['books', '📚'], ['clothes', '👕'], ['food', '🍪'], ['art', '🎨'], ['games', '🎮'], ['other', '✨']];
+const MKT = { toys: 8, books: 6, clothes: 12, food: 2, art: 5, games: 15, other: 5, cold: 3, elec: 40, lux: 90 };   // v35: cold food, electronics (the dearest), luxuries (no top price)
+const CATS = [['toys', '🧸'], ['books', '📚'], ['clothes', '👕'], ['food', '🍪'], ['art', '🎨'], ['games', '🎮'], ['cold', '🧊'], ['elec', '📱'], ['lux', '💎'], ['other', '✨']];
+/* v35: cold food stays in the fridge; electronics can come with a paid warranty (WAR: its share of the price, the chance a customer takes it,
+   the chance it comes back for a repair, the days until then); luxuries have no top price: only rich customers buy them, fewer as the price climbs */
+const WAR = { pct: 10, take: .6, claim: .12, days: 2 }, LUX = { rich: .3, corner: .25, stars: .1 };
 const DISCS = [0, 10, 20, 30, 50];
 const PERS = ['generous', 'regular', 'picky'];
 const HATS = ['', '🎩', '👑', '🧢', '🎀', '🤠', '🎧', '🎓'];
@@ -53,7 +56,7 @@ const DADOS = [['zel_b', 11, 1], ['zel_g', 11, 1], ['mosaic', 9, 1], ['stripes',
 const RUGK = [['oval', 'e', 3, 2.1, 'plain', 0, 1], ['round_s', 'o', 1.6, 1.6, 'rings', 3, 1], ['stripes_m', 'r', 2.6, 1.7, 'stripes', 5, 1], ['kilim_m', 'r', 2.6, 1.7, 'kilim', 6, 1],
   ['round_l', 'o', 3, 3, 'rings', 8, 1], ['kilim_l', 'r', 4.4, 2.8, 'kilim', 10, 25]];
 /* v23: furniture the kid buys and places with Arrange: [id, emoji, price in USD, level, product places]. The pet corner has no places. */
-const FURN = [['side2', '🗄️', 15, 10, 6], ['basket', '🧺', 6, 10, 4], ['island', '🛒', 30, 15, 12], ['fridge', '🧊', 26, 20, 9], ['stand', '🍎', 18, 25, 6],
+const FURN = [['side2', '🗄️', 15, 10, 6], ['basket', '🧺', 6, 10, 4], ['island', '🛒', 30, 15, 12], ['fridge', '🧊', 26, 20, 9], ['stand', '🍎', 18, 25, 6], ['luxc', '💎', 60, 30, 4],
   ['counter2', '🧾', 37, 20, 0], ['dogh', '🏠', 13, 40, 0], ['cattw', '🐈', 11, 40, 0], ['play', '🛝', 18, 40, 0]];
 const FURN_PET = ['dogh', 'cattw', 'play'];
 /* v23: the shop room grows when the kid buys it (it grew by itself with the shop tier in v19-v22): [size, price in USD, level] */

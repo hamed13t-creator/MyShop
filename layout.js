@@ -28,7 +28,7 @@ const LFOOT = {
   // v23: furniture the kid buys (FURN in data.js); the ones with product places have a reach
   side2: { b: [-.4, -1.5, .6, 1.5], reach: [1.05, 0], turn: true }, basket: { b: [-.5, -.5, .5, .5], reach: [0, .95], turn: true },
   island: { b: [-1.35, -.6, 1.35, .6], reach: [0, 1.1], turn: true }, fridge: { b: [-.65, -.45, .65, .5], reach: [0, 1.0], turn: true },
-  stand: { b: [-.95, -.5, .95, .5], reach: [0, 1.0], turn: true },
+  stand: { b: [-.95, -.5, .95, .5], reach: [0, 1.0], turn: true }, luxc: { b: [-1.0, -.65, 1.0, .8], reach: [0, 1.15], turn: true },   // v35
   counter2: { b: [-1.1, -1.05, 1.1, .5], reach: [0, 1.05], turn: true },          // v24: the second till; its helper stands behind it
   dogh: { b: [-.8, -.7, .8, .8], turn: true }, cattw: { b: [-.75, -.6, .75, .6], turn: true }, play: { b: [-1.1, -.8, 1.15, .85], turn: true },
 };
@@ -42,10 +42,10 @@ const LSHELF = { b: { lo: -1.6, hi: .15 }, l: { lo: -.6, hi: .9 } };            
 const LWW = .8;                                                                  // a wall thing is 80 cm wide
 const LDEF = { side: { x: -3.7, z: -.35, r: 0 }, counter: { x: -1.1, z: .65, r: 0 }, shelf: { w: 'b', u: -.85 }, aqua: { x: 3.15, z: 1.65, r: 0 }, cage: { x: 2.15, z: -2.35, r: 0 }, rug: { x: 1.15, z: 2.35, r: 0 } };
 const LWS = [['b', -3.3], ['b', 1.25], ['l', 1.7], ['b', 2.35], ['b', 3.3], ['l', .45]];   // the old wall slots (v12-v17), for old saves
-const LORDER = ['counter', 'shelf', 'side', 'aqua', 'cage', 'rug', 'counter2', 'side2', 'island', 'fridge', 'stand', 'basket', 'dogh', 'cattw', 'play', 'plant', 'plant2', 'nest', 'nest2'];
+const LORDER = ['counter', 'shelf', 'side', 'aqua', 'cage', 'rug', 'counter2', 'side2', 'island', 'fridge', 'stand', 'luxc', 'basket', 'dogh', 'cattw', 'play', 'plant', 'plant2', 'nest', 'nest2'];
 /* v23: first places of the furniture, spread over this room's floor (the nearest free spot wins) */
 const LFDEF = { counter2: () => [LAY.x1 - 1.4, (LAY.z0 + LAY.z1) / 2 + .6], side2: () => [-3.7, LAY.z1 - (LAY.side ? 3.4 : 1.7)], basket: () => [.6, 2.2], island: () => [(LAY.x0 + LAY.x1) / 2 + .6, (LAY.z0 + LAY.z1) / 2 + .4], fridge: () => [LAY.x1 > 5 ? LAY.x1 - .9 : 1.9, -2.55],
-  stand: () => [LAY.x1 - 1.2, (LAY.z0 + LAY.z1) / 2 + .3], dogh: () => [-3.0, LAY.z1 - 1.0], cattw: () => [-1.2, LAY.z1 - .8], play: () => [LAY.x1 - 1.4, LAY.z1 - 1.0] };
+  stand: () => [LAY.x1 - 1.2, (LAY.z0 + LAY.z1) / 2 + .3], luxc: () => [LAY.x1 - 1.3, LAY.z1 - .9], dogh: () => [-3.0, LAY.z1 - 1.0], cattw: () => [-1.2, LAY.z1 - .8], play: () => [LAY.x1 - 1.4, LAY.z1 - 1.0] };
 
 /* what is in this shop's room now: key -> its kind */
 function layItems(p) {

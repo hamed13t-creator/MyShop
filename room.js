@@ -34,6 +34,7 @@ setTimeout(() => { if (G3D && !(window.ROOM3D && ROOM3D.ready)) { G3D = false; i
 /* which products stand where: kids choose a shelf (x.shelf = 'w' wall, 'm' middle, 's' stockroom, v23: or a bought furniture id);
    items without a choice fill the free places in order. Nothing is ever hidden: extra items are listed in the stockroom. */
 const FOOD_FIRST = ['stand', 'fridge'];
+const placeOk = (x, k) => k === 's' || (x.cat === 'cold' ? k === 'fridge' : k !== 'luxc' || x.cat === 'lux');   // v35: cold food only in the fridge, the luxury corner only for luxuries
 function placesOf(p) {                 // v23: [key, places] of every product place in the room now
   return [['w', WALL_CAP], ['m', MID_CAP]].concat(furnOn(p).filter(f => f[4] && feat(p, 'room')).map(f => [f[0], f[4]]));
 }
@@ -43,18 +44,21 @@ function shelves() {
   const room = k => L[k] && L[k].length < cap[k];
   /* v15 deals corner: items with a deal stand on the side cabinet first (unless the kid keeps them in the warehouse) */
   const dc = dealCorner(p), first = dc ? S.products.filter(x => x.shelf !== 's' && dealBadge(x)).slice(0, MID_CAP) : [];
-  first.forEach(x => L.m.push(x));
-  for (const x of S.products) {
-    if (first.includes(x)) continue;
+  const cold = x => x.cat === 'cold' && feat(p, 'room'), only = placeOk;
+  first.filter(x => !cold(x)).forEach(x => L.m.push(x));
+  for (const x of S.products.filter(cold).concat(S.products.filter(x => !cold(x)))) {
+    if (first.includes(x) && !cold(x)) continue;
+    if (cold(x) && x.shelf !== 's') { (room('fridge') ? L.fridge : L.s).push(x); continue; }
     if (x.shelf === 's') L.s.push(x);
+    else if (x.shelf && !only(x, x.shelf)) auto.push(x);
     else if (x.shelf && x.shelf !== 'w' && x.shelf !== 'm' && !cap[x.shelf]) auto.push(x);       // its furniture is put away
     else if (x.shelf && room(x.shelf)) L[x.shelf].push(x);
     else auto.push(x);
   }
   const order = ['w', 'm', 'island', 'side2', 'fridge', 'stand', 'basket'].filter(k => cap[k]);
   for (const x of auto) {
-    const pref = (x.cat === 'food' ? FOOD_FIRST : []).concat(typeof dealBadge === 'function' && dealBadge(x) ? ['basket'] : []).find(room);
-    const k = pref || order.find(room); (k ? L[k] : L.s).push(x);
+    const pref = (x.cat === 'lux' ? ['luxc'] : []).concat(x.cat === 'food' ? FOOD_FIRST : []).concat(typeof dealBadge === 'function' && dealBadge(x) ? ['basket'] : []).find(room);
+    const k = pref || order.find(k => room(k) && only(x, k)); (k ? L[k] : L.s).push(x);
   }
   return L;
 }

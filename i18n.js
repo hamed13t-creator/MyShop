@@ -794,3 +794,30 @@ Object.assign(I18N.ar, {
 });
 Object.assign(I18N.en, { liveSale: '{c} ordered online · +{m}', liveSales: '{n} new orders · +{m}', lgAwayT: 'While you were away, Lina and Omar served {n} tables · +{m}' });
 Object.assign(I18N.ar, { liveSale: '{c} طلب عبر الإنترنت · +{m}', liveSales: '{n} طلبات جديدة · +{m}', lgAwayT: 'أثناء غيابك، خدمت لينا وعمر {n} طاولات · +{m}' });
+/* v35: cold food, electronics, luxuries, the luxury corner, the bigger lounge, the terrace in Arrange */
+Object.assign(I18N.en, {
+  cat_cold: 'Cold food', cat_elec: 'Electronics', cat_lux: 'Luxuries',
+  pm_lux: 'Luxury price', pmd_lux: 'There is no top price. Rich customers pay for something special.', pm_luxhi: 'Very high', pmd_luxhi: 'You can ask this much, but fewer rich customers will buy it.',
+  coldH: 'Cold food stays in the fridge.', coldNeed: 'Cold food stays in the fridge. Put the fridge in your shop to sell it (until then it waits in the warehouse).',
+  warT: 'Warranty +{n}', warH: 'Customers can pay {n} more for a warranty. Sometimes a phone breaks and you pay for the repair: is it worth it?', warLine: 'Warranty',
+  warFix: '{c} brought back {i}: the warranty repair cost {m}',
+  luxH: 'Luxuries sell best in the luxury corner.', luxNeed: 'Only rich customers buy luxuries. The luxury corner (shop furniture) brings more of them.', luxOnly: 'The luxury corner is only for luxuries.',
+  lost_look: '{c} looked at {i}, but only rich customers buy it', why_look: 'just looking',
+  rl_war: 'Warranties sold', rl_repair: 'Warranty repairs', lk_war: 'Warranty', lk_repair: 'Warranty repair',
+  vip_rich: 'Lady Goldie', vip_techie: 'Techie Zed', fu_luxc: 'Luxury corner', sh_luxc: 'Luxury corner', luxT: 'LUXURY',
+  lgSzB: 'Bigger lounge', lgSzT: 'A bigger lounge', lgSzH1: 'Knock down a wall: the lounge gets 2.6 m wider, from {n} to {m} tables inside.', lgSzH2: 'The biggest lounge: {m} tables inside, and the terrace doubles to 4 tables.',
+  lgSzNow: 'Tables', lgSzRent: 'The rent goes up by {n} a week.', lgSzBuyB: 'Make it bigger · {n}', lgSzGot: 'The lounge is bigger: {n} tables!', lgSzMax: 'Your lounge is as big as it gets.'
+});
+Object.assign(I18N.ar, {
+  cat_cold: 'أطعمة باردة', cat_elec: 'إلكترونيات', cat_lux: 'كماليات فاخرة',
+  pm_lux: 'سعر فاخر', pmd_lux: 'لا يوجد سعر أعلى. الزبائن الأغنياء يدفعون مقابل شيء مميز.', pm_luxhi: 'مرتفع جداً', pmd_luxhi: 'يمكنك طلب هذا السعر، لكن عدداً أقل من الأغنياء سيشتريه.',
+  coldH: 'الأطعمة الباردة تبقى في الثلاجة.', coldNeed: 'الأطعمة الباردة تبقى في الثلاجة. ضع الثلاجة في متجرك لتبيعها (حتى ذلك الحين تنتظر في المستودع).',
+  warT: 'ضمان +{n}', warH: 'يمكن للزبائن دفع {n} إضافية مقابل الضمان. أحياناً يتعطل هاتف فتدفع أنت ثمن الإصلاح: هل يستحق ذلك؟', warLine: 'الضمان',
+  warFix: 'أعاد {c} {i}: كلّف الإصلاح بالضمان {m}',
+  luxH: 'الكماليات تُباع أفضل في ركن الفخامة.', luxNeed: 'الزبائن الأغنياء فقط يشترون الكماليات. ركن الفخامة (أثاث المتجر) يجلب المزيد منهم.', luxOnly: 'ركن الفخامة للكماليات فقط.',
+  lost_look: 'نظر {c} إلى {i}، لكن الأغنياء فقط يشترونه', why_look: 'يتفرج فقط',
+  rl_war: 'ضمانات مباعة', rl_repair: 'إصلاحات بالضمان', lk_war: 'ضمان', lk_repair: 'إصلاح بالضمان',
+  vip_rich: 'السيدة ذهبية', vip_techie: 'التقني زيد', fu_luxc: 'ركن الفخامة', sh_luxc: 'ركن الفخامة', luxT: 'فخامة',
+  lgSzB: 'مطعم أكبر', lgSzT: 'مطعم أكبر', lgSzH1: 'اهدم جداراً: يصبح المطعم أعرض بـ 2.6 م، من {n} إلى {m} طاولات في الداخل.', lgSzH2: 'أكبر مطعم: {m} طاولات في الداخل، وتتضاعف الشرفة إلى 4 طاولات.',
+  lgSzNow: 'الطاولات', lgSzRent: 'يزيد الإيجار {n} في الأسبوع.', lgSzBuyB: 'كبّره · {n}', lgSzGot: 'أصبح المطعم أكبر: {n} طاولات!', lgSzMax: 'مطعمك في أكبر حجم ممكن.'
+});
