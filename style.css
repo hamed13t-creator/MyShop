@@ -1060,3 +1060,9 @@ body.edfull .toast{top:calc(58px + env(safe-area-inset-top))}
 .seg button.off { opacity: .22; pointer-events: none; }
 .pmeter.lux i { filter: drop-shadow(0 0 4px #F7D77A); }
 .catnote { margin: 6px 0 0; }
+/* v36: the lounge's piano keys, piano colour prices, table cover swatches, party button */
+.pkeys{display:flex;gap:4px;margin:10px 0;direction:ltr}.pkey{flex:1;height:120px;border:2px solid #333;border-radius:0 0 10px 10px;background:linear-gradient(#fff,#f1f1ee);display:flex;align-items:flex-end;justify-content:center;padding-bottom:8px;font-weight:800;color:#555;cursor:pointer;touch-action:manipulation}
+.pkey:active,.pkey.on{background:linear-gradient(#FDE68A,#FBBF24);transform:translateY(2px)}
+.swr button{position:relative}.pfp{position:absolute;bottom:-16px;left:50%;transform:translateX(-50%);font-size:10px;white-space:nowrap;color:var(--muted)}
+.csw>rect:first-child{fill:#fff;stroke:var(--line)}
+.lgpbtn{width:100%;margin:6px 0}

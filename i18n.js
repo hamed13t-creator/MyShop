@@ -821,3 +821,41 @@ Object.assign(I18N.ar, {
   lgSzB: 'مطعم أكبر', lgSzT: 'مطعم أكبر', lgSzH1: 'اهدم جداراً: يصبح المطعم أعرض بـ 2.6 م، من {n} إلى {m} طاولات في الداخل.', lgSzH2: 'أكبر مطعم: {m} طاولات في الداخل، وتتضاعف الشرفة إلى 4 طاولات.',
   lgSzNow: 'الطاولات', lgSzRent: 'يزيد الإيجار {n} في الأسبوع.', lgSzBuyB: 'كبّره · {n}', lgSzGot: 'أصبح المطعم أكبر: {n} طاولات!', lgSzMax: 'مطعمك في أكبر حجم ممكن.'
 });
+Object.assign(I18N.en, {   // v36: the lounge's fun things, table covers and birthday parties
+  lgf_aqua: 'Aquarium', lgf_piano: 'Piano', lgf_juke: 'Jukebox', lgf_kids: 'Kids corner',
+  lgfH_aqua: 'Fish to watch: diners wait longer.', lgfH_piano: 'Music makes diners happy: a bit more tip. Tap the keys!', lgfH_juke: 'A song for each meal time: diners come a bit faster.', lgfH_kids: 'A play mat, blocks and a slide: more families come.',
+  lgfIn: 'In the lounge', lgPlayB: 'Play', lgPfinT: 'Piano colour', lgPfinH: 'Black is the classic. On holidays and party days the piano gets dressed up by itself.',
+  lgpf_black: 'Black', lgpf_white: 'White', lgpf_red: 'Red', lgpf_wood: 'Wood', lgpf_blue: 'Sky blue', lgpf_pink: 'Pink',
+  lgCovT: 'Table covers', lgCovH: 'pick a table, then a cover', lgCovAll: 'All tables',
+  lgcv_plain: 'Plain', lgcv_check: 'Checks', lgcv_stripe: 'Stripes', lgcv_lace: 'Lace', lgcv_flower: 'Flowers', lgcv_party: 'Party',
+  lgFunT: 'Lounge fun', lgJukeH: 'Pick a song.', lgPianoH: 'Tap the keys to play. Can you play the birthday song?', lgSongBday: 'Birthday song',
+  lgPartyT: 'Birthday party', lgPartyFor: 'For', lgPartyWhen: 'When', lgPartyPrice: 'Price', lgPartyWas: 'The party is over. Thank you!', lgPartyBooked: 'Party booked: {k}',
+  lgPartyAskT: 'A birthday party?', lgPartyAskH: 'The {f} family wants a party for {k} in your lounge.', lgPartyGuests: 'Guests', lgPartyGuestsN: '{n} people',
+  lgPartyCan: 'They can pay', lgPartyAbout: 'about {n}', lgPartyPkg: 'Pick a party package (you pay for it):',
+  lgPkg_simple: 'Simple', lgPkg_super: 'Super', lgPkg_mega: 'Mega', lgPkgH_simple: 'Cake and balloons', lgPkgH_super: 'Cake, balloons, presents', lgPkgH_mega: 'All that + the birthday song on the piano', lgPkgCost: 'costs {n}',
+  lgPartyYour: 'Your price for the whole party', lgPartyNoB: 'No, thanks', lgPartyBookB: 'Book it', lgPartyHint: 'The package costs {n}. Choose a price that pays for it and leaves a profit.',
+  lgProfit: 'Profit', lgPF_pricey: 'too dear: they may say no', lgPF_loss: 'you lose money', lgPF_cheap: 'cheap: they will be very happy', lgPF_fair: 'a fair price',
+  lgPartyNow: 'Happy birthday {k}! The party starts.', lgPartyNowB: 'Party now: {k}', lgPartyDone: 'The party is over: the family paid {m}', lgPartyNoT: 'Maybe next time.',
+  lgPartyNeedP: 'Type your price first', lgPartyDear: 'Too dear for them. Try a lower price.', lgPartyGone: 'Too dear: the family found another place.',
+  lgPartyYes: 'Booked! {k}\'s party is on day {d}.', lgPartyNew: 'The {f} family asks for a birthday party!', lgBanner: 'Happy birthday {k}!',
+  lgFunOne: 'You already have one.', lgPartyNoteA: 'Lounge: the {f} family asks for a birthday party', lgPartyNoteB: 'Lounge: {k}\'s birthday party today ({m})'
+});
+Object.assign(I18N.ar, {
+  lgf_aqua: 'حوض سمك', lgf_piano: 'بيانو', lgf_juke: 'صندوق موسيقى', lgf_kids: 'ركن الأطفال',
+  lgfH_aqua: 'أسماك للمشاهدة: ينتظر الزبائن وقتاً أطول.', lgfH_piano: 'الموسيقى تُسعد الزبائن: إكرامية أكثر قليلاً. اضغط على المفاتيح!', lgfH_juke: 'أغنية لكل وجبة: يأتي الزبائن أسرع قليلاً.', lgfH_kids: 'بساط لعب ومكعبات وزحليقة: تأتي عائلات أكثر.',
+  lgfIn: 'في المطعم', lgPlayB: 'اعزف', lgPfinT: 'لون البيانو', lgPfinH: 'الأسود هو الكلاسيكي. في الأعياد وأيام الحفلات يتزيّن البيانو وحده.',
+  lgpf_black: 'أسود', lgpf_white: 'أبيض', lgpf_red: 'أحمر', lgpf_wood: 'خشبي', lgpf_blue: 'أزرق سماوي', lgpf_pink: 'وردي',
+  lgCovT: 'مفارش الطاولات', lgCovH: 'اختر طاولة، ثم مفرشاً', lgCovAll: 'كل الطاولات',
+  lgcv_plain: 'سادة', lgcv_check: 'مربعات', lgcv_stripe: 'خطوط', lgcv_lace: 'دانتيل', lgcv_flower: 'زهور', lgcv_party: 'حفلة',
+  lgFunT: 'متعة المطعم', lgJukeH: 'اختر أغنية.', lgPianoH: 'اضغط على المفاتيح لتعزف. هل تستطيع عزف أغنية عيد الميلاد؟', lgSongBday: 'أغنية عيد الميلاد',
+  lgPartyT: 'حفلة عيد ميلاد', lgPartyFor: 'لـ', lgPartyWhen: 'متى', lgPartyPrice: 'السعر', lgPartyWas: 'انتهت الحفلة. شكراً!', lgPartyBooked: 'حفلة محجوزة: {k}',
+  lgPartyAskT: 'حفلة عيد ميلاد؟', lgPartyAskH: 'عائلة {f} تريد حفلة لـ {k} في مطعمك.', lgPartyGuests: 'الضيوف', lgPartyGuestsN: '{n} أشخاص',
+  lgPartyCan: 'يمكنهم دفع', lgPartyAbout: 'حوالي {n}', lgPartyPkg: 'اختر باقة الحفلة (أنت تدفع ثمنها):',
+  lgPkg_simple: 'بسيطة', lgPkg_super: 'رائعة', lgPkg_mega: 'ضخمة', lgPkgH_simple: 'كعكة وبالونات', lgPkgH_super: 'كعكة وبالونات وهدايا', lgPkgH_mega: 'كل ذلك + أغنية عيد الميلاد على البيانو', lgPkgCost: 'ثمنها {n}',
+  lgPartyYour: 'سعرك للحفلة كلها', lgPartyNoB: 'لا، شكراً', lgPartyBookB: 'احجز', lgPartyHint: 'ثمن الباقة {n}. اختر سعراً يغطيها ويترك لك ربحاً.',
+  lgProfit: 'الربح', lgPF_pricey: 'غالٍ جداً: قد يرفضون', lgPF_loss: 'ستخسر مالاً', lgPF_cheap: 'رخيص: سيفرحون كثيراً', lgPF_fair: 'سعر عادل',
+  lgPartyNow: 'عيد ميلاد سعيد يا {k}! بدأت الحفلة.', lgPartyNowB: 'الحفلة الآن: {k}', lgPartyDone: 'انتهت الحفلة: دفعت العائلة {m}', lgPartyNoT: 'ربما في المرة القادمة.',
+  lgPartyNeedP: 'اكتب سعرك أولاً', lgPartyDear: 'غالٍ جداً عليهم. جرّب سعراً أقل.', lgPartyGone: 'غالٍ جداً: وجدت العائلة مكاناً آخر.',
+  lgPartyYes: 'تم الحجز! حفلة {k} في اليوم {d}.', lgPartyNew: 'عائلة {f} تطلب حفلة عيد ميلاد!', lgBanner: 'عيد ميلاد سعيد يا {k}!',
+  lgFunOne: 'لديك واحد بالفعل.', lgPartyNoteA: 'المطعم: عائلة {f} تطلب حفلة عيد ميلاد', lgPartyNoteB: 'المطعم: حفلة عيد ميلاد {k} اليوم ({m})'
+});
