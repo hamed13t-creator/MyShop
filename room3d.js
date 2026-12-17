@@ -783,7 +783,7 @@ function buildLounge(p) {
     tb.userData.plates = part(grp(0, 0, 0, tb)); return tb; });
   // v33: the plants and the wall things the kid bought for the lounge (each moves on the Arrange screen)
   G.lgParty = party; G.lgPfin = dc.pfin; if (party) lgPartyDeco(g, p);
-  G.lgFl = dc.fl.map(o => { const pl = part(grp(o.x, 0, o.z, g)); if (isFun(o.id)) { pl.rotation.y = lgFunRot(o); pl.userData.fun = o.id; FUN3[o.id](grp(0, 0, 0, pl), dc, th); return pl; } if (o.id === 'plant_pot') lgPot(pl); else if (o.id === 'plant_pine') pine(pl, 'none'); else (PLANT[o.id] || PLANT.plant_pot)(pl); return pl; });
+  G.lgFl = dc.fl.map(o => { const pl = part(grp(o.x, 0, o.z, g)); pl.rotation.y = isFun(o.id) ? lgFunRot(o) : (o.r | 0) * Math.PI / 2; if (isFun(o.id)) { pl.userData.fun = o.id; FUN3[o.id](grp(0, 0, 0, pl), dc, th); return pl; } if (o.id === 'plant_pot') lgPot(pl); else if (o.id === 'plant_pine') pine(pl, 'none'); else (PLANT[o.id] || PLANT.plant_pot)(pl); return pl; });
   G.lgWl = dc.wl.map(o => { const w = part(grp(0, 0, 0, g)); lgWallPose(w, o); if (STAND.includes(o.id)) { add(RB(.6, .06, .3, .02), M('#A86A31'), 0, -.35, .15, w); WALLT[o.id](grp(0, -.32, .15, w)); } else WALLT[o.id](w); return w; });
   G.lgBoard = null; bake(g); return g;
 }
@@ -1325,7 +1325,7 @@ const lgCopy = L => ({ tabs: L.tabs.map(a => a.slice()), tt: (L.tt || []).map(a 
 function lgPut(k) {                                      // move the 3D thing to where the layout says
   const o = lgObj(k), i = +k.slice(1); if (!o) return;
   if (lgTk(k)) { const [x, z] = (k[0] === 'u' ? LED.lay.tt : LED.lay.tabs)[i]; o.position.set(x, 0, z); LG_T3[lgTi(k)] = [x, z]; }
-  else if (k[0] === 'f') { const q = LED.lay.fl[i]; o.visible = !q.away; o.position.set(q.x, 0, q.z); if (isFun(q.id)) o.rotation.y = lgFunRot(q); }   // v36: a fun thing turns its back to the wall
+  else if (k[0] === 'f') { const q = LED.lay.fl[i]; o.visible = !q.away; o.position.set(q.x, 0, q.z); o.rotation.y = isFun(q.id) ? lgFunRot(q) : (q.r | 0) * Math.PI / 2; }   // v36: a fun thing turns its back to the wall
   else { const q = LED.lay.wl[i]; o.visible = !q.away; lgWallPose(o, q); }
 }
 const lgAll = () => { LED.lay.tabs.forEach((_, i) => lgPut('t' + i)); if (LGTERR) LED.lay.tt.forEach((_, i) => lgPut('u' + i)); LED.lay.fl.forEach((_, i) => lgPut('f' + i)); LED.lay.wl.forEach((_, i) => lgPut('w' + i)); };
@@ -1380,6 +1380,7 @@ function lgArrMove(e) {
     if (w == null) return; q.w = w; q.u = Math.max(w === 'b' ? -3.6 : -2.6, Math.min(w === 'b' ? LGG.x1 - .4 : 2.6, sn(u)));
   } else {
     if (!ray.ray.intersectPlane(LGP.floor, _p)) return;
+    if (k[0] === 'f') { const q = LED.lay.fl[i]; q.x = sn(_p.x + D.off[0]); q.z = sn(_p.z + D.off[1]); lgInside(q); lgPut(k); lgSay(); return; }   // v36.2: a floor thing stops at the wall (its own size)
     const x = sn(_p.x + D.off[0]), z = sn(_p.z + D.off[1]), m = lgTk(k) ? 1.0 : .3, Q = LGG;             // v35: inside the bigger lounge; terrace tables stay on the terrace
     const lo = k[0] === 'u' ? Q.x1 + m : -4 + m, hi = (k[0] === 'u' ? Q.tx1 - .3 : k[0] === 'f' && LGTERR ? Q.tx1 - .1 : Q.x1) - m * .9;
     const cx = Math.max(lo, Math.min(hi, x)), cz = Math.max(-3 + m, Math.min(3 - m * .9, z));
@@ -1387,6 +1388,19 @@ function lgArrMove(e) {
   }
   lgPut(k); lgSay();
 }
+/* v36.2: keep a floor thing inside the room (or on the terrace) by its own footprint, so it can stand right against a wall */
+function lgInside(q) {
+  const b0 = lgPlBox(q), b = [b0[0] - q.x, b0[1] - q.z, b0[2] - q.x, b0[3] - q.z], w = isFun(q.id) ? .02 : .06;
+  const lo = -4 + w - b[0], hi = (LGTERR ? LGG.tx1 - .31 : LGG.x1 + .19) - b[2], zl = -3 + w - b[1], zh = 3.19 - b[3];
+  q.x = +Math.max(lo, Math.min(hi, q.x)).toFixed(2); q.z = +Math.max(zl, Math.min(zh, q.z)).toFixed(2);
+}
+R3.lgArrTurn = () => {
+  const k = LED.sel; if (!LED.on || !k || k[0] !== 'f') return false;
+  const q = LED.lay.fl[+k.slice(1)], back = lgCopy(LED.lay); q.r = ((isFun(q.id) ? lgQ(q) : q.r | 0) + 1) % 4; lgInside(q);
+  lgPut(k); const f = lgFit(LED.lay, LGTERR);
+  if (!f.ok) { LED.lay = back; lgAll(); lgSay(); try { if (typeof lgArrNo === 'function') lgArrNo(f.why); } catch (err) { /* ignore */ } return false; }
+  LED.undo.push(back); if (LED.undo.length > 30) LED.undo.shift(); lgSay(); return true;
+};
 function lgArrUp(e) {
   const D = LED.drag; if (!D || D.id !== e.pointerId) return; LED.drag = null;
   if (!D.moved) { lgSay(); return; }

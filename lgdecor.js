@@ -50,6 +50,7 @@ function lgDec(p) {
   if (!Array.isArray(d.fl)) d.fl = [{ id: 'plant_pot', x: -3.6, z: 2.65 }, { id: 'plant_pot', x: 3.7, z: -2.45 }];
   if (!Array.isArray(d.wl)) d.wl = [];
   d.fl = d.fl.filter(o => isObj(o) && lgThing(o.id) && lgThing(o.id).kind === 'f' && isFinite(o.x) && isFinite(o.z));
+  d.fl.forEach(o => { if (o.r != null && !(o.r >= 0 && o.r < 4)) delete o.r; });   // v36.2: quarter turns
   d.wl = d.wl.filter(o => isObj(o) && lgThing(o.id) && lgThing(o.id).kind === 'w' && (o.w === 'b' || o.w === 'l') && isFinite(o.u));
   if (d.tabs.length < LGG.nIn) lgGrowTabs(d);
   return d;
@@ -191,10 +192,10 @@ function lgDecorHtml(p) {
 /* the Arrange screen's bar and name tag (lounge.js draws them in loungeView) */
 function lgArrHtml() {
   return '<div class="lgarrtop">🔀 <b>' + t('lgArrT') + '</b> · ' + t('lgArrH') + '</div><div class="lgtag" id="lgtag" hidden></div>' +
-    '<div class="lgarrbar"><button class="btn" data-act="lgArrUndo" id="lgundo" disabled>↶ ' + t('arrUndo') + '</button><button class="btn" data-act="lgArrAway" id="lgaway" disabled>📦 ' + t('arrAway') + '</button>' + (G3D ? '<button class="btn" data-act="lgArrShop">🏪 ' + t('arrShop') + '</button>' : '') + '<button class="btn gold" data-act="lgArrDone">✓ ' + t('done') + '</button></div>';
+    '<div class="lgarrbar"><button class="btn" data-act="lgArrUndo" id="lgundo" disabled>↶ ' + t('arrUndo') + '</button><button class="btn" data-act="lgArrTurn" id="lgturn" disabled>⟳ ' + t('arrTurn') + '</button><button class="btn" data-act="lgArrAway" id="lgaway" disabled>📦 ' + t('arrAway') + '</button>' + (G3D ? '<button class="btn" data-act="lgArrShop">🏪 ' + t('arrShop') + '</button>' : '') + '<button class="btn gold" data-act="lgArrDone">✓ ' + t('done') + '</button></div>';
 }
-function lgArrTag(st) {                                 // called by room3d.js after each change
-  const el = $('#lgtag'), u = $('#lgundo'), a = $('#lgaway'); if (u) u.disabled = !st.undo; if (a) a.disabled = !st.sel || st.sel[0] === 't' || st.sel[0] === 'u';
+function lgArrTag(st) {                                 // called by room3d.js after each change (v36.2: Turn is on for floor things)
+  const el = $('#lgtag'), u = $('#lgundo'), a = $('#lgaway'), tn = $('#lgturn'); if (u) u.disabled = !st.undo; if (tn) tn.disabled = !st.sel || st.sel[0] !== 'f'; if (a) a.disabled = !st.sel || st.sel[0] === 't' || st.sel[0] === 'u';
   if (!el) return; if (!st.sel) { el.hidden = true; return; }
   const nm = st.sel[0] === 't' || st.sel[0] === 'u' ? (st.sel[0] === 'u' ? '⛱️ ' : '🪑 ') + t('lgTable', { n: +st.sel.slice(1) + 1 + (st.sel[0] === 'u' ? LGG.nIn : 0) }) : (lgThing(st.id) || {}).e + ' ' + lgThingName(st.id);
   el.hidden = false; el.className = 'lgtag ' + (st.busy || !st.ok ? 'bad' : 'ok'); el.textContent = nm + ' · ' + (st.busy ? t('lgW_busy') : st.ok ? t('lgFits') : t('lgW_' + st.why));
@@ -240,10 +241,11 @@ Object.assign(ACT, {
     closeSheet(); S.lgArr = true; S.lgDraw = false; render();
   },
   lgArrUndo() { if (window.ROOM3D && ROOM3D.lgArrUndo) ROOM3D.lgArrUndo(); },
+  lgArrTurn() { if (window.ROOM3D && ROOM3D.lgArrTurn && ROOM3D.lgArrTurn()) sfx.tick(); },
   lgArrAway() { if (window.ROOM3D && ROOM3D.lgArrAway && ROOM3D.lgArrAway()) sfx.pop(); },
-  async lgArrDone() {
+  async lgArrDone() {                                   // v36.2: floor things keep how they are turned (r)
     const p = S.cur, L = window.ROOM3D && ROOM3D.lgArrLay && ROOM3D.lgArrLay(); S.lgArr = false;
-    if (L && lgFit(L, LGG.terr).ok) { const d = lgDec(p); d.tabs = L.tabs; if (L.tt) L.tt.forEach(([x, z], i) => { d.tt[i] = [+(x - LGG.x1).toFixed(2), z]; }); d.fl = L.fl.filter(o => !o.away).map(o => ({ id: o.id, x: o.x, z: o.z })); d.wl = L.wl.filter(o => !o.away).map(o => ({ id: o.id, w: o.w, u: o.u })); await lgSave(); toast(t('lgArrSaved'), '🔀'); sfx.star(); }
+    if (L && lgFit(L, LGG.terr).ok) { const d = lgDec(p); d.tabs = L.tabs; if (L.tt) L.tt.forEach(([x, z], i) => { d.tt[i] = [+(x - LGG.x1).toFixed(2), z]; }); d.fl = L.fl.filter(o => !o.away).map(o => o.r != null ? { id: o.id, x: o.x, z: o.z, r: o.r } : { id: o.id, x: o.x, z: o.z }); d.wl = L.wl.filter(o => !o.away).map(o => ({ id: o.id, w: o.w, u: o.u })); await lgSave(); toast(t('lgArrSaved'), '🔀'); sfx.star(); }
     render();
   },
 });
