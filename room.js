@@ -395,13 +395,13 @@ function walkPath(i) {          // door -> the wall shelf or the middle shelf ->
 }
 function spawnWalker() {
   const p = S.cur;
-  if (!p || S.view !== 'shop' || !$('#room') || ROOM.edit || p.open === false || document.hidden || ROOM.walkers.length >= tierOf(p).walk || !S.customers.length) return;
+  if (!p || S.view !== 'shop' || !$('#room') || ROOM.edit || p.open === false || document.hidden || ROOM.walkers.length >= (typeof isTod === 'function' && isTod(p) ? 3 : tierOf(p).walk) || !S.customers.length) return;
   const free = S.customers.filter(c => !ROOM.walkers.some(w => w.c.id === c.id));
   if (!free.length) return;
   const c = free[Math.floor(Math.random() * free.length)], k = ROOM.n++;
   const show = onShow(), deal = typeof dealBadge === 'function' && show.find(x => x.qty > 0 && dealBadge(x));
   const fav = (c.favs && c.favs[0]) || (show[k % Math.max(1, show.length)] || {}).cat;
-  ROOM.walkers.push({ c, k, t0: performance.now(), dur: 11000 + Math.random() * 3000, want: deal && k % 2 ? '🏷️' : catEmoji(fav || 'other') });
+  ROOM.walkers.push({ c, k, t0: performance.now(), dur: 11000 + Math.random() * 3000, want: typeof isTod === 'function' && isTod(p) ? ['👗', '🎩', '💖'][k % 3] : deal && k % 2 ? '🏷️' : catEmoji(fav || 'other') });   // v37: little ones dress the visitors
 }
 function roomMount() {            // after every render: (re)draw the walkers where they are now
   clearInterval(ROOM.timer);

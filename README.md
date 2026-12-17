@@ -60,6 +60,7 @@ Everything is stored on the device (IndexedDB). No accounts, no servers, no real
 - **App updates** (v36.1): when a new version is online the app downloads it by itself and shows a bar "A new version of the app is ready" with an **Update now** button. The Parents panel shows the version and has a **Check for updates** button.
 - **Lounge Arrange fixes** (v36.2): a **Turn** button turns plants and the fun things a quarter at a time; dragged against a wall, a thing now stops right at the wall (it no longer says it is outside the room); plants and fun things can stand on the terrace.
 - **Tap the piano and the jukebox** (v36.3): in the 3D lounge, tapping the piano opens its keys; tapping the jukebox starts the music (one song after the other) with ⏮ ⏹ ⏭ and a list of songs, three old folk tunes added.
+- **Little one (ages 3-5)** (v37): a new first level for toddlers, with no money, numbers or reading. The shelves start full of toy figurines (pets and little people), and big round picture buttons do everything: 👗 dress up a friend (picture wardrobe: hair, hats, tops, trousers, shoes, faces, glasses, colours, dice), 🎨 paint the walls and floor, 🎁 a free toy box (pets, pet houses, playground, plants, posters; in the lounge the piano, jukebox, aquarium and kids corner), 🧸 move the toys (tap one, then another), 📷 a photo album with stickers, 🍽️ the lounge, and ↶ undo. A voice says what each button does. Little kids play on the playground and in the kids corner. A small 🔒 lock, held for 3 seconds then the parent PIN, is the only way out; the back button stays in the game.
 
 ## Publish on GitHub Pages
 1. Create a repository and upload **all files** in the repository root (no folders).
@@ -71,7 +72,7 @@ Everything is stored on the device (IndexedDB). No accounts, no servers, no real
 - **iPhone / iPad (Safari):** open the link, tap **Share**, then **Add to Home Screen**.
 
 ## Updating the app
-Replace the files in the repository. Then change `VERSION` in `sw.js` (for example `myshop-v36.3`) so phones download the new files. Phones may need the app opened twice to show the new version. Existing profiles, items and orders are kept.
+Replace the files in the repository. Then change `VERSION` in `sw.js` (for example `myshop-v37`) so phones download the new files. Phones may need the app opened twice to show the new version. Existing profiles, items and orders are kept.
 
 ## Files
 `index.html`, `style.css`, the app code (`core.js` helpers, `money.js` prices and dates, `economy.js` cash, jars and orders, `cpu.js` robot customers and reports, `skills.js` jars, cash book, quests and other money and people skills, `room.js` the walk-in room, `grow.js` shop levels, pets, helpers, ads, the bank and reviews, `stock.js` shelves, the warehouse and suppliers, `layout.js` the free layout rules, `room3d.js` the 3D drawing of the room, `people3d.js` the 3D people, pets and avatar maker pictures, `three.module.min.js` the three.js library (MIT licence), `views.js` screens, `nav.js` back button, `actions.js` buttons, `app.js` start-up and backup), `db.js` (storage), `i18n.js` (English and Arabic text), `sfx.js` (sounds), `mascots.js`, `data.js` (catalogs for decor, missions, badges), `sw.js`, `manifest.webmanifest`, and the icons (`icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`).

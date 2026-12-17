@@ -877,3 +877,19 @@ Object.assign(I18N.ar, {
   lgJukeNow: 'يعزف الآن', lgJukeOff: 'متوقف', lgJukePrev: 'الأغنية السابقة', lgJukeNext: 'الأغنية التالية', lgJukeStopB: 'أوقف', lgJukePlayB: 'شغّل',
   lgsg_twinkle: 'نجمة صغيرة تلمع', lgsg_jacques: 'الأخ جون', lgsg_ode: 'أنشودة الفرح'
 });
+Object.assign(I18N.en, {   // v37: Little one (ages 3-5)
+  lvl_little: 'Little one', lvlAge_little: 'Ages 3-5',
+  todHello: 'Hello! Let us play shop!', todDressL: 'Dress up a friend', todPaintL: 'Paint the walls and the floor', todToysL: 'Move the toys', todAlbumL: 'Photo album',
+  todLoungeL: 'Go to the lounge', todShopL: 'Back to the shop', todUndoL: 'Undo', todLockL: 'Grown-ups: hold for 3 seconds',
+  todLockSay: 'Ask a grown-up to hold the lock.', todNo3d: 'This phone cannot show the friends.', todDressSay: 'Pick new clothes!', todDoneSay: 'Wow! So pretty! You got a star!',
+  todToySel: 'Now tap where it goes.', todToysSay: 'Tap a toy, then tap another one.', todPaintSay: 'Pick a colour!', todAlbumSay: 'Your friends! Tap a photo for a sticker.',
+  todAlbumNone: 'Dress up a friend to take a photo!', todBoxL: 'Toy box: pets, houses, playground, piano', todBoxSay: 'Tap a toy to put it in!', todPutSay: 'Yay!', todFull: 'No more room. Take one out first.', todLoungeSay: 'The lounge! Tap the piano!', todUndoNone: 'Nothing to undo.'
+});
+Object.assign(I18N.ar, {
+  lvl_little: 'الصغير', lvlAge_little: 'من 3 إلى 5 سنوات',
+  todHello: 'مرحباً! هيا نلعب بالمتجر!', todDressL: 'ألبس صديقاً', todPaintL: 'لوّن الجدران والأرضية', todToysL: 'حرّك الألعاب', todAlbumL: 'ألبوم الصور',
+  todLoungeL: 'اذهب إلى المطعم', todShopL: 'عُد إلى المتجر', todUndoL: 'تراجع', todLockL: 'للكبار: اضغط مطولاً 3 ثوانٍ',
+  todLockSay: 'اطلب من شخص كبير أن يضغط على القفل.', todNo3d: 'هذا الهاتف لا يستطيع عرض الأصدقاء.', todDressSay: 'اختر ملابس جديدة!', todDoneSay: 'رائع! جميل جداً! ربحت نجمة!',
+  todToySel: 'الآن اضغط حيث تريد وضعها.', todToysSay: 'اضغط على لعبة، ثم على لعبة أخرى.', todPaintSay: 'اختر لوناً!', todAlbumSay: 'أصدقاؤك! اضغط على صورة لتضع ملصقاً.',
+  todAlbumNone: 'ألبس صديقاً لتلتقط صورة!', todBoxL: 'صندوق الألعاب: حيوانات، بيوت، ملعب، بيانو', todBoxSay: 'اضغط على لعبة لتضعها!', todPutSay: 'هيييه!', todFull: 'لا مكان. أخرج واحدة أولاً.', todLoungeSay: 'المطعم! اضغط على البيانو!', todUndoNone: 'لا شيء للتراجع.'
+});
