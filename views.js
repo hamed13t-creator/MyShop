@@ -556,7 +556,7 @@ function parentView() {
     '<h2>' + t('rates') + '</h2><div class="rates">' + CURRENCIES.filter(c => c !== 'USD').map(c => '<label>' + c + '<input class="inp" data-rate="' + c + '" inputmode="decimal" value="' + S.rates[c] + '"></label>').join('') + '</div>' +
     '<h2>' + t('backup') + '</h2><p class="muted small">' + t('backupHint') + '</p>' + backupNote() +
     '<div class="row two"><button class="btn blue" data-act="exportData">' + ic('download') + ' ' + t('export') + '</button><label class="btn ghost" style="margin:0"><input type="file" id="fimp" accept="application/json,.json" hidden>' + ic('upload') + ' ' + t('import') + '</label></div>' +
-    '<button class="btn ghost big" data-act="changePin">' + ic('lock') + ' ' + t('changePin') + '</button>' + installBlock() +
+    '<button class="btn ghost big" data-act="changePin">' + ic('lock') + ' ' + t('changePin') + '</button>' + installBlock() + updBlock() +
     '<button class="btn big" data-act="parentDone">' + ic('check') + ' ' + t('done') + '</button>';
 }
 

@@ -102,6 +102,44 @@ async function boot() {
   if (navigator.storage && navigator.storage.persist) {      // the answer is shown in the Parents panel
     navigator.storage.persist().then(ok => { S.persist = !!ok; if (S.view === 'parent') render(); }).catch(() => { S.persist = null; });
   }
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  swInit();
+}
+/* v36: app updates. The service worker installs a new version by itself (all files at once); the page then shows a bar
+   "A new version is ready" with an Update button that reloads. The Parents panel has a "Check for updates" button too. */
+let swReg = null, swGo = false;
+function swInit() {
+  if (!('serviceWorker' in navigator)) return;
+  navigator.serviceWorker.register('sw.js').then(r => {
+    swReg = r;
+    r.addEventListener('updatefound', () => { const w = r.installing; if (w) w.addEventListener('statechange', () => { if (w.state === 'activated' && navigator.serviceWorker.controller) updReady(); }); });
+    setInterval(() => { if (!document.hidden) r.update().catch(() => {}); }, 30 * 60 * 1000);   // a look every 30 minutes while the app is open
+  }).catch(() => {});
+  let had = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (swGo) { location.reload(); return; } if (had) updReady(); had = true; });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && swReg) swReg.update().catch(() => {}); });
+}
+async function appVer() { try { const k = (await caches.keys()).filter(x => /^myshop-v[\d.]+$/.test(x)).sort((a, b) => parseFloat(b.slice(8)) - parseFloat(a.slice(8)))[0]; return k ? k.slice(7) : ''; } catch (e) { return ''; } }
+function updReady() {
+  S.upd = 'ready'; if (S.view === 'parent') render();
+  let b = $('#updbar'); if (!b) { b = document.createElement('div'); b.id = 'updbar'; document.body.appendChild(b); }
+  b.innerHTML = '<span>✨ ' + t('updReady') + '</span><button class="btn sm gold" data-act="appUpdate">🔄 ' + t('updNow') + '</button><button class="fx" data-act="updLater" aria-label="' + t('updLater') + '">✕</button>';
+  b.classList.add('on');
+}
+Object.assign(ACT, {
+  async appUpdate() {
+    if (S.upd === 'ready') { swGo = true; location.reload(); return; }
+    if (!('serviceWorker' in navigator) || !swReg) { toast(t('updNoSw'), 'ℹ️'); return; }
+    S.upd = 'checking'; if (S.view === 'parent') render(); sfx.tick();
+    try { await swReg.update(); } catch (e) { S.upd = 'err'; if (S.view === 'parent') render(); toast(t('updErr'), '📡'); return; }
+    if (swReg.installing || swReg.waiting) { swGo = true; toast(t('updGetting'), '⬇️'); setTimeout(() => { if (S.upd === 'checking') location.reload(); }, 20000); return; }
+    S.upd = 'none'; if (S.view === 'parent') render(); toast(t('updNone', { v: await appVer() }), '✅');
+  },
+  updLater() { const b = $('#updbar'); if (b) b.classList.remove('on'); },
+});
+async function updBlockPaint() { const e = $('#appver'); if (e) e.textContent = await appVer(); }
+function updBlock() {
+  setTimeout(updBlockPaint, 0);
+  return '<h2>' + t('updT') + '</h2><p class="muted small">' + t('updH') + ' <b id="appver" dir="ltr"></b></p>' +
+    '<button class="btn big' + (S.upd === 'ready' ? ' gold' : ' blue') + '" data-act="appUpdate"' + (S.upd === 'checking' ? ' disabled' : '') + '>🔄 ' + t(S.upd === 'ready' ? 'updNow' : S.upd === 'checking' ? 'updChecking' : 'updCheck') + '</button>';
 }
 boot();

@@ -859,3 +859,13 @@ Object.assign(I18N.ar, {
   lgPartyYes: 'تم الحجز! حفلة {k} في اليوم {d}.', lgPartyNew: 'عائلة {f} تطلب حفلة عيد ميلاد!', lgBanner: 'عيد ميلاد سعيد يا {k}!',
   lgFunOne: 'لديك واحد بالفعل.', lgPartyNoteA: 'المطعم: عائلة {f} تطلب حفلة عيد ميلاد', lgPartyNoteB: 'المطعم: حفلة عيد ميلاد {k} اليوم ({m})'
 });
+Object.assign(I18N.en, {   // v36: app updates
+  updT: 'App updates', updH: 'New versions download by themselves when the app is online. This version:', updCheck: 'Check for updates', updChecking: 'Checking…', updNow: 'Update now',
+  updReady: 'A new version of the app is ready', updLater: 'Later', updNone: 'You have the newest version ({v}).', updGetting: 'Downloading the new version… the app restarts by itself.',
+  updErr: 'No internet: try again later.', updNoSw: 'This browser cannot update the app by itself. Reload the page.'
+});
+Object.assign(I18N.ar, {
+  updT: 'تحديثات التطبيق', updH: 'تُحمَّل الإصدارات الجديدة وحدها عندما يكون التطبيق متصلاً. هذا الإصدار:', updCheck: 'ابحث عن تحديثات', updChecking: 'جارٍ البحث…', updNow: 'حدّث الآن',
+  updReady: 'إصدار جديد من التطبيق جاهز', updLater: 'لاحقاً', updNone: 'لديك أحدث إصدار ({v}).', updGetting: 'جارٍ تحميل الإصدار الجديد… سيُعاد تشغيل التطبيق وحده.',
+  updErr: 'لا يوجد إنترنت: حاول لاحقاً.', updNoSw: 'هذا المتصفح لا يستطيع تحديث التطبيق وحده. أعد تحميل الصفحة.'
+});
