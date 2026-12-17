@@ -252,7 +252,7 @@ function lgTablesHtml(p) {
     const b = !x ? '' : x.st === 'order' ? '📋' : x.st === 'wait' ? (x.made.every(Boolean) ? '🍽️' : '⏳') : x.st === 'eat' ? '😋' : x.st === 'bill' ? '🧾' : x.st === 'in' ? '🚶' : x.mad ? '😠' : '👋';
     return '<button class="lgtab' + (x ? ' busy st-' + x.st : '') + '" data-act="lgTable" data-t="' + i + '" aria-label="' + t('lgTable', { n: i + 1 }) + '">' + (d3 ? '' : '<i class="lgt2">🪑' + (x ? LG_KINDS[x.kind].e : '') + '🪑</i>') +
       (b ? '<b class="lgbub">' + b + '</b>' : '') + '<small class="lgno">' + bdi(String(i + 1)) + '</small></button>';
-  }).join('') + '</div>';
+  }).join('') + (d3 && g.own ? lgFunBtns(p) : '') + '</div>';
 }
 function lgClockHtml(p) {
   const g = p.lg, m = lgMeal(Math.min(g.t, LG_DAY - 1)), pc = Math.min(100, g.t / LG_DAY * 100);

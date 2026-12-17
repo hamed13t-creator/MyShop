@@ -971,6 +971,7 @@ function animDiners(now, T) {
 }
 R3.lgBind = () => { if (!roomEl || !LGM) return; for (let i = anchors.length - 1; i >= 0; i--) if (!anchors[i].el.isConnected) anchors.splice(i, 1);
   roomEl.querySelectorAll('.lgtab').forEach(el => { const tb = G.lgTabs && G.lgTabs[+el.dataset.t]; if (tb) { el.classList.add('a3'); anchors.push({ el, o: tb, hw: 1.05, hh: .55, oy: .55, big: true }); } });
+  roomEl.querySelectorAll('.lgfunb').forEach(el => { const o = (G.lgFl || []).find(q => q.userData.fun === 'fun_' + el.dataset.v && q.visible); if (o) { el.classList.add('a3'); anchors.push({ el, o, hw: .75, hh: .65, oy: .75 }); } });   // v36.3: tap the piano or the jukebox
   if (S.cur) syncDiners(S.cur); need = 2; kick(); };
 
 /* ---------- v27: the running ads on a chalk sign by the door, the stars on a little board on the counter ---------- */
