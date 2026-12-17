@@ -1,10 +1,11 @@
 'use strict';
 // Profile levels. Each level switches on a set of features; parents can override single features.
-const LEVELS = ['starter', 'explorer', 'merchant', 'tycoon'];
+const LEVELS = ['little', 'starter', 'explorer', 'merchant', 'tycoon'];   // v37: Little one (3-5) first
 const FEATS = ['coupons', 'sum', 'change', 'pct', 'profit', 'profitQ', 'fee', 'exch', 'goal', 'event', 'pic',
   'cpu', 'late', 'invoice', 'report', 'lowstock', 'plan',
   'jars', 'split', 'interest', 'honest', 'complain', 'ledger', 'quests', 'discdec', 'dplan', 'room', 'idel', 'vips', 'pets', 'autofill', 'staff', 'ads', 'loan', 'lounge', 'lgearly'];
 const PRESET = {
+  little: ['room', 'pets'],                                       // v37: no money, no numbers, no reading (tod.js)
   starter: ['pic', 'cpu', 'report', 'jars', 'quests', 'autofill', 'room', 'vips', 'pets', 'lounge'],
   explorer: ['coupons', 'sum', 'change', 'cpu', 'late', 'report', 'lowstock', 'jars', 'split', 'honest', 'quests', 'room', 'vips', 'pets', 'idel', 'lounge'],
   merchant: ['coupons', 'sum', 'change', 'pct', 'profit', 'cpu', 'late', 'report', 'lowstock', 'plan', 'jars', 'split', 'honest', 'complain', 'ledger', 'quests', 'discdec', 'dplan', 'room', 'vips', 'pets', 'idel', 'staff', 'ads', 'lounge'],

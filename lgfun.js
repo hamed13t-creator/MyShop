@@ -41,10 +41,36 @@ function lgNote(n, at, d, kind) {                        // a soft piano-like no
   _tone(f, at, d, 'triangle', .14); _tone(f * 2, at, d * .6, 'sine', .03);
 }
 const LG_SONGS = {
+  // v36.3: old folk tunes everyone knows (public domain) for the jukebox
+  twinkle: 'C4 C4 G4 G4 A4 A4 G4 . F4 F4 E4 E4 D4 D4 C4 . G4 G4 F4 F4 E4 E4 D4 . G4 G4 F4 F4 E4 E4 D4 . C4 C4 G4 G4 A4 A4 G4 . F4 F4 E4 E4 D4 D4 C4',
+  jacques: 'C4 D4 E4 C4 C4 D4 E4 C4 E4 F4 G4 . E4 F4 G4 . G4 A4 G4 F4 E4 C4 G4 A4 G4 F4 E4 C4 C4 G4 C4 . C4 G4 C4',
+  ode: 'E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 E4 D4 D4 . E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 D4 C4 C4',
   bday: 'G4 G4 A4 G4 C5 B4 . G4 G4 A4 G4 D5 C5 . G4 G4 G5 E5 C5 B4 A4 . F5 F5 E5 C5 D5 C5',
   bk: 'C5 E5 G5 E5 C5 D5 E5 C5', lunch: 'G4 A4 B4 D5 B4 G4 A4 B4 G4', cafe: 'E4 G4 A4 G4 E4 D4 E4 C4', dinner: 'A4 C5 E5 D5 C5 A4 G4 A4'
 };
 function lgPlay(song, kind) { let at = 0; LG_SONGS[song].split(' ').forEach(n => { if (n !== '.') lgNote(n, at, kind === 'juke' ? .22 : .38, kind); at += n === '.' ? .18 : kind === 'juke' ? .2 : .32; }); return at; }
+/* v36.3: the jukebox plays one song after the other while the lounge shows; the kid changes the song */
+const LG_JUKE = ['bk', 'lunch', 'cafe', 'dinner', 'twinkle', 'jacques', 'ode'];
+const JK = { on: false, i: 0, t: 0 };
+function lgJukeGo(i) {
+  clearTimeout(JK.t); JK.on = true; JK.i = (i + LG_JUKE.length) % LG_JUKE.length;
+  const len = lgPlay(LG_JUKE[JK.i], 'juke');
+  JK.t = setTimeout(() => { if (JK.on && S.view === 'lounge' && !document.hidden) lgJukeGo(JK.i + 1); else JK.on = false; if ($('#ov [data-k=juke]')) sheet(lgJukeHtml()); }, (len + 1.2) * 1000);
+  if ($('#ov [data-k=juke]')) sheet(lgJukeHtml());
+}
+function lgJukeStop() { clearTimeout(JK.t); JK.on = false; }
+const lgSongName = k => LG_MEALS.some(m => m[0] === k) ? t('lgm_' + k) : t('lgsg_' + k);
+const lgSongE = k => (LG_MEALS.find(m => m[0] === k) || [0, { twinkle: '⭐', jacques: '🔔', ode: '🎻' }[k]])[1];
+function lgJukeHtml() {
+  const cur = LG_JUKE[JK.i];
+  return '<div class="lgsh" data-k="juke"><h2>📻 ' + t('lgf_juke') + '</h2>' +
+    '<div class="jknow"><span class="jke' + (JK.on ? ' on' : '') + '">' + lgSongE(cur) + '</span><div class="gr"><small class="muted">' + t(JK.on ? 'lgJukeNow' : 'lgJukeOff') + '</small><b>' + lgSongName(cur) + '</b></div></div>' +
+    '<div class="jkbtns"><button class="btn" data-act="lgJuke" data-v="prev" aria-label="' + t('lgJukePrev') + '">⏮</button><button class="btn ' + (JK.on ? '' : 'gold') + '" data-act="lgJuke" data-v="' + (JK.on ? 'stop' : 'play') + '" aria-label="' + t(JK.on ? 'lgJukeStopB' : 'lgJukePlayB') + '">' + (JK.on ? '⏹' : '▶️') + '</button><button class="btn" data-act="lgJuke" data-v="next" aria-label="' + t('lgJukeNext') + '">⏭</button></div>' +
+    '<p class="muted small">' + t('lgJukeH') + '</p><div class="rcards">' + LG_JUKE.map((k, i) => '<button class="rcard' + (i === JK.i && JK.on ? ' sel' : '') + '" data-act="lgJuke" data-v="' + i + '"><span style="font-size:26px">' + lgSongE(k) + '</span><b>' + lgSongName(k) + '</b><small>' + (i === JK.i && JK.on ? '🎵' : '▶️') + '</small></button>').join('') + '</div>' +
+    '<button class="btn ghost big" data-act="closeSheet">' + t('done') + '</button></div>';
+}
+/* the tap areas on the 3D piano and jukebox */
+function lgFunBtns(p) { return ['piano', 'juke'].filter(k => lgDec(p).fl.some(o => o.id === 'fun_' + k)).map(k => '<button class="lgfunb" data-act="lgFunTap" data-v="' + k + '" aria-label="' + t('lgf_' + k) + '"></button>').join(''); }
 /* ---------- parties ---------- */
 const LG_FAMS = ['Haddad', 'Benali', 'Martin', 'Kaci', 'Lopez', 'Amrani', 'Rossi', 'Saidi'];
 const LG_KIDS = ['Sami', 'Lina', 'Yanis', 'Nour', 'Adam', 'Maya', 'Rayan', 'Ines'];
@@ -136,7 +162,7 @@ function covSw(id) {
 }
 function lgPlayHtml(k) {
   const keys = ['C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B4', 'C5'], nm = ['do', 're', 'mi', 'fa', 'sol', 'la', 'si', 'do'];
-  if (k === 'juke') return '<div class="lgsh" data-k="play"><h2>📻 ' + t('lgf_juke') + '</h2><p class="muted small">' + t('lgJukeH') + '</p><div class="rcards">' + LG_MEALS.map(m => '<button class="rcard" data-act="lgSong" data-v="' + m[0] + '"><span style="font-size:26px">' + m[1] + '</span><b>' + t('lgm_' + m[0]) + '</b><small>▶️</small></button>').join('') + '</div><button class="btn ghost big" data-act="closeSheet">' + t('done') + '</button></div>';
+  if (k === 'juke') return lgJukeHtml();
   return '<div class="lgsh" data-k="play"><h2>🎹 ' + t('lgf_piano') + '</h2><p class="muted small">' + t('lgPianoH') + '</p><div class="pkeys">' + keys.map((n, i) => '<button class="pkey" data-act="lgKey" data-v="' + n + '"><small>' + nm[i] + '</small></button>').join('') + '</div>' +
     '<button class="btn" data-act="lgSong" data-v="bday">🎂 ' + t('lgSongBday') + '</button><button class="btn ghost big" data-act="closeSheet">' + t('done') + '</button></div>';
 }
@@ -157,7 +183,9 @@ Object.assign(ACT, {
   },
   lgPartyGo() { S.fmenu = false; S.fbell = false; S.full = false; ACT.lounge(); setTimeout(() => { if (S.view === 'lounge' && lgParty(S.cur)) sheet(lgPartyHtml(S.cur)); }, 250); },
   lgJump(dt) { const e = document.getElementById(dt.v); if (e) e.scrollIntoView({ block: 'start', behavior: 'smooth' }); },
-  lgPlayOpen(dt) { sheet(lgPlayHtml(dt.v)); },
+  lgPlayOpen(dt) { if (dt.v === 'juke' && !JK.on) lgJukeGo(JK.i); sheet(lgPlayHtml(dt.v)); },
+  lgFunTap(dt) { if (S.lgArr) return; ACT.lgPlayOpen(dt); },                    // v36.3: tap the piano: play it; tap the jukebox: the music starts
+  lgJuke(dt) { const v = dt.v; if (v === 'stop') { lgJukeStop(); sheet(lgJukeHtml()); } else if (v === 'play') lgJukeGo(JK.i); else if (v === 'next') lgJukeGo(JK.i + 1); else if (v === 'prev') lgJukeGo(JK.i - 1); else lgJukeGo(+v); },
   lgKey(dt) { lgNote(dt.v, 0, .6); },
   lgSong(dt) { lgPlay(dt.v, dt.v === 'bday' ? 'piano' : 'juke'); },
   lgParty() { const p = S.cur; if (!lgParty(p)) return; sheet(lgPartyHtml(p)); },

@@ -277,6 +277,27 @@ function wallSignTex(k) {
 }
 
 /* ---------- toys: small 3D models for categories, desk things, plants, wall things and pets ---------- */
+/* v37: the toy figurines on a little one's shelves: pets and little people on a coloured stand */
+const FIGC = ['#FFD23F', '#4D9BFF', '#FF7AA2', '#3DDC84', '#9B5DE5', '#FF9F1C'];
+function FIG(b, x) {
+  const f = x.fig | 0;
+  if (f % 2 === 0) { const k = (f / 2) % 3, pt = buildPet(['pet_cat', 'pet_dog', 'pet_bunny'][k], { c: [['#FF9F45', '#9CA3AF', '#2B2B33'], ['#C08552', '#F5F5F4', '#3B2A20'], ['#F5F5F5', '#C9A27E', '#E5C4A8']][k][Math.floor(f / 6) % 3] }); pt.scale.setScalar(.62); pt.rotation.y = .3; b.add(pt); }
+  else { const pp = buildPerson(Object.assign(randomLook(f * 7919 + 13, true), { pose: ['stand', 'wave', 'cheer'][f % 3] })); pp.scale.setScalar(.3); b.add(pp); }
+  add(CYL(.22, .24, .05, 20), M(FIGC[f % 6]), 0, .025, 0, b);
+}
+/* v37: in a Little one's shop and lounge, little kids play on the playground and in the kids corner */
+function kidPlay(par, n, at) {
+  if (!(typeof isTod === 'function' && isTod(S.cur))) return;
+  G.kp = G.kp || [];
+  at.slice(0, n).forEach(([x, z, kind], i) => { const lk = Object.assign(randomLook(h32('kid' + i + (S.cur && S.cur.id)) + i * 977, true), { age: 'kid', beard: 'none', pose: kind === 'cheer' ? 'cheer' : 'stand' });
+    const k = person(lk); k.scale.setScalar(.55); const b = grp(x, 0, z, par); b.add(k); G.kp.push({ o: k, kind, x, z, ph: i * 1.7 }); });
+}
+function animKids(T) {
+  (G.kp || []).forEach(q => { if (!q.o.parent) return; const t = T + q.ph, o = q.o;
+    if (q.kind === 'slide') { const c = (t % 3.2) / 3.2; if (c < .35) { o.position.set(0, .55, -.1); o.rotation.y = 0; } else if (c < .75) { const u = (c - .35) / .4; o.position.set(0, .55 - u * .5, -.1 + u * .9); } else o.position.set(0, .03 + Math.abs(Math.sin(t * 6)) * .05, .85); }
+    else if (q.kind === 'pit') { o.position.y = .1 + Math.abs(Math.sin(t * 4)) * .18; o.rotation.y = Math.sin(t * .9) * .8; }
+    else { o.position.y = Math.abs(Math.sin(t * 5)) * .12; o.rotation.y = t * .7; } });
+}
 const TOY = {
   toys: (g, c) => { add(SPH(.2, 14, 12), M(c), 0, .18, 0, g); add(SPH(.15, 14, 12), M(c), 0, .45, 0, g); [-1, 1].forEach(s => add(SPH(.06, 8, 6), M(c), s * .11, .57, 0, g)); add(SPH(.06, 8, 6), M('#FFE7C7'), 0, .42, .13, g); },
   books: (g, c) => { [[c, .38], ['#FFD23F', .46], ['#3DDC84', .34], ['#FF4D6D', .42]].forEach(([k, h], i) => add(RB(.1, h, .32, .03), M(k), -.16 + i * .11, h / 2, 0, g)); },
@@ -539,7 +560,8 @@ const FMODEL = {
   play: g => { const sl = grp(-.55, 0, -.3, g); add(RB(.5, 1.0, .5, .05), M('#4D9BFF'), 0, .5, 0, sl); add(RB(.45, .06, 1.3, .03), M('#FFD23F'), 0, .5, .75, sl).rotation.x = .75;
     for (let i = 0; i < 4; i++) add(RB(.5, .04, .1, .01), M('#2F3E66'), 0, .2 + i * .22, -.28, sl);
     const bp = grp(.55, 0, .2, g); add(TOR(.5, .12, 10, 24), M('#7C5CFF'), 0, .2, 0, bp).rotation.x = Math.PI / 2; add(CYL(.5, .5, .15, 20), M('#3B2A6B'), 0, .08, 0, bp);
-    for (let i = 0; i < 20; i++) { const a = i * 2.4, r = .1 + (i % 4) * .09; add(SPH(.075, 8, 6), M(PC[i % 8]), Math.cos(a) * r, .22 + (i % 3) * .03, Math.sin(a) * r, bp); } },
+    for (let i = 0; i < 20; i++) { const a = i * 2.4, r = .1 + (i % 4) * .09; add(SPH(.075, 8, 6), M(PC[i % 8]), Math.cos(a) * r, .22 + (i % 3) * .03, Math.sin(a) * r, bp); }
+    kidPlay(g, 2, [[-.55, -.3, 'slide'], [.55, .2, 'pit']]); },
 };
 /* where products stand on the furniture, in its own place: pos, turn, toy size s, photo box size bs, price label lip [x, y, z, turn] and label size ls */
 const FSLOT = {
@@ -552,6 +574,7 @@ const FSLOT = {
 };
 function buildExtra(p, cs, L) {
   const g = grp(), W = wood(cs), P = ROOM.edit ? part : (o => o);
+  G.kp = [];
   furnOn(p).forEach(f => { const k = f[0]; if (!L.lay[k] || !FMODEL[k]) return; const o = P(grp(0, 0, 0, g)); o.userData.lk = k; place(o, poseOf(L, k)); FMODEL[k](o, W, p);
     if (R3.light) { const b = layBoxR(LFOOT[k].b, 0, 0, 0), q = new THREE.Mesh(BLOB, BLOBM); q.rotation.x = -Math.PI / 2; q.scale.set(b[2] - b[0] + .2, b[3] - b[1] + .2, 1); q.position.set((b[0] + b[2]) / 2, .011, (b[1] + b[3]) / 2); o.add(q); } });
   bake(g); return g;
@@ -582,8 +605,9 @@ function buildProducts(p, LO) {
         const cu = [(k % 8) * .125, 1 - (Math.floor(k / 8) + 1) * .125, .125, .125], f = new THREE.Mesh(uvPlane(.4, .4, cu), phM); f.position.set(0, .3, .155); b.add(f);
         const img = new Image(); img.onload = () => { const q = atlas.getContext('2d'), X = (k % 8) * 128, Y = Math.floor(k / 8) * 128, m = Math.min(img.width, img.height);
           q.drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, X, Y, 128, 128); aTex.needsUpdate = true; kick(); }; img.src = photoUrl(x);
-      } else { const b = grp(0, 0, 0, s); b.scale.setScalar(o.s); (TOY[x.cat] || TOY.other)(b, c); }
+      } else { const b = grp(0, 0, 0, s); b.scale.setScalar(o.s); if (x.fig != null) FIG(b, x); else (TOY[x.cat] || TOY.other)(b, c); }   // v37: a little one's figurines
     }
+    if (typeof isTod === 'function' && isTod(S.cur)) { slots.push([x.id, s, o.side]); return; }          // v37: no prices for little ones
     const lb = new THREE.Mesh(uvPlane(.5, .125, lab.cells[n]), labM); lb.position.set(o.lip[0], o.lip[1], o.lip[2]); lb.rotation.y = o.lip[3]; if (o.ls) lb.scale.setScalar(o.ls); o.g.add(lb);
     const d = typeof dealBadge === 'function' && dealBadge(x);
     if (d) { const m = plane(.3, .15, dealTex(d), o.g); own(m.material); if (o.ls) m.scale.setScalar(o.ls); const off = new THREE.Vector3(.42 * (o.ls || 1), 0, .002).applyAxisAngle(new THREE.Vector3(0, 1, 0), o.lip[3]); m.position.set(o.lip[0] + off.x, o.lip[1], o.lip[2] + off.z); m.rotation.y = o.lip[3]; }
@@ -783,6 +807,7 @@ function buildLounge(p) {
     tb.userData.plates = part(grp(0, 0, 0, tb)); return tb; });
   // v33: the plants and the wall things the kid bought for the lounge (each moves on the Arrange screen)
   G.lgParty = party; G.lgPfin = dc.pfin; if (party) lgPartyDeco(g, p);
+  G.kp = [];
   G.lgFl = dc.fl.map(o => { const pl = part(grp(o.x, 0, o.z, g)); pl.rotation.y = isFun(o.id) ? lgFunRot(o) : (o.r | 0) * Math.PI / 2; if (isFun(o.id)) { pl.userData.fun = o.id; FUN3[o.id](grp(0, 0, 0, pl), dc, th); return pl; } if (o.id === 'plant_pot') lgPot(pl); else if (o.id === 'plant_pine') pine(pl, 'none'); else (PLANT[o.id] || PLANT.plant_pot)(pl); return pl; });
   G.lgWl = dc.wl.map(o => { const w = part(grp(0, 0, 0, g)); lgWallPose(w, o); if (STAND.includes(o.id)) { add(RB(.6, .06, .3, .02), M('#A86A31'), 0, -.35, .15, w); WALLT[o.id](grp(0, -.32, .15, w)); } else WALLT[o.id](w); return w; });
   G.lgBoard = null; bake(g); return g;
@@ -845,6 +870,7 @@ const FUN3 = {
     [['#FF4D6D', -.45, .25], ['#FFD23F', -.25, .3], ['#4D9BFF', -.35, .05]].forEach(([c, x, z], n) => add(RB(.2, .2, .2, .03), M(c), x, .1 + (n === 1 ? .2 : 0), z, k));
     const sl = grp(.4, 0, -.25, k); add(RB(.35, .6, .35, .05), M('#9B5DE5'), 0, .3, 0, sl); add(RB(.3, .05, .8, .02), M('#3DDC84'), 0, .3, .5, sl).rotation.x = .6;
     add(RB(.5, .35, .32, .05), M('#F4A261'), -.45, .175, -.45, k); add(SPH(.12, 12, 10), M('#FF8A3D'), .1, .12, .45, k);
+    kidPlay(k, 2, [[-.15, .2, 'cheer'], [.4, -.25, 'slide']]);
   },
 };
 function lgPartyDeco(g, p) {                         // the birthday: a cake and balloons on the first table, presents on the second, a banner
@@ -971,6 +997,7 @@ function animDiners(now, T) {
 }
 R3.lgBind = () => { if (!roomEl || !LGM) return; for (let i = anchors.length - 1; i >= 0; i--) if (!anchors[i].el.isConnected) anchors.splice(i, 1);
   roomEl.querySelectorAll('.lgtab').forEach(el => { const tb = G.lgTabs && G.lgTabs[+el.dataset.t]; if (tb) { el.classList.add('a3'); anchors.push({ el, o: tb, hw: 1.05, hh: .55, oy: .55, big: true }); } });
+  roomEl.querySelectorAll('.lgfunb').forEach(el => { const o = (G.lgFl || []).find(q => q.userData.fun === 'fun_' + el.dataset.v && q.visible); if (o) { el.classList.add('a3'); anchors.push({ el, o, hw: .75, hh: .65, oy: .75 }); } });   // v36.3: tap the piano or the jukebox
   if (S.cur) syncDiners(S.cur); need = 2; kick(); };
 
 /* ---------- v27: the running ads on a chalk sign by the door, the stars on a little board on the counter ---------- */
@@ -1264,6 +1291,13 @@ function shelfSpot(k) {                                // v18: in front of the s
 const queueSpot = k => { const L = layout(S.cur);
   if (k % 2 && L.lay.counter2 && staffOn(S.cur) && helperWorks(S.cur, 'h2')) return [LP(L, 'counter2', -.1, 1.05), poseOf(L, 'counter2').ry + Math.PI];   // v27: Adam's till takes every second customer
   return [LP(L, 'counter', ...[[.35, 1.35], [1.3, 1.55]][k % 2]), poseOf(L, 'counter').ry + Math.PI]; };
+R3.kids = () => (G.kp || []).filter(q => { let o = q.o; while (o.parent) o = o.parent; return o === scene; }).length;
+R3.relook = cid => {                                   // v37: a visitor was dressed up: draw them again with the new look, where they stand
+  for (const [w, q] of people) { if (!w.c || w.c.id !== cid) continue;
+    const o2 = person(lookFor(w.c)); o2.position.copy(q.o.position); o2.rotation.copy(q.o.rotation); o2.scale.copy(q.o.scale); o2.userData.tall = q.o.userData.tall;
+    scene.remove(q.o); scene.add(o2); anchors.forEach(a => { if (a.o === q.o) a.o = o2; }); q.o = o2; }
+  need = Math.max(need, 2); kick(); return true;
+};
 R3.walker = (w, el) => {
   let q = people.get(w); if (!q) { const c = w.c, lk = lookFor(c), o = person(lk); o.scale.setScalar(.85 + (hash(c.id) % 15) / 100); o.userData.tall = { teen: 1.14, adult: 1.3, grand: 1.22 }[lk.age] || 1; scene.add(o);
     const [sp, face] = shelfSpot(w.k), [qp, qf] = queueSpot(w.k), a = route(DOOR3, sp), b = route(sp, qp), d = route(qp, DOOR3);
@@ -1524,14 +1558,14 @@ document.addEventListener('click', () => R3.hold(250), true);   // after a tap t
 function loop(now) {
   raf = 0; if (!R3.on || !roomEl || !roomEl.isConnected || !visible) return;
   if (now < holdT) { setTimeout(kick, holdT - now + 5); return; }
-  const busy = !reduce() && (people.size || pets.size || G.coins || roomEl.classList.contains('dopen') || Math.abs((G.doorA || 0) - .5) < .49 || SARA.cur || SARA.q.length || SARA.door > 0 || WT.cur || (WHM && WT.q.length) || (LGM && (diners.size || LGW)) || yawMoving());
+  const busy = !reduce() && ((G.kp && G.kp.length) || people.size || pets.size || G.coins || roomEl.classList.contains('dopen') || Math.abs((G.doorA || 0) - .5) < .49 || SARA.cur || SARA.q.length || SARA.door > 0 || WT.cur || (WHM && WT.q.length) || (LGM && (diners.size || LGW)) || yawMoving());
   const moving = busy || (!reduce() && !ED.on && !!(keeper || G.fish || G.tree));      // idle life: the keeper blinks, the fish swim (fewer pictures a second)
   const gap = busy ? (R3.light ? 40 : 31) : 66;
   if (moving && now - fpsT < gap && need <= 0) { raf = requestAnimationFrame(loop); return; }
   const dt = Math.min(.1, (now - clock.prev) / 1000); clock.prev = now;
   if (busy && lastT && now - lastT < 400) slow(now - lastT); lastT = busy ? now : 0; if (!RN || !R3.on) return;
   fpsT = now; clock.t += dt; const T = clock.t;
-  frameCam(T); animWorld(now, T); animPeople(now, T); animPets(now, dt, T); animSara(now, T); animWh(now, T); animDiners(now, T);
+  frameCam(T); animWorld(now, T); animKids(T); animPeople(now, T); animPets(now, dt, T); animSara(now, T); animWh(now, T); animDiners(now, T);
   RN.render(scene, cam); placeAnchors(); if (ED.on) edTagPlace(); need--; R3.frames = (R3.frames || 0) + 1;
   if (moving || need > 0) raf = requestAnimationFrame(loop);
 }

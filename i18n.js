@@ -828,7 +828,7 @@ Object.assign(I18N.en, {   // v36: the lounge's fun things, table covers and bir
   lgpf_black: 'Black', lgpf_white: 'White', lgpf_red: 'Red', lgpf_wood: 'Wood', lgpf_blue: 'Sky blue', lgpf_pink: 'Pink',
   lgCovT: 'Table covers', lgCovH: 'pick a table, then a cover', lgCovAll: 'All tables',
   lgcv_plain: 'Plain', lgcv_check: 'Checks', lgcv_stripe: 'Stripes', lgcv_lace: 'Lace', lgcv_flower: 'Flowers', lgcv_party: 'Party',
-  lgFunT: 'Lounge fun', lgJukeH: 'Pick a song.', lgPianoH: 'Tap the keys to play. Can you play the birthday song?', lgSongBday: 'Birthday song',
+  lgFunT: 'Lounge fun', lgJukeH: 'Pick a song, or let it play one after the other.', lgPianoH: 'Tap the keys to play. Can you play the birthday song?', lgSongBday: 'Birthday song',
   lgPartyT: 'Birthday party', lgPartyFor: 'For', lgPartyWhen: 'When', lgPartyPrice: 'Price', lgPartyWas: 'The party is over. Thank you!', lgPartyBooked: 'Party booked: {k}',
   lgPartyAskT: 'A birthday party?', lgPartyAskH: 'The {f} family wants a party for {k} in your lounge.', lgPartyGuests: 'Guests', lgPartyGuestsN: '{n} people',
   lgPartyCan: 'They can pay', lgPartyAbout: 'about {n}', lgPartyPkg: 'Pick a party package (you pay for it):',
@@ -847,7 +847,7 @@ Object.assign(I18N.ar, {
   lgpf_black: 'أسود', lgpf_white: 'أبيض', lgpf_red: 'أحمر', lgpf_wood: 'خشبي', lgpf_blue: 'أزرق سماوي', lgpf_pink: 'وردي',
   lgCovT: 'مفارش الطاولات', lgCovH: 'اختر طاولة، ثم مفرشاً', lgCovAll: 'كل الطاولات',
   lgcv_plain: 'سادة', lgcv_check: 'مربعات', lgcv_stripe: 'خطوط', lgcv_lace: 'دانتيل', lgcv_flower: 'زهور', lgcv_party: 'حفلة',
-  lgFunT: 'متعة المطعم', lgJukeH: 'اختر أغنية.', lgPianoH: 'اضغط على المفاتيح لتعزف. هل تستطيع عزف أغنية عيد الميلاد؟', lgSongBday: 'أغنية عيد الميلاد',
+  lgFunT: 'متعة المطعم', lgJukeH: 'اختر أغنية، أو دعه يعزف واحدة بعد الأخرى.', lgPianoH: 'اضغط على المفاتيح لتعزف. هل تستطيع عزف أغنية عيد الميلاد؟', lgSongBday: 'أغنية عيد الميلاد',
   lgPartyT: 'حفلة عيد ميلاد', lgPartyFor: 'لـ', lgPartyWhen: 'متى', lgPartyPrice: 'السعر', lgPartyWas: 'انتهت الحفلة. شكراً!', lgPartyBooked: 'حفلة محجوزة: {k}',
   lgPartyAskT: 'حفلة عيد ميلاد؟', lgPartyAskH: 'عائلة {f} تريد حفلة لـ {k} في مطعمك.', lgPartyGuests: 'الضيوف', lgPartyGuestsN: '{n} أشخاص',
   lgPartyCan: 'يمكنهم دفع', lgPartyAbout: 'حوالي {n}', lgPartyPkg: 'اختر باقة الحفلة (أنت تدفع ثمنها):',
@@ -868,4 +868,28 @@ Object.assign(I18N.ar, {
   updT: 'تحديثات التطبيق', updH: 'تُحمَّل الإصدارات الجديدة وحدها عندما يكون التطبيق متصلاً. هذا الإصدار:', updCheck: 'ابحث عن تحديثات', updChecking: 'جارٍ البحث…', updNow: 'حدّث الآن',
   updReady: 'إصدار جديد من التطبيق جاهز', updLater: 'لاحقاً', updNone: 'لديك أحدث إصدار ({v}).', updGetting: 'جارٍ تحميل الإصدار الجديد… سيُعاد تشغيل التطبيق وحده.',
   updErr: 'لا يوجد إنترنت: حاول لاحقاً.', updNoSw: 'هذا المتصفح لا يستطيع تحديث التطبيق وحده. أعد تحميل الصفحة.'
+});
+Object.assign(I18N.en, {   // v36.3: the jukebox
+  lgJukeNow: 'Now playing', lgJukeOff: 'Stopped', lgJukePrev: 'Song before', lgJukeNext: 'Next song', lgJukeStopB: 'Stop', lgJukePlayB: 'Play',
+  lgsg_twinkle: 'Twinkle little star', lgsg_jacques: 'Brother John', lgsg_ode: 'Song of joy'
+});
+Object.assign(I18N.ar, {
+  lgJukeNow: 'يعزف الآن', lgJukeOff: 'متوقف', lgJukePrev: 'الأغنية السابقة', lgJukeNext: 'الأغنية التالية', lgJukeStopB: 'أوقف', lgJukePlayB: 'شغّل',
+  lgsg_twinkle: 'نجمة صغيرة تلمع', lgsg_jacques: 'الأخ جون', lgsg_ode: 'أنشودة الفرح'
+});
+Object.assign(I18N.en, {   // v37: Little one (ages 3-5)
+  lvl_little: 'Little one', lvlAge_little: 'Ages 3-5',
+  todHello: 'Hello! Let us play shop!', todDressL: 'Dress up a friend', todPaintL: 'Paint the walls and the floor', todToysL: 'Move the toys', todAlbumL: 'Photo album',
+  todLoungeL: 'Go to the lounge', todShopL: 'Back to the shop', todUndoL: 'Undo', todLockL: 'Grown-ups: hold for 3 seconds',
+  todLockSay: 'Ask a grown-up to hold the lock.', todNo3d: 'This phone cannot show the friends.', todDressSay: 'Pick new clothes!', todDoneSay: 'Wow! So pretty! You got a star!',
+  todToySel: 'Now tap where it goes.', todToysSay: 'Tap a toy, then tap another one.', todPaintSay: 'Pick a colour!', todAlbumSay: 'Your friends! Tap a photo for a sticker.',
+  todAlbumNone: 'Dress up a friend to take a photo!', todBoxL: 'Toy box: pets, houses, playground, piano', todBoxSay: 'Tap a toy to put it in!', todPutSay: 'Yay!', todFull: 'No more room. Take one out first.', todLoungeSay: 'The lounge! Tap the piano!', todUndoNone: 'Nothing to undo.'
+});
+Object.assign(I18N.ar, {
+  lvl_little: 'الصغير', lvlAge_little: 'من 3 إلى 5 سنوات',
+  todHello: 'مرحباً! هيا نلعب بالمتجر!', todDressL: 'ألبس صديقاً', todPaintL: 'لوّن الجدران والأرضية', todToysL: 'حرّك الألعاب', todAlbumL: 'ألبوم الصور',
+  todLoungeL: 'اذهب إلى المطعم', todShopL: 'عُد إلى المتجر', todUndoL: 'تراجع', todLockL: 'للكبار: اضغط مطولاً 3 ثوانٍ',
+  todLockSay: 'اطلب من شخص كبير أن يضغط على القفل.', todNo3d: 'هذا الهاتف لا يستطيع عرض الأصدقاء.', todDressSay: 'اختر ملابس جديدة!', todDoneSay: 'رائع! جميل جداً! ربحت نجمة!',
+  todToySel: 'الآن اضغط حيث تريد وضعها.', todToysSay: 'اضغط على لعبة، ثم على لعبة أخرى.', todPaintSay: 'اختر لوناً!', todAlbumSay: 'أصدقاؤك! اضغط على صورة لتضع ملصقاً.',
+  todAlbumNone: 'ألبس صديقاً لتلتقط صورة!', todBoxL: 'صندوق الألعاب: حيوانات، بيوت، ملعب، بيانو', todBoxSay: 'اضغط على لعبة لتضعها!', todPutSay: 'هيييه!', todFull: 'لا مكان. أخرج واحدة أولاً.', todLoungeSay: 'المطعم! اضغط على البيانو!', todUndoNone: 'لا شيء للتراجع.'
 });
