@@ -19,10 +19,13 @@ const lgFunDef = id => LG_FUN.find(f => f[0] === id);
 const isFun = id => typeof id === 'string' && id.startsWith('fun_');
 const lgHasFun = (p, k) => !!(p && p.lg && p.lg.own && lgDec(p).fl.some(o => o.id === 'fun_' + k));
 /* a fun thing turns its back to the nearest wall (the back wall or the left wall) */
-const lgFunRot = o => o.x < -2.9 && o.z > -2.0 ? Math.PI / 2 : 0;
+/* v36.2: the kid can turn it (o.r = quarter turns); until then it faces the room */
+const lgFunRot = o => o.r != null ? (o.r % 4) * Math.PI / 2 : o.x < -2.9 && o.z > -2.0 ? Math.PI / 2 : 0;
+const lgQ = o => Math.round(lgFunRot(o) / (Math.PI / 2)) % 4;                        // the quarter turns it shows now
 function lgFunBox(o, m) {
-  const f = lgFunDef(o.id).slice(-1)[0], r = lgFunRot(o), mm = m || 0;
-  const b = r ? [-f[3], f[0], -f[1], f[2]] : f;                                    // turned a quarter: local z becomes world x
+  const f = lgFunDef(o.id).slice(-1)[0], q = lgQ(o), mm = m || 0;
+  // the 3D room turns a thing by +90° about the vertical: local (x, z) goes to world (z, -x)
+  const b = q === 0 ? f : q === 1 ? [f[1], -f[2], f[3], -f[0]] : q === 2 ? [-f[2], -f[3], -f[0], -f[1]] : [-f[3], f[0], -f[1], f[2]];
   return [o.x + b[0] - mm, o.z + b[1] - mm, o.x + b[2] + mm, o.z + b[3] + mm];
 }
 /* ---------- the effects ---------- */
