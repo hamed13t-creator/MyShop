@@ -1264,7 +1264,19 @@ function bindAnchors() {
     if (G.vip && G.vipId !== vid) { drop(G.vip); G.vip = null; }
     if (!G.vip) { G.vipId = vid; G.vip = person(lookFor({ id: 'vip_' + vid }), { crown: true }); scene.add(G.vip); } { const L = layout(S.cur), [x, z] = LP(L, 'counter', 2.0, 1.6); G.vip.position.set(x, 0, z); G.vip.rotation.y = poseOf(L, 'counter').ry - 2.6; } G.vip.visible = !ROOM.edit; A(vip, G.vip, .45, .9, 1.0); } else if (G.vip) G.vip.visible = false;
   roomEl.querySelectorAll('.ledge,.nail').forEach(el => el.classList.add('a3h'));
+  if (typeof window.todBind === 'function') window.todBind(roomEl, (el, x, z, hw, hh) => A(el, spotObj(x, z), hw, hh, 0));   // v38: a little one's paw prints and spots
 }
+/* v38: an empty point on the floor for a tap area (kept in the scene, one per place) */
+const SPOT = new Map();
+function spotObj(x, z) { const k = x.toFixed(2) + ',' + z.toFixed(2); let o = SPOT.get(k); if (!o || o.parent !== scene) { o = new THREE.Object3D(); o.position.set(x, 0, z); scene.add(o); SPOT.set(k, o); } return o; }
+R3.freeSpots = (n, seed) => {                         // free floor places in the shop where nothing stands (for paw prints)
+  let h = (seed >>> 0) || 7; const r = () => { h ^= h << 13; h >>>= 0; h ^= h >>> 17; h ^= h << 5; h >>>= 0; return (h % 10000) / 10000; }, out = [];
+  for (let t = 0; t < 400 && out.length < n; t++) { const x = LAY.x0 + .6 + r() * (LAY.x1 - LAY.x0 - 1.2), z = LAY.z0 + .9 + r() * (LAY.z1 - LAY.z0 - 1.3), [a, b] = cell(x, z);
+    if (!BLOCK[b * NX + a] && out.every(q => Math.hypot(q[0] - x, q[1] - z) > 1.1) && Math.hypot(x - DOOR3[0], z - DOOR3[1]) > 1.2) out.push([+x.toFixed(2), +z.toFixed(2)]); }
+  return out;
+};
+/* v38: pictures of the toy figurines (a visitor shows one in a bubble; the toy basket) */
+R3.figSnap = f => window.PEOPLE && PEOPLE.snapObj ? PEOPLE.snapObj('fig' + (f % 12), () => { const b = new THREE.Group(); FIG(b, { fig: f % 12 }); return b; }, { w: 112, h: 112, cam: [0, .62, 1.55], at: [0, .26, 0], fov: 27 }) : null;
 const _v = new THREE.Vector3(), _b = new THREE.Box2();
 function placeAnchors() {
   const w = roomEl.clientWidth, h = roomEl.clientHeight;
@@ -1454,11 +1466,12 @@ function yawSync() {
   yawCur = yawT = v; yawBtns();
 }
 function yawSave() { const k = yawRoom(); if (k) try { localStorage.setItem('myshop.yaw.' + k, yawT.toFixed(3)); } catch (e) { /* private mode */ } yawBtns(); }
-function yawBtns() { const c = document.getElementById('fcamb'); if (c) c.classList.toggle('on', !!(R3.on && roomEl && roomEl.isConnected && yawRoom())); document.querySelectorAll('.fcam').forEach(b => { const d = +b.dataset.d; b.classList.toggle('end', d < 0 ? yawT <= .01 : yawT >= YMAX - .01); }); }
+function yawBtns() { const c = document.getElementById('fcamb'); if (c) c.classList.toggle('on', !!(R3.on && roomEl && roomEl.isConnected && yawRoom())); document.querySelectorAll('.fcam').forEach(b => { const d = +b.dataset.d * (WHM ? -1 : 1); b.classList.toggle('end', d < 0 ? yawT <= .01 : yawT >= YMAX - .01); }); }
 R3.yawBtns = yawBtns;
 const yawMoving = () => Math.abs(yawT - yawCur) > .002;
 R3.turn = d => {
   yawSync(); if (!yawRoom() || !R3.on) return false;
+  if (WHM) d = -d;                                       // v38: the warehouse is drawn as a mirror image: turning left must still turn it left
   const v = d > 0 ? YAW.find(q => q > yawT + .05) : [...YAW].reverse().find(q => q < yawT - .05);
   if (v == null) return false;
   yawT = v; if (reduce()) yawCur = v; yawSave(); need = Math.max(need, 2); kick(); return true;
@@ -1500,7 +1513,8 @@ function swMove(e) {
   if (LED.drag) { lgArrMove(e); return; }
   if (SW.id !== e.pointerId) return; const dx = e.clientX - SW.x;
   if (!SW.moved) { if (Math.abs(dx) < 12 || Math.abs(dx) < Math.abs(e.clientY - SW.y)) return; SW.moved = true; try { roomEl.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ } }
-  yawT = yawCur = yawClamp(SW.y0 - dx / Math.max(240, roomEl.clientWidth) * 2.4); need = Math.max(need, 2); kick();
+  yawT = yawCur = yawClamp(SW.y0 - (WHM ? -dx : dx) / Math.max(240, roomEl.clientWidth) * 2.4);   // v38: the mirrored warehouse follows the finger too
+  need = Math.max(need, 2); kick();
 }
 function swUp(e) { zmUp(e); if (LED.drag) { lgArrUp(e); return; } if (SW.id !== e.pointerId) return; SW.id = null; if (SW.moved) yawSave(); }
 function frameCam(T) {

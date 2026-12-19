@@ -11,7 +11,8 @@ const TIERS = [
   { id: 'super', lv: 8, e: '🌟', ws: 6, walk: 4, vip: 2 },
   { id: 'mega', lv: 12, e: '👑', ws: 6, walk: 5, vip: 2 }
 ];
-const tierIx = p => { let i = 0; TIERS.forEach((x, k) => { if (level(p) >= x.lv) i = k; }); return i; };
+const tierIx = p => { if (typeof isTod === 'function' && isTod(p)) return TIERS.length - 1; let i = 0;   // v38: a little one has the biggest shop from the start
+  TIERS.forEach((x, k) => { if (level(p) >= x.lv) i = k; }); return i; };
 const tierOf = p => TIERS[tierIx(p)];
 function tierUp(p, before) {          // after a level up: say so when the shop itself grows
   const was = TIERS.filter(x => before >= x.lv).length - 1, now = tierIx(p);
@@ -178,7 +179,7 @@ const PET_SLOTS = ['pet', 'cage', 'aqua'];
 const petsOut = p => [p.eq.pet, (p.eq2 || {}).pet, p.eq.cage, p.eq.aqua].filter(Boolean);
 /* v14: the aquarium gets cloudy 3 days after its last clean; a cloudy tank does not make the fish happy */
 const AQUA_DAYS = 3;
-const aquaDirty = p => !!p.eq.aqua && (((p.pets || {}).pet_fish || {}).cl || '') < addDays(today(), -AQUA_DAYS);
+const aquaDirty = p => typeof isTod === 'function' && isTod(p) ? todAquaDirty(p) : !!p.eq.aqua && (((p.pets || {}).pet_fish || {}).cl || '') < addDays(today(), -AQUA_DAYS);
 async function aquaClean(p) {
   if (!aquaDirty(p)) return;
   p.pets = p.pets || {}; const q = p.pets.pet_fish = Object.assign({ days: 0 }, p.pets.pet_fish); q.cl = today();
@@ -187,7 +188,7 @@ async function aquaClean(p) {
 const petFed = (p, id) => ((p.pets || {})[id] || {}).fed === today();
 const petHappy = (p, id, day) => { const f = ((p.pets || {})[id] || {}).fed; return !!f && f >= addDays(day || today(), -1) && !(id === 'pet_fish' && aquaDirty(p)); };
 const petBonus = (p, day) => 0.03 * petsOut(p).filter(id => petHappy(p, id, day)).length;
-function petMood(p, id) { return feat(p, 'pets') && !petFed(p, id) ? '<i class="pmood">🍖</i>' : ''; }
+function petMood(p, id) { if (typeof isTod === 'function' && isTod(p)) return todMood(p, id); return feat(p, 'pets') && !petFed(p, id) ? '<i class="pmood">🍖</i>' : ''; }
 async function feedPet(p, id) {
   if (!petsOut(p).includes(id) || petFed(p, id)) return;
   const cost = lp(PET_FOOD);

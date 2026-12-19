@@ -34,7 +34,7 @@ setTimeout(() => { if (G3D && !(window.ROOM3D && ROOM3D.ready)) { G3D = false; i
 /* which products stand where: kids choose a shelf (x.shelf = 'w' wall, 'm' middle, 's' stockroom, v23: or a bought furniture id);
    items without a choice fill the free places in order. Nothing is ever hidden: extra items are listed in the stockroom. */
 const FOOD_FIRST = ['stand', 'fridge'];
-const placeOk = (x, k) => k === 's' || (x.cat === 'cold' ? k === 'fridge' : k !== 'luxc' || x.cat === 'lux');   // v35: cold food only in the fridge, the luxury corner only for luxuries
+const placeOk = (x, k) => k === 's' || (typeof isTod === 'function' && isTod()) || (x.cat === 'cold' ? k === 'fridge' : k !== 'luxc' || x.cat === 'lux');   // v35: cold food only in the fridge, the luxury corner only for luxuries
 function placesOf(p) {                 // v23: [key, places] of every product place in the room now
   return [['w', WALL_CAP], ['m', MID_CAP]].concat(furnOn(p).filter(f => f[4] && feat(p, 'room')).map(f => [f[0], f[4]]));
 }
@@ -433,6 +433,7 @@ function roomMount() {            // after every render: (re)draw the walkers wh
     const age0 = Math.max(0, performance.now() - w.t0);
     if (d3) {                                                                  // v16: the 3D room moves the person; the button follows it
       ROOM3D.walker(w, el); w.fx = w.fx || {};
+      if (w.tod) return;                                                       // v38: a little one's visitor waits to be served (tod.js moves the time on)
       const at = (k, fn) => { const ms = w.dur * k - age0; if (ms > -500 && !w.fx[k]) setTimeout(() => { if (el.isConnected && gen === ROOM.gen && !w.fx[k]) { w.fx[k] = 1; fn(); } }, Math.max(0, ms)); };
       at(0, () => { doorOpen(true); parrotSay('pWelcome'); }); at(.62, () => sfx.beep()); at(.8, () => { const b = el.querySelector('.bub'); if (b) b.textContent = '👋'; parrotSay('pThanks'); }); at(.9, () => doorOpen(false));
       setTimeout(() => { if (gen === ROOM.gen || !el.isConnected) { el.remove(); ROOM.walkers = ROOM.walkers.filter(x => x !== w); } }, Math.max(0, w.dur - age0));
@@ -492,11 +493,13 @@ const landOn = () => innerWidth > innerHeight;
 function upright() { try { return localStorage.getItem('myshop.upright') === '1'; } catch (e) { return !!S.uprightMem; } }
 const gameView = () => !!S.cur && (S.view === 'lounge' || (S.view === 'shop' && feat(S.cur, 'room')));
 function turnCard() {
-  let c = $('#turnph'); const on = gameView() && !landOn() && !upright();
+  const tod = typeof isTod === 'function' && isTod();                     // v38: a little one plays sideways only: a picture, no words, no way round it
+  let c = $('#turnph'); const on = gameView() && !landOn() && (tod || !upright());
   document.body.classList.toggle('turnon', on);
   if (!on) { if (c) c.remove(); return; }
   if (!c) { c = document.createElement('div'); c.id = 'turnph'; document.body.appendChild(c); }
-  c.innerHTML = '<div class="tpbox"><div class="tpph"><i></i></div><b>' + t('turnT') + '</b><p>' + t('turnH') + '</p><button class="btn ghost sm" data-act="upright">' + t('turnUp') + '</button></div>';
+  c.classList.toggle('tod', tod);
+  c.innerHTML = tod ? '<div class="tpbox"><div class="tpph"><i></i></div><div class="tpgo">🔄</div></div>' : '<div class="tpbox"><div class="tpph"><i></i></div><b>' + t('turnT') + '</b><p>' + t('turnH') + '</p><button class="btn ghost sm" data-act="upright">' + t('turnUp') + '</button></div>';
 }
 /* v31: the top bar of the game screens (shop and lounge) */
 function topBarHtml(p, mode) {
@@ -613,7 +616,19 @@ window.addEventListener('resize', () => {
   fillSync(r3on());
   fullFit();
 });
-document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && S.full && S.fsOn) { S.fsExitT = Date.now(); fullOff(true); } S.fsOn = !!document.fullscreenElement; });
+/* v38: iPad and iPhone keep a zoom after the screen turns upright and back: set the page scale back to 1 each time it turns */
+function unzoom() {
+  const m = document.querySelector('meta[name=viewport]'); if (!m) return;
+  const c = 'width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover';
+  m.setAttribute('content', c + ',user-scalable=no'); setTimeout(() => { m.setAttribute('content', c); window.scrollTo(0, 0); }, 300);
+}
+function turnedFit() {                  // v38: after a turn the new screen size comes late on iPad: fit the room again a moment later
+  if (isIOS()) unzoom();
+  [350, 900].forEach(ms => setTimeout(() => { turnCard(); fillSync(r3on()); fullFit(); if (window.ROOM3D && ROOM3D.refit) ROOM3D.refit(); }, ms));
+}
+window.addEventListener('orientationchange', turnedFit);
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && S.full && S.fsOn && !(typeof isTod === 'function' && isTod())) {   // v38: a little one stays in the game (the next tap brings the full screen back)
+  S.fsExitT = Date.now(); fullOff(true); } S.fsOn = !!document.fullscreenElement; });
 
 /* the door swings open while someone goes in or out; the bell rings when they come in */
 function doorOpen(bell) {

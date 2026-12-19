@@ -336,6 +336,20 @@ export function snap(look, o) {
   } catch (e) { return null; }
 }
 
+/* v38: a picture of any small 3D thing (the toy figurines in a visitor's bubble, the toy basket): same renderer, same cache */
+export function snapObj(key, build, o) {
+  o = Object.assign({ w: 96, h: 96, cam: [0, .8, 1.8], at: [0, .3, 0], fov: 26 }, o || {});
+  const k = 'obj|' + key + '|' + o.w + 'x' + o.h; if (SNAP.has(k)) return SNAP.get(k);
+  try {
+    if (!SR) { SR = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); SR.outputColorSpace = THREE.SRGBColorSpace; SR.toneMapping = THREE.ACESFilmicToneMapping; SR.setPixelRatio(Math.min(2, devicePixelRatio || 1)); }
+    const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight('#FFFFFF', '#B89A80', 2.1)); const d = new THREE.DirectionalLight('#FFE7C4', 2.2); d.position.set(-3, 5, 6); sc.add(d);
+    sc.add(build());
+    const cam = new THREE.PerspectiveCamera(o.fov, o.w / o.h, .05, 50); cam.position.set(...o.cam); cam.lookAt(...o.at);
+    SR.setSize(o.w, o.h, false); SR.setClearColor(0, 0); SR.render(sc, cam);
+    const url = SR.domElement.toDataURL('image/png'); SNAP.set(k, url); return url;
+  } catch (e) { return null; }
+}
+
 /* ---- for the classic scripts: window.PEOPLE gives face pictures and the avatar maker's pictures ----
    face(c) returns a picture at once when it is ready (or there is still time in this task), else null and it is drawn
    a moment later: elements with data-pf are filled in then (mascots.js cface). ok is false when this phone has no WebGL. */
@@ -372,6 +386,7 @@ const PEOPLE = window.PEOPLE = {
   ok: null, LOOKS, KEEPER0, normLook, randomLook, lookFor, keeperLook, hexOf, hashStr,
   face: c => faceUrl(c, false),
   snap: (look, o) => snap(look, o),
+  snapObj: (key, build, o) => snapObj(key, build, o),
   fill: () => { if (!qT) qT = setTimeout(drain, 0); },
 };
 try { const c = document.createElement('canvas'); PEOPLE.ok = !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { PEOPLE.ok = false; }
