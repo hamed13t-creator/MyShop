@@ -386,7 +386,7 @@ function posterTex(id) {
 }
 const WALLT = {
   clock: g => { add(CYL(.3, .3, .08, 24), M('#FFFFFF'), 0, 0, 0, g).rotation.x = Math.PI / 2; add(TOR(.3, .045, 6, 24), M('#F08A7A'), 0, 0, .03, g); add(RB(.03, .2, .02, .01), M('#334155'), 0, .08, .05, g); add(RB(.15, .03, .02, .01), M('#334155'), .06, 0, .05, g).rotation.z = .3; },
-  frame: g => { add(RB(.7, .55, .05, .03), M('#B45309'), 0, 0, 0, g); const t = plane(.58, .43, tex(116, 86, (q, w, h) => { q.fillStyle = '#9FD4FF'; q.fillRect(0, 0, w, h); q.fillStyle = '#3DDC84'; q.beginPath(); q.moveTo(0, h); q.quadraticCurveTo(w * .3, h * .3, w * .6, h * .8); q.quadraticCurveTo(w * .8, h * .5, w, h); q.fill(); q.fillStyle = '#FDE047'; q.beginPath(); q.arc(w * .8, h * .25, 9, 0, 7); q.fill(); }), g); t.position.z = .03; own(t.material); },
+  frame: g => { const A = window.TOD_ART; if (A && A.img) g.scale.setScalar(1.35); add(RB(.7, .55, .05, .03), M('#B45309'), 0, 0, 0, g); const t = plane(.58, .43, A && A.img ? tex(232, 172, (q, w, h) => { q.fillStyle = '#FFFFFF'; q.fillRect(0, 0, w, h); const k = Math.min(w / A.img.width, h / A.img.height), iw = A.img.width * k, ih = A.img.height * k; q.drawImage(A.img, (w - iw) / 2, (h - ih) / 2, iw, ih); }) : tex(116, 86, (q, w, h) => { q.fillStyle = '#9FD4FF'; q.fillRect(0, 0, w, h); q.fillStyle = '#3DDC84'; q.beginPath(); q.moveTo(0, h); q.quadraticCurveTo(w * .3, h * .3, w * .6, h * .8); q.quadraticCurveTo(w * .8, h * .5, w, h); q.fill(); q.fillStyle = '#FDE047'; q.beginPath(); q.arc(w * .8, h * .25, 9, 0, 7); q.fill(); }), g); t.position.z = .03; own(t.material); },
   mirror: g => { add(CYL(.32, .32, .05, 24), M('#F3C46A'), 0, 0, 0, g).rotation.x = Math.PI / 2; const m = add(CYL(.26, .26, .02, 24), M('#D6F0FF', { roughness: .1, metalness: .3 }), 0, 0, .03, g); m.rotation.x = Math.PI / 2; m.scale.z = 1.25; g.children[0].scale.z = 1.25; },
   lights: g => { add(geo('lcord', () => new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(-.6, 0, 0), new THREE.Vector3(0, -.12, .02), new THREE.Vector3(.6, 0, 0)]), 12, .01, 4)), M('#78350F'), 0, 0, 0, g); [-.4, 0, .4].forEach((x, i) => { const l = lantern(g, ['#F59E0B', '#DC2626', '#16A34A'][i], .55); l.position.set(x, -.38 + (i === 1 ? -.05 : 0), .05); }); },
   lamp: g => { add(CYL(.14, .18, .1, 12), M('#B45309'), 0, .05, 0, g); add(SPH(.13, 12, 8), M('#F59E0B'), 0, .16, 0, g).scale.y = .6; add(CONE(.04, .1, 8), GLOW('#FFD27A'), .12, .26, 0, g); },
@@ -1192,7 +1192,7 @@ function sync() {
   if (LGM) {                                            // v28: the lounge
     if (G._wh) G._wh.visible = false;
     const lq = p.lg ? (lgDec(p), LGG) : lgGeo(null); LGB.x1 = lq.terr ? lq.tx1 : lq.x1;                 // v30: the camera takes in the terrace (v35: and the bigger lounge)
-    const ls = sig([p.lg && p.lg.own, p.lg && p.lg.terr, p.lg && p.lg.sz, isEve(), S.lang, R3.light, p.lg && lgDec(p), typeof lgPartyOn === 'function' && p.lg && lgPartyOn(p), evtTheme(p)]);           // v33: and its decor
+    const ls = sig([window.TOD_ART && TOD_ART.id, p.lg && p.lg.own, p.lg && p.lg.terr, p.lg && p.lg.sz, isEve(), S.lang, R3.light, p.lg && lgDec(p), typeof lgPartyOn === 'function' && p.lg && lgPartyOn(p), evtTheme(p)]);           // v33: and its decor
     if (built.lg !== ls || !G._lg) { drop(G._lg); diners.forEach(d => d.ps.forEach(drop)); diners.clear(); G._lg = buildLounge(p); G._lg.userData.pk = 'lg'; scene.add(G._lg); built.lg = ls; RN.shadowMap.needsUpdate = true; R3.lastChanged = ['lg']; }
     const lm = p.lg && typeof lgMeal === 'function' ? lgMeal(Math.min(p.lg.t || 0, LG_DAY - 1)) : null, bs = sig([lm && lm.id, p.lg && p.lg.menu, S.lang, curCode(), document.dir]);
     if (built.lgb !== bs || !G._lgb) { drop(G._lgb); G._lgb = buildLgBoard(p); scene.add(G._lgb); built.lgb = bs; }
@@ -1220,7 +1220,7 @@ function sync() {
     extra: sig([furnOn(p).map(f => [f[0], L.lay[f[0]]]), cs.w1, cs.w2, cs.w3, cs.w4, R3.light, ROOM.edit, S.lang, p.eq.pet, p.eq2.pet]),
     prod: sig([[].concat(...Object.keys(SH).filter(k => k !== 's').map(k => SH[k].map(x => k))), furnOn(p).map(f => L.lay[f[0]]), [].concat(...Object.keys(SH).filter(k => k !== 's').map(k => SH[k])).map(x => [x.id, x.qty > 0, !!x.img, x.img && photoUrl(x), x.price, x.cat, typeof dealBadge === 'function' && dealBadge(x), money(x.price)]), R3.light, L.lay.shelf, L.lay.side, ROOM.edit]),
     signs: sig([adsOn(p) && adsActive(p, gameDay(p)).map(a => a.id), adsOn(p) && rvCount(p) > 0 && round1(p.rr || 4), S.lang, L.lay.counter, LAY.x1, R3.light, ROOM.edit]),
-    decor: sig([wallLayout(p), p.eq, p.eq2, p.homes, r.items, r.rug, r.rugk, treeTheme(p), aquaDirty(p), cs.w3, feat(p, 'room'), R3.light, document.dir, Object.keys(L.lay).filter(k => !['shelf', 'side', 'counter'].includes(k)).map(k => [k, L.lay[k]]), ROOM.edit]),
+    decor: sig([window.TOD_ART && TOD_ART.id, wallLayout(p), p.eq, p.eq2, p.homes, r.items, r.rug, r.rugk, treeTheme(p), aquaDirty(p), cs.w3, feat(p, 'room'), R3.light, document.dir, Object.keys(L.lay).filter(k => !['shelf', 'side', 'counter'].includes(k)).map(k => [k, L.lay[k]]), ROOM.edit]),
   };
   const B = { shell: () => buildShell(p, cs), furn: () => buildFurniture(p, cs, L), extra: () => buildExtra(p, cs, L), banner: () => buildBanner(p, cs), prod: () => buildProducts(p, L), decor: () => buildDecor(p, cs, L), signs: () => buildSigns(p, L) };
   let changed = false; R3.lastChanged = [];
@@ -1483,6 +1483,14 @@ const ZM = { z: 1, px: 0, pz: 0, ps: new Map(), p0: null };
 function zmClamp(B) { const f = 1 - ZM.z, hx = (B.x1 - B.x0) / 2 * f, hz = (B.z1 - B.z0) / 2 * f; ZM.px = Math.max(-hx, Math.min(hx, ZM.px)); ZM.pz = Math.max(-hz, Math.min(hz, ZM.pz)); if (ZM.z >= .999) ZM.px = ZM.pz = 0; }
 function zmSet(z) { ZM.z = Math.max(.45, Math.min(1, z)); if (ZM.z > .99) { ZM.z = 1; ZM.px = ZM.pz = 0; } need = Math.max(need, 2); kick(); zmBtns(); }
 function zmBtns() { document.querySelectorAll('.fzoom').forEach(b => b.classList.toggle('end', +b.dataset.d > 0 ? ZM.z <= .46 : ZM.z >= 1)); }
+/* v39: move the view left, right, up (further in) and down: a zoomed-out view zooms in a little first, so there is room to move */
+R3.pan = (dx, dy) => {
+  if (!R3.on || !yawRoom() || !cam) return null;
+  if (ZM.z > .8) zmSet(.7);
+  const r = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0); r.y = 0; r.normalize(); const f = new THREE.Vector3(-r.z, 0, r.x), st = 1.1;
+  ZM.px += (r.x * dx + f.x * dy) * st; ZM.pz += (r.z * dx + f.z * dy) * st; need = Math.max(need, 2); kick(); zmBtns();
+  return { z: +ZM.z.toFixed(3), px: +ZM.px.toFixed(2), pz: +ZM.pz.toFixed(2) };
+};
 R3.zoom = d => { if (d === 0) zmSet(1); else if (d != null) zmSet(ZM.z * (d > 0 ? .8 : 1.25)); return { z: +ZM.z.toFixed(3), px: +ZM.px.toFixed(2), pz: +ZM.pz.toFixed(2) }; };
 R3.zmBtns = zmBtns;
 function zmPair() { const a = [...ZM.ps.values()]; return { d: Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y), x: (a[0].x + a[1].x) / 2, y: (a[0].y + a[1].y) / 2 }; }

@@ -995,3 +995,24 @@ Object.assign(I18N.ar, {   // v38: Little one jobs, star store, wish jar, sticke
   todF2_9: "صديقان على قاعدتين خضراوين",
   todF2_11: "صديقان على قاعدتين برتقاليتين"
 });
+
+Object.assign(I18N.en, {   // v39: the Little one's workshop, moving the view
+  todWsL: 'Workshop: trace, draw and play', ws_trace: 'Trace', ws_draw: 'Draw', ws_play: 'Little games', wsDayL: 'Workshop stars today',
+  wsPrev: 'Back', wsNext: 'Next', wsSayL: 'Say it again', wsClearL: 'Start again', wsHangL: 'Hang this picture', wsEraser: 'Eraser', wsSizeL: 'Thin or thick', wsSaveL: 'Finished! Hang it on the wall',
+  wsTraceSay: 'Follow the line with your finger:', wsFollow: 'Follow the dotted line!', wsGood: 'Well done! A star for you!', wsDayDone: 'Well done! Come back tomorrow for more workshop stars.',
+  wsDrawSay: 'Draw anything you like!', wsMore: 'Draw a little more first!', wsHung: 'Your picture is on the wall!',
+  wsCount: 'How many {x}?', wsSame: 'Find the same one!', wsBig: 'Tap the big one!', wsSmall: 'Tap the small one!', wsTry: 'Try again!',
+  wsT_apple: 'apples', wsT_fish: 'fish', wsT_star: 'stars', wsT_balloon: 'balloons', wsT_chick: 'chicks', wsT_car: 'cars',
+  wsSh_circle: 'circle', wsSh_square: 'square', wsSh_triangle: 'triangle', wsSh_star: 'star', wsSh_heart: 'heart',
+  panU: 'Look further', panD: 'Look closer to me', panL: 'Look left', panR: 'Look right', panR0: 'See the whole room'
+});
+Object.assign(I18N.ar, {   // v39: the Little one's workshop, moving the view
+  todWsL: 'الورشة: تتبّع وارسم والعب', ws_trace: 'تتبّع', ws_draw: 'ارسم', ws_play: 'ألعاب صغيرة', wsDayL: 'نجوم الورشة اليوم',
+  wsPrev: 'رجوع', wsNext: 'التالي', wsSayL: 'قلها مرة أخرى', wsClearL: 'ابدأ من جديد', wsHangL: 'علّق هذه الرسمة', wsEraser: 'ممحاة', wsSizeL: 'رفيع أو سميك', wsSaveL: 'انتهيت! علّقها على الجدار',
+  wsTraceSay: 'اتبع الخط بإصبعك:', wsFollow: 'اتبع الخط المنقّط!', wsGood: 'أحسنت! هذه نجمة لك!', wsDayDone: 'أحسنت! عد غداً لنجوم ورشة أخرى.',
+  wsDrawSay: 'ارسم ما تحب!', wsMore: 'ارسم قليلاً بعد!', wsHung: 'رسمتك على الجدار!',
+  wsCount: 'كم عدد {x}؟', wsSame: 'جد الشكل نفسه!', wsBig: 'اضغط على الكبير!', wsSmall: 'اضغط على الصغير!', wsTry: 'حاول مرة أخرى!',
+  wsT_apple: 'التفاحات', wsT_fish: 'الأسماك', wsT_star: 'النجوم', wsT_balloon: 'البالونات', wsT_chick: 'الكتاكيت', wsT_car: 'السيارات',
+  wsSh_circle: 'دائرة', wsSh_square: 'مربع', wsSh_triangle: 'مثلث', wsSh_star: 'نجمة', wsSh_heart: 'قلب',
+  panU: 'انظر بعيداً', panD: 'انظر قريباً', panL: 'انظر يساراً', panR: 'انظر يميناً', panR0: 'شاهد الغرفة كلها'
+});
