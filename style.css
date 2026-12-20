@@ -2,6 +2,7 @@
 html[data-theme=dark]{--bg:#1B1F3B;--surface:#2A2F57;--surface2:#343A6B;--line:#3B4170;--text:#fff;--muted:#A5ABD6;color-scheme:dark}
 html[data-theme=cream]{--bg:#FFF6E5;--surface:#FFFDF7;--surface2:#F6EAD2;--line:#E7D8B8;--text:#3B2A1A;--muted:#8A7458;color-scheme:light}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}   /* v38: iPad/iPhone: no bigger text (zoom) after turning the screen */
 /* v15: no double-tap zoom on iPhone when buttons are pressed quickly (pinch zoom still works) */
 html,body,button,a,input,select,label,[data-act]{touch-action:manipulation}
 html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,'Segoe UI',Roboto,'Noto Sans Arabic',sans-serif;font-weight:600;transition:background .25s,color .25s}
@@ -1076,7 +1077,7 @@ body.edfull .toast{top:calc(58px + env(safe-area-inset-top))}
 .jkbtns{display:flex;gap:10px;justify-content:center;margin:8px 0}.jkbtns .btn{width:64px;margin:0;font-size:22px}
 .jknow small{display:block}
 /* v37: Little one (ages 3-5): big picture buttons, no numbers */
-body.tod .rq,body.tod .rtag,body.tod .ptag,body.tod #fcamb,body.tod #fbell,body.tod #fpop,body.tod #fdraw,body.tod .lgclock,body.tod .lgdraw,body.tod .lgbar,body.tod .lgstats,body.tod .whback,body.tod .lgtab,body.tod .lgbub,body.tod .toast{display:none!important}
+body.tod .rq,body.tod .rtag,body.tod .ptag,body.tod #fcamb,body.tod #fbell,body.tod #fpop,body.tod #fdraw,body.tod .lgclock,body.tod .lgdraw,body.tod .lgbar,body.tod .lgstats,body.tod .whback,body.tod .toast{display:none!important}
 body.todv #fullbar{position:static;display:block}
 body.todv #fullbar>*{position:fixed;z-index:44}
 .tstar{left:calc(12px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top));display:flex;align-items:center;gap:8px;background:#fff;border-radius:40px;padding:5px 16px 5px 6px;font-weight:900;font-size:24px;color:#2F3E66;box-shadow:0 5px 0 rgba(0,0,0,.12)}
@@ -1144,3 +1145,74 @@ body.todmove .rprod{outline:3px dashed rgba(255,210,63,.9);outline-offset:-3px;b
 .tboxg .ttile{font-size:46px;position:relative}
 .tboxg .ttile.sel{background:#E0F2FE}
 .tin{position:absolute;right:4px;top:2px;font-size:18px;color:#16A34A}
+
+/* v38: Little one: the star chip with the wish jar and the time of day, the star store, the wish jar, the sticker book, the jobs */
+.tjarb{display:flex;align-items:center;gap:4px;border:0;background:none;padding:0 0 0 10px;margin-left:4px;border-left:2px solid #E2E8F0;cursor:pointer;font:inherit;color:inherit}
+.tjarb small{font-size:14px;color:#64748B;font-weight:800}
+.tjar{width:32px;height:38px;position:relative;border-radius:8px 8px 12px 12px;background:#E0F2FE;border:3px solid #7DD3FC;overflow:hidden;display:inline-block;flex:none}
+.tjar i{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(#FFE27A,#FFB020);transition:height .6s}
+.tjar span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:18px}
+.tjar.big{width:150px;height:200px;border-radius:30px 30px 44px 44px;border-width:6px}
+.tjar.big span{font-size:80px}
+.tday{font-size:22px;margin-left:6px}
+.tfly{position:fixed;z-index:95;left:50%;top:45%;font:900 34px system-ui;color:#F59E0B;text-shadow:0 3px 0 #fff;pointer-events:none;animation:tfly 1.2s ease-in forwards}
+@keyframes tfly{0%{transform:translate(-50%,0) scale(.6);opacity:0}20%{transform:translate(-50%,-20px) scale(1.2);opacity:1}100%{transform:translate(calc(-50vw + 120px),-40vh) scale(.6);opacity:0}}
+.tserve{left:50%;bottom:calc(64px + env(safe-area-inset-bottom));transform:translate(-50%,40px) scale(.6);opacity:0;pointer-events:none!important;width:96px;height:96px;border-radius:50%;border:6px solid #fff;background:#22C55E;font-size:46px;box-shadow:0 7px 0 rgba(0,0,0,.2),0 0 0 0 rgba(34,197,94,.6);transition:.25s;cursor:pointer}
+.tserve.on{opacity:1;transform:translate(-50%,0) scale(1);pointer-events:auto!important;animation:tpulse 1.2s infinite}
+@keyframes tpulse{70%{box-shadow:0 7px 0 rgba(0,0,0,.2),0 0 0 22px rgba(34,197,94,0)}}
+.walker .bub .tfig{width:48px;height:48px;display:inline-block;vertical-align:middle;transition:.3s}
+.walker .bub .tfig.got{opacity:.35;transform:scale(.8)}
+body.tod .walker .bub{font-size:14px;padding:3px 6px;border-radius:18px}
+.tmood{font-size:.75em!important;padding:3px 6px!important;border-radius:14px!important}
+.tmud{position:absolute;inset:20% 15%;pointer-events:none;background:radial-gradient(circle at 30% 40%,#7C4A1E 0 7%,transparent 8%),radial-gradient(circle at 65% 60%,#7C4A1E 0 6%,transparent 7%),radial-gradient(circle at 50% 25%,#7C4A1E 0 5%,transparent 6%);opacity:.85}
+.tspot{position:absolute;border:0;background:none;cursor:pointer;display:flex;gap:6px;align-items:center;justify-content:center;font-size:22px;opacity:.85;padding:0}
+.tspot i{font-style:normal;filter:sepia(1) saturate(3) hue-rotate(-20deg) brightness(.6)}.tspot i+i{transform:rotate(25deg) translateY(6px)}
+.trub{position:fixed;z-index:95;font-size:30px;font-style:normal;pointer-events:none;transform:translate(-50%,-50%);animation:trub .8s ease-out forwards}
+@keyframes trub{to{transform:translate(-50%,-120%) scale(1.5);opacity:0}}
+.tstk{width:84px;height:84px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:46px;background:#fff;box-shadow:0 0 0 5px #fff,0 6px 14px rgba(0,0,0,.2);transform:rotate(var(--r));overflow:hidden}
+.tstk sub{font:900 14px system-ui;color:#B45309;margin-left:-6px}
+.tstk img{width:100%;height:100%}
+.tstk.no{background:#F1F5F9;box-shadow:inset 0 0 0 3px #E2E8F0}.tstk.no>span{filter:brightness(0);opacity:.13}
+.tsttabs{position:fixed;left:calc(12px + env(safe-area-inset-left));top:12px;bottom:12px;display:flex;flex-direction:column;gap:8px;z-index:2}
+.todbox .tstmain,.tbookp{margin-left:72px}
+.tbookp{display:grid;grid-template-columns:repeat(auto-fill,84px);gap:18px;padding:16px 80px 20px 10px;background:#FFFBEB;background-image:radial-gradient(#FDE68A 1px,transparent 1px);background-size:18px 18px;border-radius:20px;min-height:calc(100% - 10px)}
+.tbookp.ph{display:block}
+.tsthead{display:flex;gap:10px;align-items:center;margin:2px 70px 0 0}
+.tchip{display:inline-flex;align-items:center;gap:6px;background:#FEF3C7;border:0;border-radius:999px;padding:6px 14px;font:900 20px system-ui;color:#1B1F3B}
+.tchip.tjarb{background:#FCE7F3;margin:0;border:0}
+.ttile.tst{flex-direction:column;gap:2px}
+.ttile.tst.own{background:#DCFCE7;border-color:#86EFAC}.ttile.tst.own.sel{border-color:#22C55E}
+.ttile.tst.dear{opacity:.55}.ttile.tst.wish{opacity:1;border-color:#FF7AA2}
+.tpr{font:900 15px system-ui;color:#B45309;background:#FEF3C7;border-radius:999px;padding:0 8px}
+.twh{position:absolute;right:-2px;top:-4px;font-size:22px;font-style:normal}
+.tok{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(34,197,94,.92);font-size:44px;border-radius:14px;animation:tpulse 1.2s infinite}
+.twish{display:flex;gap:26px;align-items:center;justify-content:center;padding:0 80px}
+.twr{flex:1;max-width:460px}.twtop{display:flex;align-items:center;gap:14px;font:900 46px system-ui;color:#1B1F3B}
+.twpic{font-size:80px;background:#FCE7F3;border-radius:28px;padding:4px 14px}
+.twdots{display:flex;flex-wrap:wrap;gap:7px;margin:16px 0}.twdots i{width:26px;height:26px;border-radius:50%;background:#E2E8F0;display:flex;align-items:center;justify-content:center;font-size:15px;font-style:normal}.twdots i.on{background:#FFD23F}
+.ttray{left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translate(-50%,120px);display:flex;gap:10px;background:rgba(255,255,255,.85);padding:8px 14px;border-radius:999px;box-shadow:0 8px 20px rgba(0,0,0,.18);transition:.3s}
+.ttray.on{transform:translate(-50%,0)}
+.ttray button{width:62px;height:62px;border-radius:50%;border:4px solid #fff;background:#fff;font-size:34px;box-shadow:0 5px 0 rgba(0,0,0,.15);cursor:pointer;padding:0}
+.ttray button:active{transform:translateY(3px)}
+body.tod .ttray.on~.tsay.on,body.tod .tbask~.tsay.on{bottom:96px}
+body.tod .lgtab{background:none;border:0}
+body.tod .lgtab .tbub{display:flex!important;position:absolute;left:50%;top:-6px;transform:translate(-50%,-100%);background:#fff;border-radius:18px;padding:4px 10px;font-size:28px;box-shadow:0 4px 12px rgba(0,0,0,.2);white-space:nowrap}
+body.tod .lgtab.tdirty .tbub{animation:thop 1.2s infinite}
+.tbask{left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:10px;align-items:center;background:#fff;border-radius:26px;padding:8px 10px;box-shadow:0 8px 20px rgba(0,0,0,.2);max-width:calc(100vw - 180px)}
+.tbrow{display:flex;gap:6px;overflow-x:auto;min-width:60px}.tbfig{width:54px;height:54px;flex:none;border:0;border-radius:14px;background:#F1F5F9;padding:0;cursor:pointer}.tbfig img{width:100%;height:100%}
+.tbempty{font-size:30px;opacity:.5;padding:0 8px}.tbaway.off{opacity:.4}
+#turnph.tod .tpgo{font-size:90px;margin-top:20px}
+/* Arrange for little hands: no words, no money, big buttons */
+body.todarr .edtop,body.todarr .edhint,body.todarr .edbar b,body.todarr .edbar [data-act=edView],body.todarr .edbar [data-act=layouts],body.todarr .edbar [data-act=edUndo],body.todarr .edtray h3,body.todarr .edtray .tcard span,body.todarr .edtray p,body.todarr #room .rq,body.todarr .lgarrtop,body.todarr #fullbar{display:none!important}
+body.todarr .edbar button{min-width:76px;min-height:76px;border-radius:24px}
+body.todarr .edbar button svg{width:36px;height:36px}
+body.todarr .edtag{font-size:0!important;padding:4px 10px!important}body.todarr .edtag::after{content:'✔️';font-size:24px}body.todarr .edtag.red::after{content:'🚫'}
+body.todarr .lgtag{font-size:0!important;padding:4px 10px!important}body.todarr .lgtag.ok::after{content:'✔️';font-size:24px}body.todarr .lgtag.bad::after{content:'🚫';font-size:24px}
+.ttoyb{background:#FFB020!important;color:#fff}.ttoyb i{font-size:36px;font-style:normal}
+.lgarrbar.tarr .btn{font-size:34px;min-width:76px;min-height:70px;border-radius:24px}
+body.tod .walker .bub{animation:none;opacity:1;top:-62px;line-height:0;padding:4px 6px;border-radius:16px}
+body.tod .walker .bub:empty{display:none}
+body.tod #lgundo,body.todarr [data-ed=undo]{display:none!important}
+.tbask .ttab{flex:none;position:relative!important;left:auto!important;top:auto!important;right:auto!important;bottom:auto!important;transform:none}.tbask .tbrow{flex:1 1 auto;min-width:0}
+body.tod:has(.ttray.on) .tsay{bottom:calc(96px + env(safe-area-inset-bottom))}
+body.tod:has(.tbask) .tsay{bottom:calc(96px + env(safe-area-inset-bottom))}
