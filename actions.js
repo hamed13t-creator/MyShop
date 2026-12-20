@@ -15,6 +15,7 @@ const ACT = {
   msgLog() { sheet(logHtml()); },
   goProfiles() { closeSheet(); ACT.home(); },
   exitNow() { closeSheet(); exitApp(); },
+  byeOut() { const d = $('#bye'); if (d) d.remove(); S.exiting = false; S.todFree = false; S.full = false; ACT.home(); rearm(); },   // v38.1 iOS: ✕ = leave the game for the profiles screen
   stayBye() { const d = $('#bye'); if (d) d.remove(); S.exiting = false; rearm(); },
   confirmYes() {
     const cb = S.cb; S.cb = null; closeSheet();
