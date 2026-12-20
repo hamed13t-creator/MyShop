@@ -493,13 +493,14 @@ const landOn = () => innerWidth > innerHeight;
 function upright() { try { return localStorage.getItem('myshop.upright') === '1'; } catch (e) { return !!S.uprightMem; } }
 const gameView = () => !!S.cur && (S.view === 'lounge' || (S.view === 'shop' && feat(S.cur, 'room')));
 function turnCard() {
-  const tod = typeof isTod === 'function' && isTod();                     // v38: a little one plays sideways only: a picture, no words, no way round it
-  let c = $('#turnph'); const on = gameView() && !landOn() && (tod || !upright());
+  const tod = typeof isTod === 'function' && isTod() && !S.todFree;                     // v38: a little one plays sideways only: a picture, no words, no way round it
+  let c = $('#turnph'); const on = !S.todFree && gameView() && !landOn() && (tod || !upright());
   document.body.classList.toggle('turnon', on);
   if (!on) { if (c) c.remove(); return; }
   if (!c) { c = document.createElement('div'); c.id = 'turnph'; document.body.appendChild(c); }
-  c.classList.toggle('tod', tod);
-  c.innerHTML = tod ? '<div class="tpbox"><div class="tpph"><i></i></div><div class="tpgo">🔄</div></div>' : '<div class="tpbox"><div class="tpph"><i></i></div><b>' + t('turnT') + '</b><p>' + t('turnH') + '</p><button class="btn ghost sm" data-act="upright">' + t('turnUp') + '</button></div>';
+  c.classList.toggle('tod', tod); if (tod && typeof todLockBind === 'function') setTimeout(() => todLockBind($('#todlock2')), 0);
+  const h = tod ? '<div class="tpbox"><div class="tpph"><i></i></div><div class="tpgo">🔄</div></div><button class="tlock" id="todlock2" aria-label="' + t('todLockL') + '">🔒<i></i></button>' : '<div class="tpbox"><div class="tpph"><i></i></div><b>' + t('turnT') + '</b><p>' + t('turnH') + '</p><button class="btn ghost sm" data-act="upright">' + t('turnUp') + '</button></div>';
+  if (c.dataset.h !== h) { c.dataset.h = h; c.innerHTML = h; }
 }
 /* v31: the top bar of the game screens (shop and lounge) */
 function topBarHtml(p, mode) {

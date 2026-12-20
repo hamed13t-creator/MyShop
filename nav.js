@@ -21,10 +21,12 @@ function byeScreen() {
   if ($('#bye')) return;
   const d = document.createElement('div');
   d.id = 'bye'; d.className = 'ov center';
-  d.innerHTML = '<div class="sheet"><div style="font-size:54px">👋</div><h2>' + t('byeTitle') + '</h2><p class="muted">' + t('byeHint') + '</p><button class="btn big" data-act="stayBye">' + t('stay') + '</button></div>';
+  const ios = typeof isIOS === 'function' && isIOS();     // v38.1: an iPhone/iPad app cannot close itself and has no back button: an ✕ and how to close it
+  d.innerHTML = '<div class="sheet byes">' + (ios ? '<button class="byex" data-act="byeOut" aria-label="' + t('byeX') + '">✕</button>' : '') + '<div style="font-size:54px">👋</div><h2>' + t('byeTitle') + '</h2><p class="muted">' + t(ios ? 'byeIos' : 'byeHint') + '</p><button class="btn big" data-act="stayBye">' + t('stay') + '</button></div>';
   document.body.appendChild(d);
 }
 function exitApp() {
+  if (typeof isIOS === 'function' && isIOS()) { byeScreen(); return; }       // v38.1: nothing to go back to on iOS
   S.exiting = true; clearTimeout(fwdT);
   try { history.go(onGuard() ? -2 : -1); } catch (e) { /* ignore */ }
   setTimeout(() => { try { window.close(); } catch (e) { /* ignore */ } setTimeout(byeScreen, 350); }, 250);

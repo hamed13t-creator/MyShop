@@ -1216,3 +1216,8 @@ body.tod #lgundo,body.todarr [data-ed=undo]{display:none!important}
 .tbask .ttab{flex:none;position:relative!important;left:auto!important;top:auto!important;right:auto!important;bottom:auto!important;transform:none}.tbask .tbrow{flex:1 1 auto;min-width:0}
 body.tod:has(.ttray.on) .tsay{bottom:calc(96px + env(safe-area-inset-bottom))}
 body.tod:has(.tbask) .tsay{bottom:calc(96px + env(safe-area-inset-bottom))}
+/* v38.1: the parent lock on the Little one's turn card; a sheet (the PIN, leave) shows above the card */
+#turnph .tlock{position:fixed;z-index:2}
+body:has(#ov) #turnph.tod,body:has(#bye) #turnph{display:none}
+.byes{position:relative}.byex{position:absolute;top:10px;right:10px;width:44px;height:44px;border:0;border-radius:50%;background:rgba(0,0,0,.08);font-size:22px;color:inherit;cursor:pointer}
+[dir=rtl] .byex{right:auto;left:10px}

@@ -66,7 +66,7 @@ async function todEnsure(p) {
   } finally { S.todSeed = false; }
 }
 const _todOpen = openProfile;
-openProfile = async function (id) { await _todOpen(id); if (isTod()) { S.todSay0 = 0; await todEnsure(S.cur); setTimeout(() => todSay('todHello'), 700); } };
+openProfile = async function (id) { S.todFree = false; await _todOpen(id); if (isTod()) { S.todSay0 = 0; S.todNextW = Date.now() + 6000; await todEnsure(S.cur); setTimeout(() => todSay('todHello'), 700); } };
 
 /* ---------- the voice: what each button does is said out loud (the words are for grown-ups) ---------- */
 function todVoice(txt, lang, keep) {
@@ -119,20 +119,20 @@ fullBar = function () {
 
 /* ---------- sideways only: on Android the full screen and the sideways lock come back with the next tap ---------- */
 document.addEventListener('click', () => {
-  if (!isTod() || !S.cur || !['shop', 'lounge', 'arrange'].includes(S.view)) return;
+  if (!isTod() || !S.cur || S.todFree || !['shop', 'lounge', 'arrange'].includes(S.view)) return;
   const d = document.documentElement;
   try { if (d.requestFullscreen && !document.fullscreenElement) d.requestFullscreen({ navigationUI: 'hide' }).then(() => { try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {}); } catch (e) { /* iPhone */ } }).catch(() => {}); } catch (e) { /* not allowed here */ }
 }, true);
 
 /* ---------- the grown-up lock: hold 3 seconds, then the PIN ---------- */
-function todLockBind() {
-  const L = $('#todlock'); if (!L || L.dataset.b) return; L.dataset.b = '1';
+function todLockBind(L) {
+  L = L || $('#todlock'); if (!L || L.dataset.b) return; L.dataset.b = '1';
   let tm = 0; const stop = () => { clearTimeout(tm); L.classList.remove('hold'); };
   L.addEventListener('pointerdown', e => { e.preventDefault(); L.classList.add('hold'); tm = setTimeout(() => { L.classList.remove('hold'); todUnlock(); }, 3000); });
   ['pointerup', 'pointerleave', 'pointercancel'].forEach(k => L.addEventListener(k, stop));
   L.addEventListener('click', () => { if (!L.classList.contains('hold')) todSay('todLockSay'); });
 }
-function todUnlock() { sfx.pop(); askPin(() => { S.full = false; S.todPal = false; S.todMove = false; try { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) { /* ignore */ } leaveShopBox(); }); }
+function todUnlock() { sfx.pop(); askPin(() => { S.todFree = true; setTimeout(turnCard, 0); S.full = false; S.todPal = false; S.todMove = false; try { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) { /* ignore */ } leaveShopBox(); }); }
 const _todBack = handleBack;
 handleBack = function () {                                   // little ones stay in the game: the back button only closes what is open
   if (isTod() && S.cur && !$('#ov') && !$('#bye')) {
@@ -289,13 +289,13 @@ function todRubFx(el, e) { if (!el) return; const r = el.getBoundingClientRect()
 function todRub(key, el, e) { const R = S.todRub && S.todRub.k === key ? S.todRub : (S.todRub = { k: key, n: 0 }); R.n++; todRubFx(el, e); sfx.bubble(); if (R.n >= TOD_RUB) { S.todRub = null; return true; } return false; }
 
 /* ---------- visitors: one shows a picture of a toy; the child taps that toy on the shelf, then Serve at the cashier ---------- */
-const TOD_HOLD1 = .3, TOD_HOLD2 = .64;
+const TOD_HOLD1 = .3, TOD_HOLD2 = .64, TOD_GAP = [25000, 15000], TOD_LGAP = [30000, 20000];   // v38.1: the next visitor 25-40 s after one leaves; the next diners 30-50 s
 const todFigPic = f => { const u = window.ROOM3D && ROOM3D.figSnap ? ROOM3D.figSnap(f) : null; return u ? '<img class="tfig" src="' + u + '" alt="">' : '🧸'; };
 function todShown() { try { const L = shelves(); return Object.keys(L).filter(k => k !== 's' && Array.isArray(L[k])).reduce((a, k) => a.concat(L[k]), []).filter(x => x.fig != null); } catch (e) { return []; } }
 const _todSpawn = spawnWalker;
 spawnWalker = function () {
   const p = S.cur; if (!isTod(p)) return _todSpawn.apply(this, arguments);
-  if (ROOM.walkers.length >= 2) return;
+  if (ROOM.walkers.length >= 1 || Date.now() < (S.todNextW || 0)) return;   // v38.1: one visitor at a time, with a calm gap between them
   const n0 = ROOM.walkers.length; _todSpawn.apply(this, arguments); if (ROOM.walkers.length === n0) return;
   const w = ROOM.walkers[ROOM.walkers.length - 1], shown = todShown();
   if (!(window.ROOM3D && ROOM3D.on) || !shown.length) return;                 // the classic room: visitors only walk by
@@ -316,7 +316,7 @@ function todTick() {
     if (T.st === 'in' && k >= .27) { T.st = 'shelf'; if (!S.todAsk || now - S.todAsk > 2500) { S.todAsk = now; todSay2('todWant', T); } }
     if (T.st === 'got' && k >= TOD_HOLD2 - .01) serve = true;
     if (T.st === 'paid' && k >= .9 && !T.door) { T.door = 1; doorOpen(false); }
-    if (k >= 1) { const el = todWalkerEl(w); if (el) el.remove(); ROOM.walkers = ROOM.walkers.filter(q => q !== w); }
+    if (k >= 1) { const el = todWalkerEl(w); if (el) el.remove(); ROOM.walkers = ROOM.walkers.filter(q => q !== w); S.todNextW = Date.now() + TOD_GAP[0] + Math.random() * TOD_GAP[1]; }
   }
   S.todServe = serve; todServeSync();
   if (now - (S.todCareT || 0) > 2000) { S.todCareT = now; const sp = todSpotTick(p), sig = todCareSig(p); if (sp || (S.todSig && S.todSig !== sig && !$('#ov'))) { S.todSig = sig; if (sp) saveP(); render(); } else S.todSig = sig; }
@@ -348,8 +348,9 @@ function todLgTick() {
     else if (x.st === 'out' && now - x.ts > 5000) { g.tables[i] = null; ch = true; }
   });
   const busy = g.tables.filter(Boolean).length, free = g.tables.map((x, i) => !x && !T.dirty[i] ? i : -1).filter(i => i >= 0);
-  if (free.length && busy < 3 && now > (S.todLgNx || 0)) {
-    S.todLgNx = now + 9000 + Math.random() * 8000;
+  if (!S.todLgNx) S.todLgNx = now + 5000;                                  // the first diners come soon after the child arrives
+  if (free.length && busy < 2 && now > S.todLgNx) {
+    S.todLgNx = now + TOD_LGAP[0] + Math.random() * TOD_LGAP[1];
     const kinds = ['friends', 'family', 'couple', 'grand', 'student'], kind = kinds[Math.floor(Math.random() * kinds.length)], K = LG_KINDS[kind], n = K.n[0] + Math.floor(Math.random() * (K.n[1] - K.n[0] + 1));
     const two = todCount(p, 'diner') >= 6 && Math.random() < .5, f1 = TOD_FOOD[Math.floor(Math.random() * TOD_FOOD.length)][0], f2 = TOD_FOOD.filter(q => q[0] !== f1)[Math.floor(Math.random() * (TOD_FOOD.length - 1))][0];
     const want = two ? [f1, f2] : [f1];
@@ -535,3 +536,12 @@ render = function () {
   return r;
 };
 function todRef() { if (S.full || (S.view === 'lounge' && S.lgFull)) fullBar(); else render(); }
+
+/* v38.1: after the PIN the grown-up is free: no sideways lock, no turn card, until Stay is tapped (then the game locks again) */
+const _todClose = closeSheet;
+closeSheet = function () {
+  const r = _todClose.apply(this, arguments);
+  if (S.todFree) setTimeout(() => { if (S.todFree && isTod() && ['shop', 'lounge'].includes(S.view) && !$('#ov')) { S.todFree = false; S.full = true; render(); turnCard(); } }, 0);   // later: Back to profiles has moved on by then
+  return r;
+};
+ACT.closeSheet = function () { return closeSheet.apply(this, arguments); };
