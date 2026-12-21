@@ -288,7 +288,7 @@ function roomHtml(p, open) {
     '<div class="rcounter" style="left:' + rx(COUNTER[0] - 6) + ';top:' + ry(COUNTER[1]) + '"><span class="creg"><svg viewBox="0 0 40 30"><rect x="4" y="12" width="32" height="16" rx="3" fill="#475569"/><rect x="8" y="2" width="24" height="11" rx="2" fill="#334155"/><rect x="11" y="4.5" width="18" height="6" rx="1" fill="#86EFAC"/><path d="M9 17h4M16 17h4M23 17h4M9 21h4M16 21h4M23 21h4" stroke="#E2E8F0" stroke-width="2"/><rect x="2" y="26" width="36" height="3" rx="1" fill="#1E293B"/></svg></span>' + ctr + '<b class="cname">' + esc(p.shopName) + '</b></div>' + (staffOn(p) && G3D ? '<button class="whdoor" data-act="wh" aria-label="' + esc(t('whT')) + '"></button>' : '') +
       (G3D && staffOn(p) && helperWorks(p, 'h1') && !ROOM.edit ? '<button class="r3hit rhelper" data-act="saraDay" aria-label="' + esc(helperName(p, 'h1')) + '"></button>' : '') +
       (G3D && adsOn(p) && !ROOM.edit ? '<button class="r3hit radsign" data-act="ads" aria-label="' + esc(t('adsT')) + '"></button><button class="r3hit rstars" data-act="reviews" aria-label="' + esc(t('reviewsT')) + '"></button>' : '') + evtLayer(p, 'desk', 6) + floor +
-    aquaHtml(p) + evtLayer(p, 'aqua', 7) + parrotHtml(p) + vipRoomHtml(p) + '<div id="walkers"></div>' + (ROOM.edit ? (arr ? '<div class="edtag" hidden></div><div class="edhint"></div>' : '') : '<button class="fullb" data-act="fullView" aria-label="' + t(S.full ? 'fullOff' : 'fullOn') + '">' + (S.full ? '✕' : '⛶') + '</button>') +
+    aquaHtml(p) + evtLayer(p, 'aqua', 7) + parrotHtml(p) + vipRoomHtml(p) + '<div id="walkers"></div>' + (ROOM.edit ? (arr ? '<div class="edtag" hidden></div><div class="edhint"></div>' : '') : '<button class="fullb" data-act="fullView" aria-label="' + t(S.full ? 'fullOff' : 'fullOn') + '">' + (S.full ? '✕' : '⛶') + '</button>' + ucamHtml()) +
     doorSign(open) +
     (S.products.length ? '' : '<p class="rempty">' + t('emptyShop') + '</p>') + '</div>' +
     (ROOM.edit && !arr ? '<div class="redit"><span>✋ ' + t('roomDrag') + '</span><button class="btn sm" data-act="roomEditDone">' + t('done') + '</button></div>' : '') +
@@ -418,7 +418,7 @@ function roomMount() {            // after every render: (re)draw the walkers wh
   const d3 = G3D && window.ROOM3D && ROOM3D.ready ? ROOM3D.mount(room) : false;     // v16: the 3D room (false: the classic room is drawn)
   if (!d3) room.classList.remove('r3wait');
   fillSync(d3);                                                                    // v21: the 3D shop fills the whole screen
-  if (!S.full && !ROOM.edit && S.view === 'shop' && landOn()) setTimeout(autoFull, 0);
+  if (!S.full && !ROOM.edit && S.view === 'shop' && sideOn()) setTimeout(autoFull, 0);
   roomDrag(room);
   coinFly();
   if (ROOM.edit) return;
@@ -479,7 +479,7 @@ function fmenuHtml(p, todo) {
     it('orders', '🛒', t('orders'), todo) + it('addItem', '➕', t('addItem')) + it('custs', '👥', t('customers')) + it('goals', '🎯', t('goals')) +
     it('decor', '🎨', t('decor')) + (feat(p, 'room') ? it('shelves', '🧺', t('shelvesT'), shelves().s.length || '') + it('furn', '🛒', t('furnT')) : '') + (staffOn(p) ? it('wh', '🏬', t('whT')) + it('staff', '🧑‍🔧', t('staffT')) : '') + (adsOn(p) ? it('ads', '📣', t('adsT')) + it('reviews', '⭐', t('reviewsT')) : '') + (loanOn(p) ? it('bank', '🏦', t('bankT')) : '') + (typeof lgShow === 'function' && lgShow(p) ? it('lounge', '🍽️', t('lgT')) : '') + (feat(p, 'jars') ? it('jars', '🫙', t('jars')) : '') +
     (feat(p, 'coupons') || feat(p, 'idel') || feat(p, 'fee') ? it('deals', '🏷️', t('deals')) : '') + (feat(p, 'exch') ? it('exch', '💱', t('exchange')) : '') + (feat(p, 'ledger') ? it('ledger', '📒', t('ledger')) : '') +
-    it('sound', S.sound ? '🔊' : '🔇', t('sound')) + it('customize', '⚙️', t('customize')) + (feat(p, 'pic') ? it('msgLog', '💬', t('msgLog')) : '') + it('back', '🚪', t('toProfiles')) +   // v31: sideways there is no page header, so these live here
+    it('sound', S.sound ? '🔊' : '🔇', t('sound')) + it('holdSheet', '📱', t('holdT')) + it('customize', '⚙️', t('customize')) + (feat(p, 'pic') ? it('msgLog', '💬', t('msgLog')) : '') + it('back', '🚪', t('toProfiles')) +   // v31: sideways there is no page header, so these live here
     '</div></div>';
 }
 function fillSync(d3) {           // the 3D room fills a sideways screen; the classic room (or an upright phone) keeps the scaled room
@@ -491,15 +491,45 @@ const phoneLand = () => innerWidth > innerHeight && innerHeight <= 520;     // v
    "play upright" (kept on this device) brings back the old upright page instead. */
 const landOn = () => innerWidth > innerHeight;
 function upright() { try { return localStorage.getItem('myshop.upright') === '1'; } catch (e) { return !!S.uprightMem; } }
+/* v40: each grown-up chooses how to hold the phone: 'side' (sideways, the default), 'up' (upright) or 'free' (the game follows the phone).
+   A little one always plays sideways. Before v40 "play upright anyway" (on this device) meant: follow the phone. */
+const HOLDS = ['side', 'up', 'free'];
+const todNow = () => typeof isTod === 'function' && isTod();
+function holdOf(p) {
+  p = p || S.cur; if (p && typeof isTod === 'function' && isTod(p)) return 'side';
+  if (p && HOLDS.includes(p.hold)) return p.hold;
+  return upright() ? 'free' : 'side';
+}
+const sideOn = () => landOn() && holdOf() !== 'up';              // v40: the game screens fill a sideways screen (not when this player plays upright)
+const upCard = () => holdOf() === 'up' && phoneLand();            // v40: an upright player's phone turned sideways: "turn it back"
+/* v40: Android: the turn lock for the chosen way. An installed app can lock without the full screen; in the browser the lock needs the full screen,
+   which a tap on "turn the screen" asks for (for phones with auto-rotate off), and which then comes back with the next tap after the back button left it. */
+function holdGrab(force) {
+  const h = holdOf(); if (!S.cur || h === 'free' || S.todFree || (!gameView() && S.view !== 'arrange') || todNow()) return;
+  if (!screen.orientation || !screen.orientation.lock) return;
+  const o = h === 'up' ? 'portrait' : 'landscape', d = document.documentElement;
+  const fs = () => { if (!(force || S.holdFs) || !d.requestFullscreen || document.fullscreenElement) return; try { d.requestFullscreen({ navigationUI: 'hide' }).then(() => { S.holdFs = true; return screen.orientation.lock(o); }).catch(() => {}); } catch (e) { /* not allowed here */ } };
+  try { screen.orientation.lock(o).then(() => { S.holdLk = o; }, fs); } catch (e) { fs(); }
+}
+function holdFree() { try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) { /* ignore */ } S.holdLk = ''; }
+const isTouch = () => !!(window.matchMedia && matchMedia('(pointer: coarse)').matches) || 'ontouchstart' in window;
+document.addEventListener('click', e => { if (todNow() || (e.target && e.target.closest && e.target.closest('[data-act=holdSet],[data-act=holdGrab],[data-act=goProfiles],[data-act=exitNow]'))) return; holdGrab(); }, true);
+/* v40: the turn and zoom buttons on the upright room (sideways they sit at the sides of the screen) */
+const ucamHtml = () => '<div class="ucam"><button class="fcam ucb" data-act="camTurn" data-d="-1" aria-label="' + t('turnL') + '">⟲</button><button class="fcam ucb" data-act="camTurn" data-d="1" aria-label="' + t('turnR') + '">⟳</button>' +
+  '<button class="fcam ucb fzoom" data-act="camZoom" data-d="1" aria-label="' + t('zoomIn') + '">＋</button><button class="fcam ucb fzoom end" data-act="camZoom" data-d="-1" aria-label="' + t('zoomOut') + '">－</button></div>';
 const gameView = () => !!S.cur && (S.view === 'lounge' || (S.view === 'shop' && feat(S.cur, 'room')));
 function turnCard() {
+  if (S.holdLk && (!S.cur || (!gameView() && S.view !== 'arrange'))) holdFree();   // v40: forms and lists are free to turn (typing is easier upright)
+  if (!S.cur && document.fullscreenElement && !todNow()) { S.fsMine = true; try { document.exitFullscreen().catch(() => {}); } catch (e) { /* ignore */ } }
   const tod = typeof isTod === 'function' && isTod() && !S.todFree;                     // v38: a little one plays sideways only: a picture, no words, no way round it
-  let c = $('#turnph'); const on = !S.todFree && gameView() && !landOn() && (tod || !upright());
+  const h0 = holdOf(), up = !tod && upCard();                                          // v40: upright players get the card the other way round
+  let c = $('#turnph'); const on = !S.todFree && gameView() && (up || (!landOn() && (tod || h0 === 'side')));
   document.body.classList.toggle('turnon', on);
   if (!on) { if (c) c.remove(); return; }
   if (!c) { c = document.createElement('div'); c.id = 'turnph'; document.body.appendChild(c); }
-  c.classList.toggle('tod', tod); if (tod && typeof todLockBind === 'function') setTimeout(() => todLockBind($('#todlock2')), 0);
-  const h = tod ? '<div class="tpbox"><div class="tpph"><i></i></div><div class="tpgo">🔄</div></div><button class="tlock" id="todlock2" aria-label="' + t('todLockL') + '">🔒<i></i></button>' : '<div class="tpbox"><div class="tpph"><i></i></div><b>' + t('turnT') + '</b><p>' + t('turnH') + '</p><button class="btn ghost sm" data-act="upright">' + t('turnUp') + '</button></div>';
+  c.classList.toggle('tod', tod); c.classList.toggle('upc', up); if (tod && typeof todLockBind === 'function') setTimeout(() => todLockBind($('#todlock2')), 0);
+  const h = tod ? '<div class="tpbox"><div class="tpph"><i></i></div><div class="tpgo">🔄</div></div><button class="tlock" id="todlock2" aria-label="' + t('todLockL') + '">🔒<i></i></button>' : (up ? '<div class="tpbox up"><div class="tpph"><i></i></div><b>' + t('turnUpT') + '</b><p>' + t('turnUpH') + '</p><button class="btn ghost sm" data-act="holdSet" data-v="side">' + t('turnSide') + '</button></div>'
+    : '<div class="tpbox"><div class="tpph"><i></i></div><b>' + t('turnT') + '</b><p>' + t('turnH') + '</p>' + (isTouch() && document.documentElement.requestFullscreen ? '<button class="btn sm" data-act="holdGrab">🔄 ' + t('turnGo') + '</button>' : '') + '<button class="btn ghost sm" data-act="holdSet" data-v="up">' + t('turnUp') + '</button></div>');
   if (c.dataset.h !== h) { c.dataset.h = h; c.innerHTML = h; }
 }
 /* v31: the top bar of the game screens (shop and lounge) */
@@ -565,17 +595,17 @@ function fullBar() {
   let b = $('#fullbar');
   const side = (S.view === 'lounge' && S.lgFull) || (S.view === 'wh' && S.whFull);     // v34: the warehouse fills the screen sideways too
   if (!S.full && !side) {
-    if (b) b.remove(); const m = $('#fmenu'); if (m) m.remove(); S.fmenu = false; document.body.classList.remove('fullv', 'portrait', 'fill3', 'lgfull', 'lgarr'); bellSync(S.cur); camBtns(S.view === 'arrange' && landOn()); return; }   // v34: turn the room while arranging it
+    if (b) b.remove(); const m = $('#fmenu'); if (m) m.remove(); S.fmenu = false; document.body.classList.remove('fullv', 'portrait', 'fill3', 'lgfull', 'lgarr'); bellSync(S.cur); camBtns(S.view === 'arrange' && sideOn()); return; }   // v34: turn the room while arranging it
   if (!b) { b = document.createElement('div'); b.id = 'fullbar'; document.body.appendChild(b); }
   const p = S.cur;
   if (!S.full) {                                                   // v31: the lounge's bar
     const m = $('#fmenu'); if (m) m.remove(); S.fmenu = false; document.body.classList.remove('fullv', 'portrait', 'fill3');
     b.innerHTML = topBarHtml(p, S.view === 'wh' ? 'wh' : 'lounge') + bellBtn(); bellSync(p); camBtns(true); return; }   // v34: the bell in the lounge and the warehouse too
   document.body.classList.add('fullv'); document.body.classList.remove('lgfull');
-  const todo = S.orders.filter(o => o.status !== 'delivered').length, land = landOn();
+  const todo = S.orders.filter(o => o.status !== 'delivered').length, land = sideOn();
   b.innerHTML = topBarHtml(p, 'shop') + bellBtn() +
     '<button class="fx fmb" data-act="fmenu" aria-label="' + t('fmenu') + '">☰' + (todo ? '<b class="nb">' + todo + '</b>' : '') + '</button>' +
-    (land ? '' : '<button class="fx" data-act="fullView" aria-label="' + t('fullOff') + '">✕</button><i class="fturn">📱↻ ' + t('fullTurn') + '</i>');
+    (land ? '' : '<button class="fx" data-act="fullView" aria-label="' + t('fullOff') + '">✕</button>' + (holdOf() === 'free' ? '<i class="fturn">📱↻ ' + t('fullTurn') + '</i>' : ''));
   let m = $('#fmenu'); if (!m) { m = document.createElement('div'); m.id = 'fmenu'; document.body.appendChild(m); }
   m.innerHTML = fmenuHtml(p, todo); m.classList.toggle('on', !!S.fmenu);
   bellSync(p); camBtns(!ROOM.edit);
@@ -594,25 +624,21 @@ function camBtns(on) {
 async function fullOn() {
   S.full = true; S.autoF = false; render();
   const d = document.documentElement;
-  try { if (d.requestFullscreen && !document.fullscreenElement) await d.requestFullscreen({ navigationUI: 'hide' }); } catch (e) { /* not allowed here: the full view still fills the window */ }
-  try { if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape'); } catch (e) { /* iPhone and desktop: the kid turns the phone */ }
-  fullFit();
+  void d; fullFit();                                                // v40: no sideways lock here: an upright full view stays upright (the lock follows the player's choice: holdGrab)
 }
-function autoFull() { if (!S.full && !ROOM.edit && S.view === 'shop' && landOn() && $('#room')) { S.full = true; S.autoF = true; render(); } }   // v31: any sideways screen
+function autoFull() { if (!S.full && !ROOM.edit && S.view === 'shop' && sideOn() && $('#room')) { S.full = true; S.autoF = true; render(); } }   // v31: any sideways screen
 function fullOff(kid) {
   if (!S.full) return;
-  S.full = false; S.fmenu = false; if (kid && phoneLand()) S.fullNo = true;     // closed by the kid: stay out until the phone turns again
-  try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) { /* ignore */ }
-  try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {}); } catch (e) { /* ignore */ }
+  void kid; S.full = false; S.fmenu = false;                       // v40: the full screen and the turn lock stay: they belong to the player's choice
   fullBar();
   if ($('#room')) render();
 }
 window.addEventListener('resize', () => {
   turnCard();
-  if (S.view === 'arrange') { document.body.classList.toggle('edfull', landOn()); camBtns(landOn()); return; }   // v34: the Arrange screen turns with the phone
-  if (S.view === 'lounge' && S.cur && !!S.lgFull !== landOn()) { render(); return; }
-  if (S.view === 'wh' && S.cur && !!S.whFull !== (landOn() && G3D)) { render(); return; }   // v34       // v31: the lounge turns between its full screen and the page
-  if (!landOn()) { S.fullNo = false; if (S.full && S.autoF) { S.autoF = false; fullOff(); return; } }
+  if (S.view === 'arrange') { document.body.classList.toggle('edfull', sideOn()); camBtns(sideOn()); return; }   // v34: the Arrange screen turns with the phone
+  if (S.view === 'lounge' && S.cur && !!S.lgFull !== sideOn()) { render(); return; }
+  if (S.view === 'wh' && S.cur && !!S.whFull !== (sideOn() && G3D)) { render(); return; }   // v34       // v31: the lounge turns between its full screen and the page
+  if (!sideOn()) { if (S.full && S.autoF) { S.autoF = false; fullOff(); return; } }
   else if (!S.full) autoFull();
   fillSync(r3on());
   fullFit();
@@ -628,8 +654,13 @@ function turnedFit() {                  // v38: after a turn the new screen size
   [350, 900].forEach(ms => setTimeout(() => { turnCard(); fillSync(r3on()); fullFit(); if (window.ROOM3D && ROOM3D.refit) ROOM3D.refit(); }, ms));
 }
 window.addEventListener('orientationchange', turnedFit);
-document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && S.full && S.fsOn && !(typeof isTod === 'function' && isTod())) {   // v38: a little one stays in the game (the next tap brings the full screen back)
-  S.fsExitT = Date.now(); fullOff(true); } S.fsOn = !!document.fullscreenElement; });
+/* v40: one back rule. Android's back button first leaves the browser's full screen (and the page hears no back): that press counts as a back press
+   like any other (close what is open, go up one screen), the game keeps its view, and the next tap brings the full screen and the turn lock back. */
+document.addEventListener('fullscreenchange', () => {
+  if (!document.fullscreenElement && S.fsOn && !S.fsMine && !todNow() && S.cur) {
+    S.fsExitT = Date.now(); clearTimeout(S.fsBackT); S.fsBackT = setTimeout(() => { S.fsBackT = 0; if (!S.exiting && typeof handleBack === 'function') handleBack(); }, 260);
+  }
+  S.fsMine = false; S.fsOn = !!document.fullscreenElement; });
 
 /* the door swings open while someone goes in or out; the bell rings when they come in */
 function doorOpen(bell) {

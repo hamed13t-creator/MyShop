@@ -231,13 +231,13 @@ function lgNewGroup(p, meal, r) {
 
 /* ---------- the screen ---------- */
 function loungeView() {
-  const p = S.cur, g = lgNorm(p), F = S.lgFull = landOn();          // v31: sideways, the lounge fills the screen (bar on top, the clock, the tables in a drawer)
+  const p = S.cur, g = lgNorm(p), F = S.lgFull = sideOn();          // v31: sideways, the lounge fills the screen (bar on top, the clock, the tables in a drawer)
   if (S.lgArr && !g.own) S.lgArr = false;
   document.body.classList.toggle('lgfull', F); document.body.classList.toggle('lgarr', !!S.lgArr);     // v33: the Arrange screen
   if (F && !g.own) { S.lgDraw = true; S.lgSale = true; } else if (g.own && S.lgSale) { S.lgDraw = false; S.lgSale = false; }    // the sale opens the drawer; once bought it starts closed
   return '<div class="whwrap lgwrap' + (F ? ' lgf' : '') + (S.lgArr ? ' lgarr' : '') + '">' + head('🍽️ ' + t('lgT'), '<span class="pill gold">' + ic('coin', 14) + ' ' + money(p.cash) + '</span>', 'toShop') +
     '<div class="whmain"><div class="whroomw"><div class="room whr lgr" id="room" data-mode="lounge"><button class="whback" data-act="toShop">🏪 ' + t('backShop') + '</button>' +
-    lgTablesHtml(p) + (S.lgArr ? lgArrHtml() : '') + '</div></div>' + (F && g.own ? lgClockHtml(p) : '') +
+    lgTablesHtml(p) + (F || S.lgArr ? '' : ucamHtml()) + (S.lgArr ? lgArrHtml() : '') + '</div></div>' + (F && g.own ? lgClockHtml(p) : '') +
     (F ? '<div class="lgdraw' + (S.lgDraw ? ' on' : '') + '" id="lgdraw"><button class="fdt" data-act="lgDraw" aria-expanded="' + !!S.lgDraw + '"><i class="fdh"></i>' + lgDrawTab(p) + '</button>' : '') +
     '<div class="whpanel" id="lgpanel">' + (g.own ? lgPanelHtml(p, F) : lgSaleHtml(p)) + '</div>' + (F ? '</div>' : '') + '</div></div>';
 }

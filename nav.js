@@ -45,8 +45,7 @@ function handleBack() {
   if (S.view === 'lounge' && S.lgArr) { lgArrCancel(); return; }                     // v33: back leaves the Arrange screen without saving
   if (S.view === 'wh' && S.whFull && S.whDraw) { ACT.whDraw(); return; }   // v34
   if (S.view === 'lounge' && S.lgFull && S.lgDraw && S.cur && S.cur.lg && S.cur.lg.own) { ACT.lgDraw(); return; }
-  if (S.full && !landOn()) { fullOff(true); return; }  // 2. leave the full view (sideways the shop always fills the screen: back goes on to leaving the shop)
-  if (Date.now() - (S.fsExitT || 0) < 700) return;  // the same back press already closed the browser's full screen
+  if (S.full && !sideOn()) { fullOff(true); return; }  // v40: the upright full view is one more layer  // 2. leave the full view (sideways the shop always fills the screen: back goes on to leaving the shop)
   const v = S.view;
   if (v === 'shop') { leaveShopBox(); return; }
   if (v === 'picker' || v === 'setup') { toast(t('pressAgain'), '👋'); return; }
@@ -57,6 +56,7 @@ function handleBack() {
 window.addEventListener('popstate', () => {
   if (S.exiting) return;
   if (onGuard()) { clearTimeout(fwdT); return; }           // our own step forward landed on the guard
+  if (S.fsBackT) { clearTimeout(S.fsBackT); S.fsBackT = 0; }   // v40: this back press also left the full screen: handle it once
   const v = S.view;
   if (!$('#ov') && !$('#bye') && (v === 'picker' || v === 'setup')) {
     if (Date.now() - lastPickerBack < 2400) { exitApp(); return; }   // second press on the profiles screen: leave
