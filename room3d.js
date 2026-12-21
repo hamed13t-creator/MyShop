@@ -185,10 +185,10 @@ function buildStreet(p, cs) {                            // only while the kid l
   return bake(g);
 }
 function syncWalkBy(p, lg) {                             // two people walk by behind the glass (not on the light look)
-  const on = !R3.light && !reduce() && (lg ? lgGlass(p) : glassOn(p)) && !ROOM.edit && !S.lgArr, key = on ? (lg ? 'lg' + LGG.x1 : 'sh' + LAY.x1) : '';
+  const on = !R3.light && !reduce() && (lg ? lgGlass(p) : glassOn(p)) && !ROOM.edit && !S.lgArr, one = !ST.on && roomEl.clientWidth < 480, key = on ? (lg ? 'lg' + LGG.x1 : 'sh' + LAY.x1) + one : '';      // an upright phone draws the room small: one is enough
   if (ST.key === key) return; ST.ps.forEach(q => drop(q.o)); ST.ps = []; ST.key = key; if (!on) return;
   const x0 = lg ? 3.6 : LAY.x0 + .2, x1 = lg ? Math.max(LGG.x1, 5) : LAY.x1 + .2;
-  [[11, .75, -4.35, 0], [37, -.6, -5.1, .55]].forEach(([s, v, z, f]) => { const o = person(randomLook(hash(p.id) % 1000 + s, true), {}); scene.add(o); ST.ps.push({ o, v, z: lg ? z + .15 : z, x0, x1, x: x0 + (x1 - x0) * f, s }); });
+  [[11, .75, -4.35, 0], [37, -.6, -5.1, .55]].slice(0, one ? 1 : 2).forEach(([s, v, z, f]) => { const o = person(randomLook(hash(p.id) % 1000 + s, true), {}); scene.add(o); ST.ps.push({ o, v, z: lg ? z + .15 : z, x0, x1, x: x0 + (x1 - x0) * f, s }); });
 }
 function animWalkBy(dt, T) {
   for (const q of ST.ps) { const U = q.o.userData, ph = T * 6 + q.s; q.x += q.v * dt; const L = q.x1 - q.x0; if (q.x > q.x1) q.x -= L; else if (q.x < q.x0) q.x += L;
