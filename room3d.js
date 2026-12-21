@@ -5,6 +5,7 @@
    Units are metres: the floor is y = 0, the back wall is at z = -3.1, the left wall at x = -4.1, the door is on the back wall. */
 import * as THREE from './three.module.min.js';
 import { buildPerson, buildPet, lookFor, keeperLook, randomLook } from './people3d.js';   // v17: people and pets
+import { makeThemes } from './themes3d.js';                                              // v42: the Little one's magic themes
 
 const R3 = { on: false, light: false };
 window.ROOM3D = R3;
@@ -148,6 +149,20 @@ function floorTex(kind, a, b) {
     if (kind === 'marble') { g.strokeStyle = b; g.lineWidth = 3; for (let i = 0; i < 14; i++) { g.beginPath(); g.moveTo(Math.sin(i * 7) * 256 + 256, 0); g.bezierCurveTo(i * 40, 200, 500 - i * 30, 300, Math.cos(i * 3) * 256 + 256, 512); g.stroke(); } g.lineWidth = 4; for (let i = 0; i <= w; i += 256) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, h); g.moveTo(0, i); g.lineTo(w, i); g.stroke(); } } });
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(4.2, 3.2); return t;
 }
+/* ---------- v42: the magic themes (themes3d.js) ---------- */
+let THEMES3 = null;
+const themeOf = id => id ? ((THEMES3 = THEMES3 || makeThemes({ grp, add, M, GLOW, RB, SPH, CYL, CONE, TOR, THREE, own, STAR }))[id] || null) : null;
+const shopTheme = p => typeof isTod === 'function' && isTod(p) ? themeOf(p.room.th) : null;
+function themePlane(g, TH, k, w, h, x, y, z, left) {
+  const f = k === 'floor', px = f ? 512 : 1024, t = tex(px, f ? 512 : 480, TH[k]); if (f) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(w / 5, h / 5); }
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), own(new THREE.MeshStandardMaterial({ map: t, roughness: .9 }))); m.geometry.userData.own = true; m.position.set(x, y, z);
+  if (f) m.rotation.x = -Math.PI / 2; else if (left) m.rotation.y = Math.PI / 2; m.receiveShadow = true; g.add(m);
+}
+function themeCorners(p) {                              // up to two free corners of the shop's floor for the theme's big things
+  const L = layout(p), boxes = Object.keys(L.lay).filter(k => L.items[k] !== 'wall' && L.items[k] !== 'rug').map(k => layBox(L.items[k], L.lay[k])).filter(Boolean), out = [];
+  for (const [x, z] of [[LAY.x0 + .7, LAY.z1 - .7], [LAY.x1 - .7, LAY.z1 - .7], [LAY.x0 + .7, LAY.z0 + .7], [LAY.x1 - .6, 0]]) { const b = [x - .55, z - .55, x + .55, z + .55]; if (out.length < 2 && !boxes.some(q => layHit(q, b))) out.push([x, z]); }
+  return out;
+}
 function buildShell(p, cs) {
   const g = grp(), r = p.room, wall = col(cs.wall), wall2 = col(cs.wall2), fl = col(cs.floor), fl2 = col(cs.floor2), eve = isEve();
   const W = LAY.x1 - LAY.x0, D = LAY.z1 - LAY.z0, cx = (LAY.x0 + LAY.x1) / 2 - .15, cz = (LAY.z0 + LAY.z1) / 2 - .15, kw = W / 8.5, kd = D / 6.5;   // v19: the room grows with the shop
@@ -166,7 +181,11 @@ function buildShell(p, cs) {
   const lwSeg = (a, b, y0, y1) => { const m = new THREE.Mesh(uvPlane(b - a, y1 - y0, [(z1 - b) / (z1 - z0), (y0 - .1) / 4.4, (b - a) / (z1 - z0), (y1 - y0) / 4.4]), wl); m.position.set(-4.095, (y0 + y1) / 2, (a + b) / 2); m.rotation.y = Math.PI / 2; m.receiveShadow = true; g.add(m); };
   zs(z0, z1).forEach(([a, b]) => lwSeg(a, b, .1, 4.5)); if (gap) lwSeg(gap[0], gap[1], GH, 4.5);
   zs(z0, z1).forEach(([a, b]) => add(RB(.06, .9, b - a, .03), M(shade(wall2, .93)), -4.06, .45, (a + b) / 2, g));
-  if (r.dado && feat(p, 'room')) dadoBands(g, r.dado, cs, W, D, cx, cz, gap);              // v23: the lower wall the kid chose
+  const TH = shopTheme(p); if (TH) {                       // v42: a magic theme covers both walls and the floor, with a few 3D things
+    themePlane(g, TH, 'wall', W + .1, 4.4, cx + .1, 2.3, -3.02, 0); themePlane(g, TH, 'wall', D + .1, 4.4, -4.02, 2.3, cz + .1, 1); themePlane(g, TH, 'floor', W, D, cx + .15, .008, cz + .15);
+    TH.hang(g, Array.from({ length: Math.floor(W / .75) }, (_, i) => -3.7 + i * .75), -2.95, 4.5);
+    themeCorners(p).forEach(([x, z], n) => TH.corner(grp(x, 0, z, g), n)); }
+  if (r.dado && !TH && feat(p, 'room')) dadoBands(g, r.dado, cs, W, D, cx, cz, gap);              // v23: the lower wall the kid chose
   if (staffOn(p)) {                                      // v24: the side door to the warehouse (left wall, at the front)
     const sd = grp(-4.05, 0, LAY.z1 - 1.0, g), dc = col(cs.door || '#14B8A6'); sd.rotation.y = Math.PI / 2;     // v26: closed, in the shop door's colour, staff only
     [[-.7, 1.25, .1, 2.55], [.7, 1.25, .1, 2.55], [0, 2.5, 1.5, .1]].forEach(([x, y, w, h]) => add(RB(w, h, .12, .03), M(shade(dc, 1.5)), x, y, .02, sd));
@@ -769,7 +788,10 @@ function buildLounge(p) {
   if (dc.wall !== 'paint') [[6.15, 4.2, -.925, 2.1, wc], [RW, 4.2, 3.25 + RW / 2, 2.1, wc], [1.1, 1.7, 2.7, 3.35, wc], [6.5, 4.2, 0, 2.1, wc2, 1]].forEach(([w, h, u, y, c, l]) => {   // v33: wallpaper on the inner faces
     const q = new THREE.Mesh(new THREE.PlaneGeometry(w, h), own(new THREE.MeshStandardMaterial({ color: '#fff', roughness: .9, map: pattern(dc.wall, c, w, h, [w / 2.1, h / 2.1]) }))); q.geometry.userData.own = true;
     if (l) { q.position.set(-4.045, y, u); q.rotation.y = Math.PI / 2; } else q.position.set(u, y, -3.045); q.receiveShadow = true; g.add(q); });
-  if (dc.dado) { lgBand(g, dc.dado, 6.1, -.95, -3.03, 0); lgBand(g, dc.dado, RW, 3.25 + RW / 2, -3.03, 0); lgBand(g, dc.dado, 6, -4.03, 0, Math.PI / 2); }
+  const LT = typeof isTod === 'function' && isTod(p) ? themeOf(dc.th) : null; if (LT) {                        // v42: a magic theme in the lounge
+    [[6.15, 4.2, -.925, 2.1], [RW, 4.2, 3.25 + RW / 2, 2.1], [1.1, 1.7, 2.7, 3.35]].forEach(([w, h, u, y]) => themePlane(g, LT, 'wall', w, h, u, y, -3.035, 0)); themePlane(g, LT, 'wall', 6.4, 4.2, -4.035, 2.1, 0, 1);
+    themePlane(g, LT, 'floor', FW, 6, (X1 - 4) / 2, .008, 0); LT.hang(g, Array.from({ length: Math.floor(FW / .75) }, (_, i) => -3.6 + i * .75), -2.95, 4.1); }
+  if (dc.dado && !LT) { lgBand(g, dc.dado, 6.1, -.95, -3.03, 0); lgBand(g, dc.dado, RW, 3.25 + RW / 2, -3.03, 0); lgBand(g, dc.dado, 6, -4.03, 0, Math.PI / 2); }
   // outside the door: the street
   const st = new THREE.Mesh(geo('pllgs', () => new THREE.PlaneGeometry(1.2, 2.6)), own(new THREE.MeshBasicMaterial({ map: tex(64, 128, (q, w, h) => { const gr = q.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, eve ? '#2B3A6B' : '#8FD0FF'); gr.addColorStop(.6, eve ? '#47507A' : '#CFEFFF'); gr.addColorStop(.61, '#7FB069'); gr.addColorStop(1, '#5E8C4A'); q.fillStyle = gr; q.fillRect(0, 0, w, h); }) })));
   st.position.set(2.7, 1.25, -3.3); g.add(st);
@@ -796,7 +818,7 @@ function buildLounge(p) {
   if (terr) buildTerrace(g, X1, Q.tw);                                                                 // v30 (v35: it moves and grows with the lounge)
   const party = typeof lgPartyOn === 'function' && lgPartyOn(p), th = party ? 'birthday' : evtTheme(p);       // v36: the party day dresses the room (and the piano)
   G.lgTabs = LG_T3.map(([x, z], i) => { const tb = part(grp(x, 0, z, g)), cl = dc.cloth || ['#FFFFFF', '#FDE2E4', '#E0F2F1', '#FFF3C4', '#FFFFFF', '#FFF3C4'][i % 6];
-    add(CYL(.56, .56, .06, 24), M('#B7794A'), 0, .76, 0, tb); { const K = (party && i < 2) ? 'party' : (dc.cov || [])[i]; if (K) { add(CYL(.64, .64, .02, 32), own(new THREE.MeshStandardMaterial({ map: coverTex(K, cl), roughness: .85 })), 0, .8, 0, tb); add(CYL(.645, .6, .14, 32, 1, true), own(new THREE.MeshStandardMaterial({ map: coverTex(K, cl, 1), roughness: .85, side: THREE.DoubleSide })), 0, .74, 0, tb); } else add(CYL(.6, .6, .02, 24), M(cl), 0, .8, 0, tb); }   // v36: table covers add(CYL(.06, .08, .72, 10), M('#5B3A23'), 0, .38, 0, tb); add(CYL(.3, .32, .04, 16), M('#5B3A23'), 0, .02, 0, tb);
+    add(CYL(.56, .56, .06, 24), M('#B7794A'), 0, .76, 0, tb); { const K = (party && lgPartyTabs().includes(i)) ? 'party' : (dc.cov || [])[i]; if (K) { add(CYL(.64, .64, .02, 32), own(new THREE.MeshStandardMaterial({ map: coverTex(K, cl), roughness: .85 })), 0, .8, 0, tb); add(CYL(.645, .6, .14, 32, 1, true), own(new THREE.MeshStandardMaterial({ map: coverTex(K, cl, 1), roughness: .85, side: THREE.DoubleSide })), 0, .74, 0, tb); } else add(CYL(.6, .6, .02, 24), M(cl), 0, .8, 0, tb); }   // v36: table covers add(CYL(.06, .08, .72, 10), M('#5B3A23'), 0, .38, 0, tb); add(CYL(.3, .32, .04, 16), M('#5B3A23'), 0, .02, 0, tb);
     add(CYL(.05, .05, .1, 8), M('#FFFFFF'), .18, .86, -.18, tb); add(SPH(.06, 8, 6), M('#E63946'), .18, .95, -.18, tb);               // a little flower in a vase
     [0, 1, 2, 3].forEach(s => { const [cx, cz, cr] = lgSeat(i, s), ch = grp(cx - x, 0, cz - z, tb); ch.rotation.y = cr - Math.PI / 2;
       add(RB(.46, .07, .46, .03), M('#C98B4F'), 0, .46, 0, ch); add(RB(.07, .55, .46, .03), M('#8B5A33'), -.22, .78, 0, ch);
@@ -804,7 +826,7 @@ function buildLounge(p) {
     if (i >= Q.nIn) { add(CYL(.03, .03, 1.6, 8), M('#F2E8CF'), 0, 1.6, 0, tb); const pc = (i - Q.nIn) % 2 ? '#2A9D8F' : '#E76F51';   // v30: a parasol over the terrace tables
       for (let k = 0; k < 8; k++) { const sg = add(geo('lgpar' + k, () => new THREE.ConeGeometry(1.15, .42, 3, 1, true, k * Math.PI / 4, Math.PI / 4)), M(k % 2 ? '#FFFFFF' : pc, { side: THREE.DoubleSide }), 0, 2.55, 0, tb); sg.castShadow = true; } add(SPH(.06, 8, 6), M(pc), 0, 2.78, 0, tb); }
     else { const lmp = grp(0, 3.95, 0, tb); add(CYL(.01, .01, .5, 4), M('#374151'), 0, .25, 0, lmp); add(CONE(.28, .25, 16), M('#E9C46A'), 0, -.05, 0, lmp); add(SPH(.08, 8, 6), GLOW('#FFE8A8'), 0, -.17, 0, lmp); }
-    tb.userData.plates = part(grp(0, 0, 0, tb)); return tb; });
+    tb.userData.plates = part(grp(0, 0, 0, tb)); tb.visible = !lgOff(LG_T3[i]); return tb; });
   // v33: the plants and the wall things the kid bought for the lounge (each moves on the Arrange screen)
   G.lgParty = party; G.lgPfin = dc.pfin; if (party) lgPartyDeco(g, p);
   G.kp = [];
@@ -874,7 +896,7 @@ const FUN3 = {
   },
 };
 function lgPartyDeco(g, p) {                         // the birthday: a cake and balloons on the first table, presents on the second, a banner
-  const P = p.lg.party, cs = ['#FF4D6D', '#FFD23F', '#4D9BFF', '#3DDC84', '#9B5DE5'], T = LG_T3[0], T2 = LG_T3[1];
+  const P = p.lg.party, cs = ['#FF4D6D', '#FFD23F', '#4D9BFF', '#3DDC84', '#9B5DE5'], PT = lgPartyTabs(), T = LG_T3[PT[0]], T2 = LG_T3[PT[1]];
   if (T) { const pg = grp(T[0], 0, T[1], g);
     add(CYL(.22, .22, .16, 20), M('#FFF1D6'), 0, .9, 0, pg); add(CYL(.225, .225, .04, 20), M('#F472B6'), 0, .98, 0, pg); add(CYL(.16, .16, .1, 18), M('#FFF1D6'), 0, 1.05, 0, pg); add(CYL(.165, .165, .03, 18), M('#F472B6'), 0, 1.1, 0, pg);
     for (let c = 0; c < 5; c++) { const an = c / 5 * Math.PI * 2; add(CYL(.012, .012, .1, 6), M(cs[c]), Math.cos(an) * .1, 1.16, Math.sin(an) * .1, pg); add(SPH(.02, 6, 4), GLOW('#FFB347'), Math.cos(an) * .1, 1.23, Math.sin(an) * .1, pg); }
@@ -1214,7 +1236,7 @@ function sync() {
   if (G._wh) G._wh.visible = false;
   const L = layout(p), SH = shelves();
   const parts = {
-    shell: sig([cs.wall, cs.wall2, cs.floor, cs.floor2, r.wall, r.floor, eve, p.skin, R3.light, LAY.size, r.dado, r.dado === 'wood' && [cs.w2, cs.w3], feat(p, 'room'), staffOn(p), S.lang, staffOn(p) && cs.door]),
+    shell: sig([cs.wall, cs.wall2, cs.floor, cs.floor2, r.wall, r.floor, eve, p.skin, R3.light, LAY.size, r.dado, shopTheme(p) && [r.th, themeCorners(p)], r.dado === 'wood' && [cs.w2, cs.w3], feat(p, 'room'), staffOn(p), S.lang, staffOn(p) && cs.door]),
     furn: sig([cs.w1, cs.w2, cs.w3, cs.w4, cs.door, eve, R3.light, L.lay.shelf, L.lay.side, L.lay.counter, evtTheme(p), feat(p, 'room'), dealCorner(p), p.eq.counter, p.eq2.counter, S.lang, ROOM.edit]),
     banner: sig([p.shopName, p.eq.sign, tierOf(p).id, tierIx(p), cs.a1]),
     extra: sig([furnOn(p).map(f => [f[0], L.lay[f[0]]]), cs.w1, cs.w2, cs.w3, cs.w4, R3.light, ROOM.edit, S.lang, p.eq.pet, p.eq2.pet]),
@@ -1379,12 +1401,12 @@ const lgBusyT = k => !!(lgTk(k) && S.cur && S.cur.lg && S.cur.lg.tables[lgTi(k)]
 const lgCopy = L => ({ tabs: L.tabs.map(a => a.slice()), tt: (L.tt || []).map(a => a.slice()), fl: L.fl.map(o => Object.assign({}, o)), wl: L.wl.map(o => Object.assign({}, o)) });
 function lgPut(k) {                                      // move the 3D thing to where the layout says
   const o = lgObj(k), i = +k.slice(1); if (!o) return;
-  if (lgTk(k)) { const [x, z] = (k[0] === 'u' ? LED.lay.tt : LED.lay.tabs)[i]; o.position.set(x, 0, z); LG_T3[lgTi(k)] = [x, z]; }
+  if (lgTk(k)) { const q = (k[0] === 'u' ? LED.lay.tt : LED.lay.tabs)[i], [x, z] = q; o.visible = !lgOff(q); o.position.set(x, 0, z); LG_T3[lgTi(k)] = q.slice(); }
   else if (k[0] === 'f') { const q = LED.lay.fl[i]; o.visible = !q.away; o.position.set(q.x, 0, q.z); o.rotation.y = isFun(q.id) ? lgFunRot(q) : (q.r | 0) * Math.PI / 2; }   // v36: a fun thing turns its back to the wall
   else { const q = LED.lay.wl[i]; o.visible = !q.away; lgWallPose(o, q); }
 }
 const lgAll = () => { LED.lay.tabs.forEach((_, i) => lgPut('t' + i)); if (LGTERR) LED.lay.tt.forEach((_, i) => lgPut('u' + i)); LED.lay.fl.forEach((_, i) => lgPut('f' + i)); LED.lay.wl.forEach((_, i) => lgPut('w' + i)); };
-const lgKeys = () => LED.lay ? LED.lay.tabs.map((_, i) => 't' + i).concat(LGTERR ? LED.lay.tt.map((_, i) => 'u' + i) : [], LED.lay.fl.map((o, i) => o.away ? '' : 'f' + i), LED.lay.wl.map((o, i) => o.away ? '' : 'w' + i)).filter(Boolean) : [];
+const lgKeys = () => LED.lay ? LED.lay.tabs.map((q, i) => lgOff(q) ? '' : 't' + i).concat(LGTERR ? LED.lay.tt.map((q, i) => lgOff(q) ? '' : 'u' + i) : [], LED.lay.fl.map((o, i) => o.away ? '' : 'f' + i), LED.lay.wl.map((o, i) => o.away ? '' : 'w' + i)).filter(Boolean) : [];
 function lgMark() {
   if (LED.mark) { scene.remove(LED.mark); LED.mark.traverse(c => { if (c.geometry) c.geometry.dispose(); if (c.material) c.material.dispose(); }); LED.mark = null; }
   const k = LED.sel, o = lgObj(k); if (!LED.on || !o) return;
@@ -1405,8 +1427,52 @@ R3.lgArr = on => {
 };
 R3.lgArrLay = () => LED.on ? lgCopy(LED.lay) : null;
 R3.lgArrState = () => ({ on: LED.on, sel: LED.sel, drag: !!LED.drag, ok: LED.ok, why: LED.why, busy: lgBusyT(LED.sel), undo: LED.undo.length, lay: LED.lay && lgCopy(LED.lay), id: LED.sel && !lgTk(LED.sel) && LED.lay ? (LED.sel[0] === 'f' ? LED.lay.fl : LED.lay.wl)[+LED.sel.slice(1)].id : null });
-R3.lgArrUndo = () => { if (!LED.on || !LED.undo.length) return false; LED.lay = LED.undo.pop(); lgAll(); if (LED.sel && !lgKeys().includes(LED.sel)) LED.sel = null; lgSay(); return true; };
-R3.lgArrAway = () => { const k = LED.sel; if (!LED.on || !k || lgTk(k)) return false; LED.undo.push(lgCopy(LED.lay)); (k[0] === 'f' ? LED.lay.fl : LED.lay.wl)[+k.slice(1)].away = true; lgPut(k); LED.sel = null; lgSay(); return true; };
+R3.lgArrUndo = () => { if (!LED.on || !LED.undo.length) return false; LED.lay = LED.undo.pop(); lgAll(); if (LED.sel && !lgKeys().includes(LED.sel)) LED.sel = null; lgSay(); if (typeof arSync === 'function') arSync(); arCh(); return true; };
+R3.lgArrAway = () => { const k = LED.sel; if (!LED.on || !k || lgBusyT(k) || (k[0] === 't' && !lgCanBox(LED.lay))) return false; LED.undo.push(lgCopy(LED.lay));
+  if (lgTk(k)) (k[0] === 'u' ? LED.lay.tt : LED.lay.tabs)[+k.slice(1)][2] = 1; else (k[0] === 'f' ? LED.lay.fl : LED.lay.wl)[+k.slice(1)].away = true; lgPut(k); LED.sel = null; lgSay(); return true; };
+/* v42: things came out of the box (the saved layout changed): build the room again and go on arranging */
+R3.lgReload = k => { if (!LED.on) return; sync(); LED.lay = lgCopy(LGL); LED.undo = []; LED.drag = null; LED.sel = k || null; lgAll(); bindAnchors(); lgSay(); };
+R3.lgDropAt = (k, x, y) => {                            // where the finger let it go, or the nearest free spot
+  if (!LED.on) return false; const back = lgCopy(LED.lay), i = +k.slice(1); lgRay({ clientX: x, clientY: y }); LED.sel = k; let cands = [];
+  if (k[0] === 'w') { let w = null, u = 0; if (ray.ray.intersectPlane(LGP.back, _p) && _p.x >= -4.02) { w = 'b'; u = _p.x; } else if (ray.ray.intersectPlane(LGP.left, _p)) { w = 'l'; u = _p.z; }
+    if (w) for (const v of ['b', 'l']) for (const [a, c] of lgWallZ(v)) for (let q = a + LG_WW / 2; q <= c - LG_WW / 2 + .001; q += .25) cands.push([Math.abs(q - u) + (v === w ? 0 : 6), () => { LED.lay.wl[i].w = v; LED.lay.wl[i].u = +q.toFixed(2); }]); }
+  else if (ray.ray.intersectPlane(LGP.floor, _p)) { const X = _p.x, Z = _p.z, hi = LGTERR && k[0] !== 't' ? LGG.tx1 : LGG.x1;
+    for (let a = k[0] === 'u' ? LGG.x1 + 1.1 : -3.75; a <= hi; a += .25) for (let c = -2.75; c <= 2.76; c += .25) cands.push([Math.hypot(a - X, c - Z), () => { if (lgTk(k)) { const q = (k[0] === 'u' ? LED.lay.tt : LED.lay.tabs)[i]; q[0] = +a.toFixed(2); q[1] = c; } else { const q = LED.lay.fl[i]; q.x = +a.toFixed(2); q.z = c; lgInside(q); } }]); }
+  cands.sort((a, b) => a[0] - b[0]);
+  for (const c of cands) { c[1](); if (!lgFitOne(LED.lay, k, LGTERR) && lgFit(LED.lay, LGTERR).ok) { lgAll(); lgSay(); return true; } }
+  LED.lay = back; lgAll(); lgSay(); return false;
+};
+R3.lgShuffle = () => {                                   // the dice: plants, fun things and tables go to new places
+  if (!LED.on) return false; const back = lgCopy(LED.lay); let n = 0;
+  for (const k of lgKeys().filter(k => k[0] !== 'w' && !lgBusyT(k)).sort(() => Math.random() - .5)) { const i = +k.slice(1);
+    for (let t = 0; t < 14; t++) { const keep = lgCopy(LED.lay), x = Math.round((k[0] === 'u' ? LGG.x1 + 1.1 + Math.random() * (LGG.tx1 - LGG.x1 - 2.2) : -3.6 + Math.random() * (LGG.x1 + 3.2)) * 4) / 4, z = Math.round((-2.6 + Math.random() * 5.2) * 4) / 4;
+      if (lgTk(k)) { const q = (k[0] === 'u' ? LED.lay.tt : LED.lay.tabs)[i]; q[0] = x; q[1] = z; } else { const q = LED.lay.fl[i]; q.x = x; q.z = z; lgInside(q); }
+      if (lgFit(LED.lay, LGTERR).ok) { n++; break; } LED.lay = keep; } }
+  LED.undo.push(back); LED.sel = null; lgAll(); lgSay(); return n > 0;
+};
+/* v42: a small 3D picture of a thing for the box: built once and kept (people3d.js keeps the pictures) */
+R3.thingSnap = (kind, id) => {
+  const p = S.cur; if (!p || !window.PEOPLE || !PEOPLE.ok || !roomEl) return null; const cs0 = getComputedStyle(roomEl), cs = {}; ['--wall', '--w1', '--w2', '--w3', '--w4', '--door'].forEach(k => cs[k.slice(2)] = cs0.getPropertyValue(k).trim());
+  const dc = p.lg ? lgDec(p) : {}, key = ['th', kind, id, kind === 'furn' || kind === 'aqua' ? cs.w1 : '', kind === 'rug' ? p.room.rug || p.room.rug0 + (p.room.rugk || '') : '', kind === 'table' ? dc.cloth : '', id === 'fun_piano' ? dc.pfin : ''].join('|');
+  const G0 = Object.assign({}, G), ed0 = ROOM.edit;
+  const make = () => {
+    let o = grp(); ROOM.edit = true;
+    if (kind === 'furn') { G.kp = []; FMODEL[id](o, wood(cs), p); }
+    else if (kind === 'fun') FUN3[id](o, dc, '');
+    else if (kind === 'plant') { if (id === 'plant_pot') lgPot(o); else if (id === 'plant_pine') pine(o, 'none'); else (PLANT[id] || PLANT.plant_pot)(o); }
+    else if (kind === 'wall') { if (STAND.includes(id)) { add(RB(.6, .06, .3, .02), M('#A86A31'), 0, -.35, .15, o); WALLT[id](grp(0, -.32, .15, o)); } else WALLT[id](o); }
+    else if (kind === 'table') { add(CYL(.56, .56, .06, 24), M('#B7794A'), 0, .76, 0, o); add(CYL(.6, .6, .05, 28), M(dc.cloth || '#FFFFFF'), 0, .81, 0, o); add(CYL(.05, .07, .74, 10), M('#8B5A33'), 0, .37, 0, o); add(CYL(.24, .28, .05, 16), M('#8B5A33'), 0, .03, 0, o); add(CYL(.05, .05, .1, 8), M('#FFFFFF'), 0, .88, 0, o); add(SPH(.07, 8, 6), M('#E63946'), 0, .98, 0, o);
+      [-1, 1].forEach(q => { add(RB(.46, .07, .46, .03), M('#C98B4F'), q * .85, .46, 0, o); add(RB(.07, .55, .46, .03), M('#8B5A33'), q * 1.07, .78, 0, o); [[-.19, -.19], [.19, -.19], [-.19, .19], [.19, .19]].forEach(([m, n]) => add(CYL(.025, .025, .44, 6), M('#5B3A23'), q * .85 + m, .22, n, o)); });
+      if (id === 'u') { add(CYL(.03, .03, 1.6, 8), M('#F2E8CF'), 0, 1.6, 0, o); for (let n = 0; n < 8; n++) add(new THREE.ConeGeometry(1.15, .42, 3, 1, true, n * Math.PI / 4, Math.PI / 4), M(n % 2 ? '#FFFFFF' : '#E76F51', { side: THREE.DoubleSide }), 0, 2.45, 0, o); } }
+    else { const f = Object.assign({}, p, { eq: {}, eq2: {}, homes: {}, room: Object.assign({}, p.room, { items: [], rug: '', furn: {}, lay: null }) });
+      if (kind === 'item') f.room.items = [id]; else if (kind === 'rug') f.room.rug = p.room.rug || p.room.rug0 || '#C0392B'; else { const d = DECOR.find(q => q.id === id); f.eq[d.slot] = id; if (d.slot === 'pet' && kind !== 'home') return petModel(id); }
+      const L = layOf(f), g = buildDecor(f, cs, { items: L.items, lay: L.lay }); let q = null; g.traverse(c => { if (c.userData.lk && !q) q = c; }); q = q || g; q.position.set(0, 0, 0); q.rotation.set(0, 0, 0); o = grp(); o.add(q); }
+    return o;
+  };
+  try {
+    return PEOPLE.snapObj(key, () => { const o = make(), w = grp(); w.add(o); w.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(o), c = b.getCenter(new THREE.Vector3()), r = b.getSize(new THREE.Vector3()).length() / 2 || 1, s = grp(); o.position.sub(c); s.add(o); s.scale.setScalar(1 / r); s.rotation.set(0, kind === 'wall' || kind === 'item' || kind === 'poster' ? -.25 : -.5, 0); const q = grp(); q.add(s); q.rotation.x = kind === 'rug' ? .75 : kind === 'wall' || kind === 'item' ? .05 : .32; return q; }, { w: 110, h: 110, cam: [0, 0, 4.6], at: [0, 0, 0], fov: 24 });
+  } catch (e) { return null; } finally { ROOM.edit = ed0; Object.keys(G).forEach(k => { if (!(k in G0)) delete G[k]; }); Object.assign(G, G0); if (LAY) layArea(p); if (typeof rugFoot === 'function') rugFoot(p); }
+};
 const lgAnchor = k => { const o = lgObj(k); if (!o) return null; const v = new THREE.Vector3(); if (k[0] === 'w') o.getWorldPosition(v); else v.set(o.position.x, lgTk(k) ? .8 : .5, o.position.z); return v; };
 R3.lgArrScreen = k => { const v = lgAnchor(k); if (!v) return null; v.project(cam); const r = roomEl.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; };   // for the tests
 R3.lgFloorAt = (x, z) => { _p.set(x, 0, z).project(cam); const r = roomEl.getBoundingClientRect(); return [r.left + (_p.x + 1) / 2 * r.width, r.top + (1 - _p.y) / 2 * r.height]; };   // for the tests
@@ -1426,6 +1492,7 @@ function lgArrDown(e) {
   lgSay(); return true;
 }
 function lgArrMove(e) {
+  if (LED.drag && LED.drag.moved && LED.drag.id === e.pointerId) boxHot(e, lgTk(LED.drag.k) ? LED.drag.k[0] === 'u' || lgCanBox(LED.lay) : true);
   const D = LED.drag; if (!D || D.id !== e.pointerId) return;
   if (!D.moved && Math.hypot(e.clientX - D.x, e.clientY - D.y) < 6) return; D.moved = true;
   lgRay(e); const k = D.k, i = +k.slice(1), sn = v => Math.round(v / .25) * .25;
@@ -1458,13 +1525,14 @@ R3.lgArrTurn = () => {
   const q = LED.lay.fl[+k.slice(1)], back = lgCopy(LED.lay); q.r = ((isFun(q.id) ? lgQ(q) : q.r | 0) + 1) % 4; lgInside(q);
   lgPut(k); const f = lgFit(LED.lay, LGTERR);
   if (!f.ok) { LED.lay = back; lgAll(); lgSay(); try { if (typeof lgArrNo === 'function') lgArrNo(f.why); } catch (err) { /* ignore */ } return false; }
-  LED.undo.push(back); if (LED.undo.length > 30) LED.undo.shift(); lgSay(); return true;
+  LED.undo.push(back); if (LED.undo.length > 30) LED.undo.shift(); lgSay(); arCh(); return true;
 };
 function lgArrUp(e) {
-  const D = LED.drag; if (!D || D.id !== e.pointerId) return; LED.drag = null;
+  const D = LED.drag; if (!D || D.id !== e.pointerId) return; LED.drag = null; const inBox = D.moved && overBox(e); boxHot(null);
+  if (inBox && e.type !== 'pointercancel') { LED.lay = lgCopy(D.start); LED.sel = D.k; lgAll(); if (R3.lgArrAway()) { if (typeof sfx !== 'undefined') sfx.pop(); if (typeof arSync === 'function') arSync(); arCh(); } else { lgSay(); if (typeof lgArrNo === 'function') lgArrNo('keep2'); } return; }   // v42: dropped on the box
   if (!D.moved) { lgSay(); return; }
   if (!LED.ok) { const why = LED.why; LED.lay = D.start; lgAll(); lgSay(); try { if (typeof lgArrNo === 'function') lgArrNo(why); } catch (err) { /* ignore */ } return; }   // it did not fit: back where it was
-  LED.undo.push(D.start); if (LED.undo.length > 30) LED.undo.shift(); lgSay();
+  LED.undo.push(D.start); if (LED.undo.length > 30) LED.undo.shift(); lgSay(); arCh();
 }
 /* ---------- the frame loop: about 30 frames a second while something moves; nothing while hidden ---------- */
 /* v32: turn the room (shop and lounge) from the front (0) to the side (1.45): the turn buttons step between 4 views, a swipe on the empty floor turns it freely.
@@ -1546,13 +1614,15 @@ function frameCam(T) {
   const B = WHM ? WHB : LGM ? LGB : LAY;                // v28: the lounge too                             // v24: the warehouse has its own room
   const ex = B.x1 - 4.4, ez = B.z1 - 3.4, k = 1 + (ex + ez) * .075;
   const arr = ED.on && edArr(), a = WHM ? -yawCur : yawCur, d = (arr ? 20.5 : 13.5) * k, C0 = arr ? [.15, 1.1, .1] : WHM ? [.3, 1.5, -.3] : [-.3, 1.5, -.3], C = [C0[0] + ex / 2, C0[1], C0[2] + ez / 2], hh = (arr ? 6.2 * 20.5 / 13.5 : 5) * k;   // v34: Arrange turns like the shop; the warehouse is seen from the other side (it lies left of the shop)
-  cam.position.set(C[0] + Math.sin(a) * d, C[1] + hh, C[2] + Math.cos(a) * d); cam.lookAt(C[0], C[1], C[2]); cam.updateProjectionMatrix();
+  cam.view = null; cam.position.set(C[0] + Math.sin(a) * d, C[1] + hh, C[2] + Math.cos(a) * d); cam.lookAt(C[0], C[1], C[2]); cam.updateProjectionMatrix();
+  const strip = document.body.classList.contains('aron') && h >= window.innerHeight - 2 ? Math.min(.3, 104 / h) : 0;          // v42: while arranging sideways the room stands above the box strip
   // v23: a wide screen (phone sideways) showed only part of a big room: step back until the whole floor and the walls fit
   const V = new THREE.Vector3(), pts = [[B.x0 - .25, -.6, B.z1 + .25], [B.x1 + .25, -.6, B.z1 + .25], [B.x1 + .25, -.6, B.z0], [B.x0, 4.6, B.z0], [B.x1, 4.6, B.z0], [B.x0, 4.6, B.z1]];
-  const off = () => Math.max(...pts.map(q => { V.set(q[0], q[1], q[2]).project(cam); return Math.max(Math.abs(V.x) / .97, Math.abs(V.y) / .96); }));
+  const off = () => Math.max(...pts.map(q => { V.set(q[0], q[1], q[2]).project(cam); return Math.max(Math.abs(V.x) / .97, Math.abs(V.y) / (.96 - strip)); }));
   cam.updateMatrixWorld();
   for (let m = 1.04, i = 0; i < 20 && off() > 1; i++, m += .04) { cam.position.set(C[0] + Math.sin(a) * d * m, C[1] + hh * m, C[2] + Math.cos(a) * d * m); cam.lookAt(C[0], C[1], C[2]); cam.updateMatrixWorld(); }
   // v34: zoom in (pinch, the wheel or the + - buttons) and move around a zoomed room with two fingers
+  if (strip) cam.setViewOffset(w, h, 0, Math.round(strip * h * .42), w, h);
   if (ZM.z < .999) { zmClamp(B); const X = C[0] + ZM.px, Z = C[2] + ZM.pz; cam.position.set(X + (cam.position.x - C[0]) * ZM.z, C[1] + (cam.position.y - C[1]) * ZM.z, Z + (cam.position.z - C[2]) * ZM.z); cam.lookAt(X, C[1], Z); cam.updateMatrixWorld(); }
 }
 function animWorld(now, T) {
@@ -1724,7 +1794,7 @@ function edShow() {
   if (hint) hint.textContent = !k ? '👆 ' + t('arrHint') : isWallKind(k) ? '↔ ' + t('arrWall') : '✋ ' + t('arrDrag');
   const bar = document.querySelector('.edbar');
   if (bar) { const turn = k && LFOOT[kindOf(k)] && LFOOT[kindOf(k)].turn;
-    bar.querySelectorAll('[data-ed]').forEach(b => { const w = b.dataset.ed; b.hidden = w === 'view' || w === 'lays' ? !!k : w === 'undo' ? !k : w === 'turn' ? !turn : w === 'away' ? !(k && layAwayOk(k)) : false; });
+    bar.querySelectorAll('[data-ed]').forEach(b => { const w = b.dataset.ed; b.hidden = w === 'view' || w === 'lays' || w === 'dice' ? !!k : w === 'undo' ? !k && !ED.undo.length : w === 'turn' ? !turn : w === 'away' ? !(k && layAwayOk(k)) : false; });
     const u = bar.querySelector('[data-ed=undo]'); if (u) u.disabled = !ED.undo.length; }
   edTagPlace(); need = 2; kick();
 }
@@ -1744,6 +1814,21 @@ function edCand(e) {
   return laySnap(kind, { x: _p.x + D.off[0], z: _p.z + D.off[1], r: ED.lay[k].r || 0 });
 }
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+/* v42: the box strip under the room: a thing dragged onto it goes into the box */
+const overBox = e => { const b = document.querySelector('.edtray'); if (!b) return false; const r = b.getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; };
+function boxHot(e, ok) { const b = document.querySelector('.edtray'); if (b) b.classList.toggle('hot', !!(e && ok && overBox(e))); }
+/* a thing from the box let go over the room: it goes where the finger is (or to the nearest free spot) */
+R3.edDropAt = (k, x, y) => {
+  if (!ED.on || !ED.lay[k]) return false; const kind = kindOf(k), start = Object.assign({}, ED.lay[k]); edRay({ clientX: x, clientY: y }); let c = null;
+  if (kind === 'wall') { const h = edWallAt(); if (h) c = laySnap(kind, { w: h.w, u: h.u }); } else if (ray.ray.intersectPlane(PL.floor, _p)) c = laySnap(kind, { x: _p.x, z: _p.z, r: ED.lay[k].r || 0 });
+  if (!c) return false; ED.lay[k] = c; ED.sel = k; edSettle(k, start); return true;
+};
+R3.edShuffle = () => {                                  // v42: the dice: everything on the floor goes somewhere else (Undo brings it back)
+  if (!ED.on) return false; ED.undo.push(JSON.parse(JSON.stringify(ED.lay)));
+  const ks = Object.keys(ED.lay).filter(k => kindOf(k) !== 'wall' && k !== 'shelf').sort(() => Math.random() - .5), W = LAY.x1 - LAY.x0, D = LAY.z1 - LAY.z0;
+  for (const k of ks) { const old = ED.lay[k], turn = (LFOOT[kindOf(k)] || {}).turn, f = layFree(ED.items, ED.lay, k, laySnap(kindOf(k), { x: LAY.x0 + Math.random() * W, z: LAY.z0 + Math.random() * D, r: turn ? Math.floor(Math.random() * 4) : 0 })); ED.lay[k] = f || old; }
+  ED.sel = null; Object.keys(ED.lay).forEach(k => edPlace(k)); edShow(); edSave(); return true;
+};
 function edDown(e) {
   if (!ED.on || e.button > 0 || ED.drag) return;
   const k = edPick(e);
@@ -1760,11 +1845,13 @@ function edMoveE(e) {
   const D = ED.drag; if (!D || e.pointerId !== D.id) return;
   if (!D.moved && Math.hypot(e.clientX - D.x, e.clientY - D.y) < 6) return;
   D.moved = true; e.preventDefault();
+  boxHot(e, layAwayOk(D.k));
   const c = edCand(e); if (!c || same(c, ED.lay[D.k])) return;
   ED.lay[D.k] = c; edPlace(D.k); edShow();
 }
 function edUp(e) {
-  const D = ED.drag; if (!D || e.pointerId !== D.id) return; ED.drag = null;
+  const D = ED.drag; if (!D || e.pointerId !== D.id) return; ED.drag = null; const inBox = D.moved && overBox(e); boxHot(null);
+  if (inBox && layAwayOk(D.k) && e.type !== 'pointercancel') { ED.lay[D.k] = D.start; ED.sel = D.k; edPlace(D.k); ACT.trayAway(); return; }   // v42: dropped on the box
   if (!D.moved || same(ED.lay[D.k], D.start)) { if (D.moved) { edPlace(D.k); edShow(); } return; }
   ED.undo.push(Object.assign({}, ED.lay, { [D.k]: D.start }));
   edSettle(D.k, D.start);
@@ -1780,12 +1867,13 @@ function edSettle(k, back) {
   edPlace(k); edShow(); edSave();
 }
 let saveQ = Promise.resolve();
+const arCh = () => { if (typeof arChanged === 'function') arChanged(); };
 function edSave() {                                       // keep the new places (and the old 2D places for the classic room)
   const p = S.cur; if (!p) return;
   p.room.lay = JSON.parse(JSON.stringify(ED.lay));
   for (const k in ED.lay) if (/^(plant|nest)2?$/.test(k) && ED.lay[k].x != null) p.room.pos[k] = to2(ED.lay[k].x, ED.lay[k].z);
   saveQ = saveQ.then(() => saveP()).catch(err => { if (typeof failToast === 'function') failToast(err); });
-  edRebuild();
+  edRebuild(); arCh();
 }
 function edRebuild() {                                    // the walking grid and the parts' keys follow the new places
   scene.traverse(o => { if (o.userData.lk) fadeTo(o, false); }); if (keeper) fadeTo(keeper, false);

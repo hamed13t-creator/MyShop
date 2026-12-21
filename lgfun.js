@@ -76,7 +76,7 @@ const LG_FAMS = ['Haddad', 'Benali', 'Martin', 'Kaci', 'Lopez', 'Amrani', 'Rossi
 const LG_KIDS = ['Sami', 'Lina', 'Yanis', 'Nour', 'Adam', 'Maya', 'Rayan', 'Ines'];
 const lgParty = p => p.lg && p.lg.party && p.lg.party.st ? p.lg.party : null;
 const lgPartyOn = p => { const P = lgParty(p); if (!P || P.st !== 'booked' || p.lg.day !== P.day) return false; const m = lgMeal(Math.min(p.lg.t, LG_DAY - 1)); return !!m && m.id === P.meal && !p.lg.done; };
-const lgPartyTabs = () => [0, 1];                                                    // the party uses the first two tables
+const lgPartyTabs = () => { const L = S.cur && S.cur.lg ? lgDec(S.cur).tabs.map((q, i) => lgOff(q) ? -1 : i).filter(i => i >= 0) : []; return L.length > 1 ? L.slice(0, 2) : [0, 1]; };                                                    // the party uses the first two tables
 const lgPkgCost = id => lp((LG_PKG.find(k => k[0] === id) || LG_PKG[0])[2]);
 function lgPartyFair(P) { return lp(P.n * P.bud); }                                   // hidden: what the family can pay for the whole party
 /* a new lounge day: sometimes a family asks for a party (on the lounge day after next, at lunch or dinner) */

@@ -700,7 +700,7 @@ function trayList(p) {
   DECOR.filter(x => ['plant', 'pet', 'aqua', 'cage', 'poster'].includes(x.slot) && (p.owned || []).includes(x.id) && p.eq[x.slot] !== x.id && (p.eq2 || {})[x.slot] !== x.id)
     .forEach(x => out.push({ k: 'decor', id: x.id, e: x.e, name: t('d_' + x.id) }));
   ['pet', 'pet2'].forEach((s, i) => { const d = eqOf(p, 'pet', i === 1); if (d && p.homes[d.id] === false) out.push({ k: 'home', id: d.id, e: '🏠', name: t('d_' + d.id) }); });
-  ROOM_ITEMS.forEach(([id, e]) => { if (own.includes('i_' + id) && !r.items.includes(id)) out.push({ k: 'item', id, e, name: t('ri_' + id) }); });
+  ROOM_ITEMS.forEach(([id, e]) => { if ((own.includes('i_' + id) || (p.tod && p.tod.own && p.tod.own['i:' + id])) && !r.items.includes(id)) out.push({ k: 'item', id, e, name: t('ri_' + id) }); });
   if (!r.rug && (own.includes('rug') || own.includes('f_carpet'))) out.push({ k: 'rug', id: 'rug', e: '🧶', name: t('rugT') });
   FURN.forEach(f => { if ((r.furn || {})[f[0]] === false) out.push({ k: 'furn', id: f[0], e: f[1], name: t('fu_' + f[0]) }); });
   return out;

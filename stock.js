@@ -20,6 +20,7 @@ function normStock() {
     let c = false;
     if (x.wh == null) { x.wh = Math.max(0, x.qty - SHELF_MAX); x.qty = Math.min(x.qty, SHELF_MAX); c = true; }
     if (x.qty > 0 && !displayed(x)) { x.wh += x.qty; x.qty = 0; c = true; }
+    if (x.fig != null && x.qty < 1 && x.wh > 0 && typeof isTod === 'function' && isTod() && displayed(x)) { x.qty = 1; x.wh--; c = true; }   // v42: a little one's toy comes back with its shelf
     if (c) ch.push(x);
   }
   return ch;

@@ -1281,3 +1281,83 @@ body.fullv .lserve{bottom:calc(84px + env(safe-area-inset-bottom))}
 .walker.lwait .bub{background:#FEF3C7;outline:3px solid #22C55E}
 @media (prefers-reduced-motion:reduce){.lserve.on{animation:none}}
 .walker.lv .bub{animation:none;opacity:1;white-space:nowrap}
+
+/* ---------- v42: arranging is a game: the box strip, the round buttons, the wish and style cards, missions ---------- */
+.arbox{display:flex;align-items:center;gap:8px;background:#fff;color:#1B1F3B;border-radius:22px;padding:8px 10px;transition:box-shadow .15s,transform .15s}
+.arbox h3{display:none}.arbox .arlab{font-size:32px;font-style:normal;line-height:1;flex:none}
+.arbox .trow{flex:1 1 auto;min-width:0;align-items:center;padding:2px 2px 5px;scroll-behavior:auto}
+.arbox.hot{box-shadow:0 0 0 5px #22C55E;transform:scale(1.02)}
+.arbox .tcard{position:relative;width:78px;padding:4px 3px 5px;background:#F3F5FF;box-shadow:0 3px 0 #C9D2F5;touch-action:pan-x;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.arbox .tcard i{display:grid;place-items:center;width:54px;height:54px;font-size:32px}.arbox .tcard i img,.arghost img,.arpop img,.arim img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none;-webkit-user-drag:none}
+.arbox .tcard span{max-width:72px}.arbox .tcard small{font-size:11px;font-weight:900;color:#B45309;line-height:1.1}.arbox .tcard small.inb{color:#15803D}
+.arbox .tcard.dear{opacity:.55}.arbox .tcard.lift{opacity:.35}.arbox .tcard.new{box-shadow:0 0 0 4px #FFD23F;animation:arnew 1s 3}
+@keyframes arnew{50%{transform:scale(1.12)}}
+.arn{position:absolute;top:2px;inset-inline-end:3px;background:#1B1F3B;color:#fff;border-radius:99px;font-size:11px;padding:1px 6px}
+.arsep{flex:none;width:2px;align-self:stretch;background:#E2E8F0;margin:0 2px}.arempty{font-weight:700;color:#64748B;font-size:13px;padding:0 8px}
+.arempty .arhow{display:inline-block;font-style:normal;animation:arhow 1.8s infinite}@keyframes arhow{0%{transform:translateX(-14px)}60%,100%{transform:translateX(6px)}}body.todarr .arempty{font-size:34px;line-height:1.6}
+.arghost{position:fixed;z-index:9500;width:96px;height:96px;margin:-76px 0 0 -48px;font-size:60px;display:grid;place-items:center;pointer-events:none;filter:drop-shadow(0 10px 8px rgba(0,0,0,.35))}
+.archip{position:fixed;z-index:60;left:50%;top:44%;transform:translate(-50%,-50%);background:#fff;color:#15803D;border-radius:999px;padding:9px 18px;font-weight:900;font-size:17px;box-shadow:0 8px 24px rgba(0,0,0,.3);pointer-events:none;animation:archip 1.7s both;white-space:nowrap}
+@keyframes archip{0%{opacity:0;margin-top:20px}15%,75%{opacity:1;margin-top:0}100%{opacity:0;margin-top:-30px}}
+.arpop{position:fixed;z-index:9400;inset:0;display:grid;place-items:center;pointer-events:none}.arpop i{width:min(46vh,46vw);height:min(46vh,46vw);display:grid;place-items:center;font-size:min(30vh,30vw);font-style:normal;background:radial-gradient(#FFF7D6 30%,rgba(255,247,214,0) 70%);animation:arpop 2.6s both}
+@keyframes arpop{0%{transform:scale(0) rotate(-30deg)}20%{transform:scale(1.15)}30%,80%{transform:scale(1)}100%{transform:scale(.2) translateY(90vh);opacity:.4}}
+#arside{display:grid;gap:10px;margin:10px 0}
+.arcard{background:#fff;color:#1B1F3B;border-radius:18px;padding:10px 12px;font-size:13px}.arcard p{margin:4px 0 6px;font-style:italic}
+.arhd{display:flex;align-items:center;gap:6px;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;font-size:14px;cursor:pointer;text-align:start}.arhd b{flex:1}.arhd small{font-weight:900}
+.arwish{background:#FFF7E0;box-shadow:inset 0 0 0 3px #FFCF5C}.arwish.done{background:#ECFDF3;box-shadow:inset 0 0 0 3px #86EFAC}
+.arq{padding:2px 0;font-weight:700}.arq.ok{color:#15803D}.arrw{margin-top:4px;font-weight:900;color:#B45309}.arwish.done .arrw{color:#15803D}
+.arstars{white-space:nowrap;font-size:13px}.arstars s{text-decoration:none;opacity:.22;filter:grayscale(1)}
+.arbar{display:flex;align-items:center;gap:8px;margin-top:3px;font-weight:700}.arbar span{flex:0 0 46%}.arbar i{flex:1;height:9px;border-radius:9px;background:#E8EAF6;overflow:hidden}.arbar i b{display:block;height:100%;border-radius:9px;background:#F59E0B;transition:width .5s}.ar-colours i b{background:#EC4899}.ar-walk i b{background:#22C55E}.ar-special i b{background:#8B5CF6}
+.arset{margin-top:7px;background:#ECFDF3;border-radius:12px;padding:6px 8px}.arset small{display:block;color:#475569;font-weight:700}.arset.ok{background:#FEF9C3;font-weight:900}
+/* sideways: the room fills the screen, the strip at the bottom, round buttons on the right */
+body.edfull .edtray.arbox,body.lgfull.lgarr .edtray.arbox{position:fixed;z-index:43;left:50%;right:auto;top:auto;bottom:calc(8px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right));max-height:none;overflow:visible;margin:0;padding:6px 10px;background:rgba(255,255,255,.96);color:#1B1F3B;box-shadow:0 10px 28px rgba(0,0,0,.28)}
+body.edfull .edtray.arbox.hot,body.lgfull.lgarr .edtray.arbox.hot{box-shadow:0 0 0 5px #22C55E,0 10px 28px rgba(0,0,0,.28);transform:translateX(-50%) scale(1.02)}
+body.edfull .edtray.arbox .trow{flex-direction:row;overflow-x:auto;overflow-y:hidden}
+body.edfull .arbox .tcard i,body.lgfull .arbox .tcard i{width:46px;height:46px}
+body.edfull .edbar,body.lgfull.lgarr .lgarrbar{left:auto;transform:none;right:calc(10px + env(safe-area-inset-right));bottom:calc(118px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap-reverse;justify-content:flex-end;gap:8px;width:172px;direction:ltr}
+body.edfull .edbar button,body.aron .lgarrbar .btn{display:flex;align-items:center;justify-content:center;width:52px;height:52px;min-width:0;min-height:0;padding:0;border-radius:50%;border:3px solid #fff;background:#3B4470;color:#fff;font-size:0;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+body.edfull .edbar button[hidden]{display:none}
+body.edfull .edbar button b{display:none}body.edfull .edbar button.go{background:#22C55E;order:-1}body.edfull .edbar button.lgo{background:#F97316}body.edfull .edbar button.lgo i{font-size:24px}
+body.edfull .edbar [data-ed=turn]{background:#8B5CF6}body.edfull .edbar [data-ed=dice],body.aron .lgarrbar [data-act=arDice]{background:#F59E0B}body.edfull .edbar [data-ed=away]{background:#0EA5E9}
+body.lgfull.lgarr .lgarrbar{position:fixed;z-index:43}
+body.aron .lgarrbar .btn::before{font-size:24px;line-height:1}body.aron #lgundo::before{content:'↶'}body.aron #lgturn::before{content:'⟳'}body.aron #lgaway::before{content:'📦'}body.aron [data-act=arDice]::before{content:'🎲'}body.aron [data-act=lgArrShop]::before{content:'🏪'}body.aron .lgarrbar .gold::before{content:'✔️'}
+body.aron #lgturn{background:#8B5CF6}body.aron #lgaway{background:#0EA5E9}body.aron [data-act=lgArrShop]{background:#F97316}body.aron .lgarrbar .gold{background:#22C55E;order:-1}
+body.edfull #arside,body.lgfull.lgarr #arside{display:block;margin:0}
+body.edfull .arwish,body.lgfull.lgarr .arwish,body.edfull .arstyle,body.lgfull.lgarr .arstyle{position:fixed;z-index:42;top:calc(10px + env(safe-area-inset-top));width:min(236px,31vw);box-shadow:0 8px 22px rgba(0,0,0,.22);padding:7px 11px;max-height:calc(100dvh - 180px);overflow:auto}body.edfull .arstyle,body.lgfull.lgarr .arstyle{max-height:calc(100dvh - 246px)}
+body.edfull .arwish,body.lgfull.lgarr .arwish{left:calc(10px + env(safe-area-inset-left));border:3px solid #FFCF5C}body.edfull .arstyle,body.lgfull.lgarr .arstyle{right:calc(10px + env(safe-area-inset-right))}
+body.edfull .arcard,body.lgfull .arcard{font-size:12px}body.edfull .arcard.shut,body.lgfull .arcard.shut{width:auto;max-width:42vw}
+body.aron.edfull .edtop,body.aron.lgfull .lgarrtop{display:none}
+body.aron.edfull .edhint{top:calc(12px + env(safe-area-inset-top));max-width:34vw;overflow:hidden;text-overflow:ellipsis}
+body.aron.lgfull .lgtag{right:auto;left:50%;transform:translateX(-50%);bottom:auto;top:calc(12px + env(safe-area-inset-top));max-width:34vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.aron .toast{z-index:9300}body.todarr .toast{display:none}body.aron.edfull .toast,body.aron.lgfull .toast{left:0;right:0;margin:0 auto;width:max-content;max-width:40vw;transform:none}
+/* the turn and zoom buttons sit in a row above the strip while arranging */
+body.aron #fcamb .fcam{top:auto;bottom:calc(114px + env(safe-area-inset-bottom));margin:0;width:42px;height:42px;font-size:20px;right:auto;left:calc(12px + env(safe-area-inset-left))}
+body.aron #fcamb .fcam.r{left:calc(60px + env(safe-area-inset-left))}body.aron #fcamb .fcam.fzoom.zo{left:calc(108px + env(safe-area-inset-left))}body.aron #fcamb .fcam.fzoom:not(.zo){left:calc(156px + env(safe-area-inset-left))}
+.lgabox{margin-top:10px}
+/* upright: the lounge's bar goes under the room, over the strip */
+body.aron:not(.lgfull) .lgarrbar{direction:ltr;gap:7px;width:max-content}body.aron:not(.lgfull) .lgarrbar .btn{width:46px;height:46px}body.aron:not(.lgfull) .lgarrbar .gold{order:9}
+/* little ones */
+.arcats{display:flex;gap:7px;justify-content:center;margin:8px 0}
+.arcats button{width:50px;height:50px;flex:0 1 50px;min-height:0;border-radius:16px;border:3px solid var(--c);background:#fff;font-size:25px;line-height:1;padding:0;box-shadow:0 4px 10px rgba(0,0,0,.18);cursor:pointer}
+.arcats button.sel{background:var(--c);border-color:#fff}
+body.todarr.edfull .arcats,body.todarr.lgfull .arcats{position:fixed;z-index:43;left:calc(8px + env(safe-area-inset-left));top:calc(56px + env(safe-area-inset-top));bottom:calc(8px + env(safe-area-inset-bottom));margin:0;flex-direction:column;justify-content:flex-end;gap:5px}
+body.todarr .edtray.arbox{left:calc(68px + env(safe-area-inset-left))!important;right:calc(8px + env(safe-area-inset-right))!important;transform:none!important;max-width:none!important}
+body.todarr .arbox .tcard{width:74px;border-radius:18px;border:3px solid #E3E8FF}body.todarr .arbox .tcard i{width:62px;height:62px;font-size:40px}
+body.todarr .arbox .tpr{font-size:13px;font-weight:900;color:#B45309}body.todarr .arbox .tcard.buy{padding-bottom:3px}body.todarr .arbox .tcard.buy i{width:50px;height:46px}body.todarr .arbox .tcard.wish{border-color:#FF7AA2}
+.tok2{position:absolute;inset:0;display:grid;place-items:center;font-size:40px;font-style:normal;background:rgba(34,197,94,.3);border-radius:16px}
+.arth .ath{border-radius:14px}.arth.sel{border-color:#22C55E!important}.ath-none{background:#F6E9D6}.ath-jungle{background:linear-gradient(#CFF3C6,#6FB553)}.ath-sea{background:linear-gradient(#BDEBFF,#2A8FD0)}.ath-space{background:linear-gradient(135deg,#1C1B5A,#6B3FB8)}.ath-candy{background:repeating-linear-gradient(90deg,#FFE0EE 0 9px,#FFB7D5 9px 18px)}
+.arst{position:fixed;z-index:43;left:calc(8px + env(safe-area-inset-left));top:calc(8px + env(safe-area-inset-top));background:#fff;color:#1B1F3B;border-radius:20px;padding:6px 13px;font-size:19px;font-weight:900;box-shadow:0 5px 14px rgba(0,0,0,.2)}
+.armiss{position:fixed;z-index:43;left:50%;top:calc(8px + env(safe-area-inset-top));transform:translateX(-50%);display:flex;align-items:center;gap:9px;border:0;background:#fff;color:#1B1F3B;border-radius:22px;padding:5px 14px;font:900 24px/1 inherit;font-size:24px;box-shadow:0 6px 16px rgba(0,0,0,.22);cursor:pointer}
+.armiss em{font-style:normal;font-size:16px;background:#FFF3C4;border-radius:99px;padding:5px 9px}.arim{width:52px;height:52px;display:grid;place-items:center;font-size:38px;background:#F3F5FF;border-radius:14px}.arim i{width:48px;height:48px;font-style:normal;font-size:34px;display:grid;place-items:center}
+.argift{position:fixed;z-index:43;right:calc(10px + env(safe-area-inset-right));top:calc(8px + env(safe-area-inset-top));width:58px;height:58px;border-radius:50%;border:4px solid #fff;background:#FF4D6D;font-size:28px;line-height:1;padding:0;box-shadow:0 5px 12px rgba(0,0,0,.28);cursor:pointer;animation:argift 2.4s infinite}
+.argift b{position:absolute;right:-6px;top:-7px;background:#FFD23F;color:#1B1F3B;border:2px solid #fff;border-radius:99px;font-size:13px;padding:2px 7px}
+@keyframes argift{0%,70%,100%{transform:rotate(0)}76%{transform:rotate(-12deg)}82%{transform:rotate(12deg)}88%{transform:rotate(-8deg)}}
+body.todarr.edfull .edbar button,body.todarr.lgfull .lgarrbar .btn{width:58px;height:58px;min-width:0;min-height:0;border-radius:50%}body.todarr.edfull .edbar button svg{width:28px;height:28px}
+body.todarr.edfull .edbar,body.todarr.lgfull .lgarrbar{bottom:calc(112px + env(safe-area-inset-bottom));width:132px}
+body.todarr .edbar [data-ed=dice],body.todarr .edbar [data-ed=turn]+[data-ed=turn]{display:none!important}
+body.todarr.edfull .ttoyb i{font-size:28px}
+body.todarr #fcamb .fcam{left:calc(74px + env(safe-area-inset-left))}body.todarr #fcamb .fcam.r{left:calc(122px + env(safe-area-inset-left))}body.todarr #fcamb .fcam.fzoom{display:none}
+body.aron #todsay{position:fixed;z-index:44;bottom:calc(108px + env(safe-area-inset-bottom));max-width:52vw}
+.tsw svg{width:100%;height:100%;display:block;border-radius:9px}.tsw{font-size:20px;line-height:1;overflow:hidden}
+.tpal{max-width:calc(100vw - 160px)}
+@media (max-height:380px){.arcats button{font-size:21px}body.edfull .edbar button,body.lgfull.lgarr .lgarrbar .btn{width:46px;height:46px}body.edfull .edbar,body.lgfull.lgarr .lgarrbar{width:156px}.armiss .arim{width:42px;height:42px}.armiss .arim i{width:40px;height:40px}}
+@media (prefers-reduced-motion:reduce){.argift,.arbox .tcard.new{animation:none}}
