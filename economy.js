@@ -305,7 +305,8 @@ function latePenalty(p, o, now) {        // robot orders: slow delivery costs st
 function deliver(o) {                    // changes the order and the profile in memory; ACT.advance saves both in one transaction
   const p = S.cur, now = Date.now(), late = latePenalty(p, o, now), st = Math.max(1, starsFor(o.pers) - late);
   o.review = { stars: st, k: Math.floor(Math.random() * 2), late: late > 0 }; o.dts = now;
-  o.tip = (o.pers === 'generous' && st === 5) ? rnd(o.total * 0.1, o.cur) : 0;
+  const sets = typeof arTipPct === 'function' ? arTipPct(p) : 0;                        // v42: a finished set in the shop: every customer tips a bit more
+  o.tip = rnd(((o.pers === 'generous' && st === 5) ? o.total * 0.1 : 0) + o.total * sets / 100, o.cur);
   earn(p, conv(o.tip, o.cur, curCode()), 'tip');
   p.rr = round1(0.8 * (p.rr || 4) + 0.2 * st);
   p.st.delivered++; p.st.rsum += st; p.st.rcount++;

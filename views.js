@@ -416,6 +416,7 @@ function roomDecorHtml(p) {          // the walk-in room: wallpaper, paint, floo
     (p.lg && p.lg.own ? '<button class="btn ghost avkb" data-act="lgDecorGo">🍽️ ' + t('lgDecT') + '</button>' : '') +       // v33: the lounge is decorated on its own
     (peopleOk() ? '<button class="btn ghost avkb" data-act="avOpen" data-w="keeper">🧑‍💼 ' + t('avKeeperB') + '</button>' : '') +
     '<div class="muted small" style="margin-top:10px">🐾 ' + t('petSndT') + '</div><div class="chips wrap"><button class="chip ' + (SFX.pets ? 'sel' : '') + '" data-act="petSnd" data-v="1">' + t('on') + '</button><button class="chip ' + (SFX.pets ? '' : 'sel') + '" data-act="petSnd" data-v="0">' + t('off') + '</button></div>' +
+    (p.lg && p.lg.own ? '<div id="lmset">' + lmuRow() + '</div>' : '') +
     '<div class="muted small" style="margin-top:10px">🧊 ' + t('lookT') + ' · ' + t('lookHint') + '</div><div class="chips wrap">' + R3D_LOOKS.map(k => '<button class="chip ' + (r3dPref() === k ? 'sel' : '') + '" data-act="lookPick" data-v="' + k + '">' + t('look_' + k) + '</button>').join('') + '</div>' +
     '<div class="muted small" style="margin-top:10px">' + t('roomWall') + '</div><div class="rcards">' + ROOM_WALLS.map(([id, pr, nd]) => card('wall', id, sw('w', id), pr, nd, r.wall === id, own('w_' + id))).join('') + '</div>' +
     '<div class="muted small" style="margin-top:10px">' + t('roomPaint') + '</div><div class="swr"><button class="auto ' + (r.wc ? '' : 'sel') + '" data-act="roomPick" data-k="paint" data-v="">' + t('auto') + '</button>' + ROOM_PAINT.map(c => '<button class="' + (r.wc === c ? 'sel' : '') + '" style="background:' + c + '" data-act="roomPick" data-k="paint" data-v="' + c + '" aria-label="' + c + '"></button>').join('') + '</div>' +
@@ -565,6 +566,7 @@ function parentView() {
 
 /* v18: the Arrange screen: a taller room with a floor grid; tap a thing, drag it, turn it (room3d.js does the moving) */
 const ED_IC = {
+  dice: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><g fill="currentColor" stroke="none"><circle cx="8.7" cy="8.7" r="1.5"/><circle cx="15.3" cy="8.7" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="8.7" cy="15.3" r="1.5"/><circle cx="15.3" cy="15.3" r="1.5"/></g></svg>',
   undo: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>',
   tl: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>',
   tr: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>',
@@ -575,16 +577,13 @@ const ED_IC = {
 };
 function arrangeView() {
   const p = S.cur, b = (ed, act, icn, label, extra) => '<button data-ed="' + ed + '" data-act="' + act + '"' + (extra || '') + '>' + ED_IC[icn] + '<b>' + label + '</b></button>';
-  const tray = trayList(p);
   return '<div class="edtop"><span>✏️ ' + t('arrT') + '</span><small>🔒 ' + t('arrClosed') + '</small></div>' + roomHtml(p, false) +
-    '<div class="edbar">' + b('view', 'edView', 'view', t('arrView')) + b('lays', 'layouts', 'lays', t('arrLayouts')) + b('undo', 'edUndo', 'undo', t('arrUndo'), ' hidden') +
+    '<div class="edbar">' + b('view', 'edView', 'view', t('arrView')) + b('lays', 'layouts', 'lays', t('arrLayouts')) + b('undo', 'edUndo', 'undo', t('arrUndo'), ' hidden') + b('dice', 'arDice', 'dice', t('arDice')) +
     b('turn', 'edTurn', 'tl', t('arrTurn'), ' data-v="1" hidden aria-label="↺ ' + t('arrTurn') + '"') + b('turn', 'edTurn', 'tr', t('arrTurn'), ' data-v="-1" hidden aria-label="↻ ' + t('arrTurn') + '"') +
     b('away', 'trayAway', 'away', t('arrAway'), ' hidden') +
     (p.lg && p.lg.own && G3D ? '<button class="lgo" data-act="edToLg"><i>🍽️</i><b>' + t('arrLg') + '</b></button>' : '') +   // v34: arrange the lounge next
     '<button class="go" data-act="edDone">' + ED_IC.done + '<b>' + t('done') + '</b></button></div>' +
-    /* v19: the storage tray: tap a thing to put it out in the shop */
-    '<div class="edtray' + (tray.length ? '' : ' empty') + '"><h3>🧺 ' + t('arrTray') + '</h3>' + (tray.length ? '<div class="trow">' + tray.map(x => '<button class="tcard" data-act="trayPut" data-k="' + x.k + '" data-id="' + x.id + '"><i>' + x.e + '</i><span>' + esc(x.name) + '</span></button>').join('') + '</div>' :
-      '<p class="muted small">' + t('arrTrayEmpty') + '</p>') + '</div>';
+    arStrip(p) + '<div id="arside">' + arSideHtml(p) + '</div>';      // v42: the box strip, the wish and style cards (arrange.js)
 }
 /* v19: ready-made layouts, each with a little map seen from above */
 function layMapSvg(L) {

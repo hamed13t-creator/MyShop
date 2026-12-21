@@ -35,7 +35,7 @@ function cpuPick(p, c, rng, d, SHOW, L, touchedP) {
     // 1. what the customer wants
     const cats = Array.from(new Set(SHOW.map(x => x.cat || 'other'))), favs = (c.favs || []).filter(k => cats.includes(k));
     const cat = favs.length && rng() < 0.6 ? pickR(favs, rng) : pickR(cats, rng);
-    const inCat = SHOW.filter(x => (x.cat || 'other') === cat), w = inCat.map(x => (c.hunt && x.disc ? 1.5 : 1) * (itemDeal(x) ? 2 : 1));
+    const inCat = SHOW.filter(x => (x.cat || 'other') === cat), w = inCat.map(x => (c.hunt && x.disc ? 1.5 : 1) * (itemDeal(x) ? 2 : 1) * (typeof frontPull === 'function' ? frontPull(x) : 1));
     let r = rng() * w.reduce((a, b) => a + b, 0); x = inCat[0];
     for (let j = 0; j < inCat.length; j++) { r -= w[j]; if (r <= 0) { x = inCat[j]; break; } }
     if (x.qty < 1 && (feat(p, 'autofill') || helperWorks(p, 'h1')) && shelfFill(x)) touchedP.add(x);      // Starter: the shelf refills by itself (v24: or helper 1 does it)

@@ -55,7 +55,7 @@ const JK = { on: false, i: 0, t: 0 };
 function lgJukeGo(i) {
   clearTimeout(JK.t); JK.on = true; JK.i = (i + LG_JUKE.length) % LG_JUKE.length;
   const len = lgPlay(LG_JUKE[JK.i], 'juke');
-  JK.t = setTimeout(() => { if (JK.on && S.view === 'lounge' && !document.hidden) lgJukeGo(JK.i + 1); else JK.on = false; if ($('#ov [data-k=juke]')) sheet(lgJukeHtml()); }, (len + 1.2) * 1000);
+  JK.t = setTimeout(() => { if (JK.on && S.view === 'lounge' && !document.hidden) lgJukeGo(JK.i + 1); else { JK.on = false; lmuSync(); } if ($('#ov [data-k=juke]')) sheet(lgJukeHtml()); }, (len + 1.2) * 1000);
   if ($('#ov [data-k=juke]')) sheet(lgJukeHtml());
 }
 function lgJukeStop() { clearTimeout(JK.t); JK.on = false; }
@@ -75,8 +75,8 @@ function lgFunBtns(p) { return ['piano', 'juke'].filter(k => lgDec(p).fl.some(o 
 const LG_FAMS = ['Haddad', 'Benali', 'Martin', 'Kaci', 'Lopez', 'Amrani', 'Rossi', 'Saidi'];
 const LG_KIDS = ['Sami', 'Lina', 'Yanis', 'Nour', 'Adam', 'Maya', 'Rayan', 'Ines'];
 const lgParty = p => p.lg && p.lg.party && p.lg.party.st ? p.lg.party : null;
-const lgPartyOn = p => { const P = lgParty(p); if (!P || P.st !== 'booked' || p.lg.day !== P.day) return false; const m = lgMeal(Math.min(p.lg.t, LG_DAY - 1)); return !!m && m.id === P.meal && !p.lg.done; };
-const lgPartyTabs = () => [0, 1];                                                    // the party uses the first two tables
+const lgPartyOn = p => { if (isTod(p)) return !!S.todPt; const P = lgParty(p); if (!P || P.st !== 'booked' || p.lg.day !== P.day) return false; const m = lgMeal(Math.min(p.lg.t, LG_DAY - 1)); return !!m && m.id === P.meal && !p.lg.done; };
+const lgPartyTabs = () => { if (S.todPt && isTod()) return S.todPt.tabs; const L = S.cur && S.cur.lg ? lgDec(S.cur).tabs.map((q, i) => lgOff(q) ? -1 : i).filter(i => i >= 0) : []; return L.length > 1 ? L.slice(0, 2) : [0, 1]; };                                                    // the party uses the first two tables
 const lgPkgCost = id => lp((LG_PKG.find(k => k[0] === id) || LG_PKG[0])[2]);
 function lgPartyFair(P) { return lp(P.n * P.bud); }                                   // hidden: what the family can pay for the whole party
 /* a new lounge day: sometimes a family asks for a party (on the lounge day after next, at lunch or dinner) */
@@ -95,7 +95,7 @@ const lgPartyHold = p => { const P = lgParty(p), g = p.lg; if (!P || P.st !== 'b
 /* the button on the lounge panel: a request to answer, or the party booked */
 function lgPartyBtn(p) {
   const P = lgParty(p); if (!P || (P.st !== 'ask' && P.st !== 'booked')) return '';
-  return '<button class="btn ' + (P.st === 'ask' ? 'gold' : 'ghost') + ' lgpbtn" data-act="lgParty">🎂 ' + esc(t(P.st === 'ask' ? 'lgPartyAskT' : (P.on ? 'lgPartyNowB' : 'lgPartyBooked'), { f: P.fam, k: P.kid })) + '</button>';
+  return '<button class="btn ' + (P.st === 'ask' ? 'gold' : 'ghost') + ' lgpbtn" data-act="' + (P.on ? 'ptAgain' : 'lgParty') + '">🎂 ' + esc(t(P.st === 'ask' ? 'lgPartyAskT' : (P.on ? 'lgPartyNowB' : 'lgPartyBooked'), { f: P.fam, k: P.kid })) + (P.on ? ' · 🎵 ' + t('ptAgain') : '') + '</button>';
 }
 /* a card with the shop's notes: a family asks for a party, or the party is booked for today */
 function lgPartyNote(p) {
@@ -108,7 +108,7 @@ function lgPartyStep(p) {
   if (g.day > P.day) { P.st = 'missed'; return true; }                              // (a day skipped: the party did not happen; the package was not used)
   if (g.day !== P.day) return false;
   const m = lgMeal(Math.min(g.t, LG_DAY - 1)), mi = LG_MEALS.findIndex(x => x[0] === P.meal);
-  if (!P.on && m && m.id === P.meal) { P.on = 1; if (S.view === 'lounge' && !S.lgQuiet) { toast(t('lgPartyNow', { k: P.kid }), '🎂'); sfx.star(); if (P.pkg === 'mega' && lgHasFun(p, 'piano')) lgPlay('bday'); } return true; }
+  if (!P.on && m && m.id === P.meal) { P.on = 1; if (S.view === 'lounge' && !S.lgQuiet) { toast(t('lgPartyNow', { k: P.kid }), '🎂'); sfx.star(); } return true; }
   if (P.on && (g.t >= LG_DAY || (m && m.i > mi))) {
     const fair = lgPartyFair(P), happy = P.price <= fair * .85, tip = happy ? rnd(P.price * .1) : 0;
     earn(p, P.price, 'lgsale'); g.td.sales = rnd(g.td.sales + P.price); g.td.n += 2;

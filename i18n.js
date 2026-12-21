@@ -427,7 +427,7 @@ Object.assign(I18N.en, {
   aquaDirty: 'The aquarium water is cloudy', aquaCleanB: 'Clean', aquaClean: 'Sparkling clean! The fish are happy',
   pHello: 'Hello!', pWelcome: 'Welcome!', pThanks: 'Thank you!', pBye: 'Bye bye!', pShop: 'Welcome to {n}!',
   fullOn: 'Full view', fullOff: 'Close full view', fullTurn: 'Turn your phone',
-  lookT: 'Shop look on this device', look_auto: 'Auto', look_full: '3D', look_light: '3D light', look_flat: 'Classic', lookHint: '3D light is smoother on older phones.',
+  lookT: 'Graphics on this device', look_auto: 'Auto', look_full: 'High', look_light: 'Low', look_flat: 'Simple drawing', lookHint: 'Low is smoother on older phones.',
   treeT: 'Tree decorations', tree_auto: 'Season', tree_winter: 'Winter', tree_ramadan: 'Ramadan', tree_eid: 'Eid', tree_spring: 'Spring',
   tree_summer: 'Summer', tree_autumn: 'Autumn', tree_party: 'Party', tree_none: 'Plain'
 });
@@ -436,7 +436,7 @@ Object.assign(I18N.ar, {
   aquaDirty: 'ماء الحوض أصبح عكراً', aquaCleanB: 'نظّف', aquaClean: 'نظيف ولامع! الأسماك سعيدة',
   pHello: 'مرحباً!', pWelcome: 'أهلاً وسهلاً!', pThanks: 'شكراً!', pBye: 'مع السلامة!', pShop: 'أهلاً بكم في {n}!',
   fullOn: 'عرض كامل', fullOff: 'إغلاق العرض الكامل', fullTurn: 'أدِر هاتفك',
-  lookT: 'شكل المتجر على هذا الجهاز', look_auto: 'تلقائي', look_full: 'ثلاثي الأبعاد', look_light: 'ثلاثي الأبعاد خفيف', look_flat: 'كلاسيكي', lookHint: 'الشكل الخفيف أسلس على الهواتف القديمة.',
+  lookT: 'الرسومات على هذا الجهاز', look_auto: 'تلقائي', look_full: 'عالية', look_light: 'منخفضة', look_flat: 'رسم بسيط', lookHint: 'المنخفضة أسلس على الهواتف القديمة.',
   treeT: 'زينة الشجرة', tree_auto: 'الموسم', tree_winter: 'الشتاء', tree_ramadan: 'رمضان', tree_eid: 'العيد', tree_spring: 'الربيع',
   tree_summer: 'الصيف', tree_autumn: 'الخريف', tree_party: 'حفلة', tree_none: 'بدون زينة'
 });
@@ -1019,4 +1019,72 @@ Object.assign(I18N.ar, {   // v39: the Little one's workshop, moving the view
   wsT_apple: 'التفاحات', wsT_fish: 'الأسماك', wsT_star: 'النجوم', wsT_balloon: 'البالونات', wsT_chick: 'الكتاكيت', wsT_car: 'السيارات',
   wsSh_circle: 'دائرة', wsSh_square: 'مربع', wsSh_triangle: 'مثلث', wsSh_star: 'نجمة', wsSh_heart: 'قلب',
   panU: 'انظر بعيداً', panD: 'انظر قريباً', panL: 'انظر يساراً', panR: 'انظر يميناً', panR0: 'شاهد الغرفة كلها'
+});
+Object.assign(I18N.en, {   // v42: the box, the style meter, wishes, missions, magic themes
+  arBoxEmpty: 'Your box is empty', arDice: 'Mix', arDiced: 'All mixed up! Undo brings it back.', arBoxT: 'Your box', arInBox: 'In your box', arFits: 'Fits well! {n} {x}', arS_cosy: 'Cosy',
+  arS_colours: 'Colours', arS_walk: 'Easy walk', arS_special: 'Special', arStyleT: 'Shop style', arStyleL: 'Lounge style', arStars: 'Your style now has {n} stars!',
+  arOf: '{a} of {b}', arSetNeed: 'Still needed: {x}', arSetOn: 'Customers tip {n} more', arSetYes: '{x} is complete! Customers tip more now.', arSet_garden: 'Garden set', arSet_ocean: 'Ocean set',
+  arSet_home: 'Home set', arSet_royal: 'Royal set', arSet_cafe: 'Garden café set', arSet_music: 'Music set', arSet_family: 'Family set', arWishOf: '{n}\'s wish',
+  arReward: 'Reward: {n}', arWishDone: 'Wish granted! A new one comes tomorrow.', arWishYes: '{n} loves it! You get {m}.', arW_nour: 'Nour', arW_omar: 'Omar', arW_lina: 'Lina',
+  arW_karim: 'Karim', arW_salma: 'Salma', arW_adam: 'Adam', arSay0: 'I love shops with a story. Surprise me!', arSay1: 'I would love a shop that feels like home.', arSay2: 'I would stay longer if the shop looked like this:',
+  arSay3: 'I will bring my friends if you do this:', arSay0l: 'I love lounges with a story. Surprise me!', arSay1l: 'I would love a lounge that feels like home.', arSay2l: 'I would stay longer if the lounge looked like this:', arSay3l: 'I will bring my friends if you do this:', arR_plants: 'Plants: {n}',
+  arR_walls: 'Things on the wall: {n}', arR_rug: 'A carpet', arR_rugc: 'A {c} carpet', arR_wc: '{c} walls', arR_tint: 'Something {c}: walls, tiles or furniture', arR_cloth: '{c} table cloths',
+  arR_home: 'A home for a pet', arR_pet: 'A pet', arR_floor: 'A {x} floor', arR_wood: 'Walnut or marble furniture', arR_dado: 'A lower wall', arR_cov: 'Table covers: {n}',
+  arR_walk: 'More room to walk', arR_door: 'A plant near the door', arR_pcounter: 'A plant beside the counter', arC_green: 'green', arC_blue: 'blue', arC_pink: 'pink',
+  arC_purple: 'purple', arC_orange: 'orange', arC_red: 'red', arC_brown: 'brown', arCat_all: 'Everything in your box', arCat_furn: 'Shelves and tables',
+  arCat_pets: 'Pets', arCat_plants: 'Plants', arCat_wall: 'For the wall', arCat_fun: 'Fun things', arCat_wand: 'Magic!', arTh_none: 'Just your shop',
+  arTh_jungle: 'The jungle!', arTh_sea: 'Under the sea!', arTh_space: 'Off to space!', arTh_candy: 'Candy land!', arMissL: 'Hear the mission again', arMissNear: 'Can you put the {a} next to the {b}?',
+  arMissOut: 'Take the {a} out of the box!', arMissYes: 'You did it! Two stars!', arHomeOf: 'home of', arGiftL: 'A surprise for today', arGiftYes: 'A surprise! It is in your box.', arGiftStars: 'Three stars for you!',
+  todPal_wall: 'Walls', todPal_floor: 'Floor', todPal_dado: 'Lower wall', todPal_mat: 'Furniture colour', todPal_rug: 'Carpet', todPal_cov: 'Table covers',
+  todPal_pfin: 'Piano colour', lgW_keep2: 'Two tables always stay in the lounge',
+});
+Object.assign(I18N.ar, {   // v42: the box, the style meter, wishes, missions, magic themes
+  arBoxEmpty: 'صندوقك فارغ', arDice: 'اخلط', arDiced: 'اختلط كل شيء! التراجع يعيده.', arBoxT: 'صندوقك', arInBox: 'في صندوقك', arFits: 'مكان مناسب! {n} {x}', arS_cosy: 'الدفء',
+  arS_colours: 'الألوان', arS_walk: 'سهولة المشي', arS_special: 'التميّز', arStyleT: 'أناقة المتجر', arStyleL: 'أناقة المطعم', arStars: 'أناقتك الآن {n} نجوم!',
+  arOf: '{a} من {b}', arSetNeed: 'ما زال ينقص: {x}', arSetOn: 'الزبائن يزيدون البقشيش {n}', arSetYes: 'اكتملت {x}! الزبائن يزيدون البقشيش الآن.', arSet_garden: 'مجموعة الحديقة', arSet_ocean: 'مجموعة المحيط',
+  arSet_home: 'مجموعة البيت', arSet_royal: 'المجموعة الملكية', arSet_cafe: 'مجموعة مقهى الحديقة', arSet_music: 'مجموعة الموسيقى', arSet_family: 'مجموعة العائلة', arWishOf: 'أمنية {n}',
+  arReward: 'المكافأة: {n}', arWishDone: 'تحققت الأمنية! تأتي أمنية جديدة غدًا.', arWishYes: 'أعجب ذلك {n}! حصلت على {m}.', arW_nour: 'نور', arW_omar: 'عمر', arW_lina: 'لينا',
+  arW_karim: 'كريم', arW_salma: 'سلمى', arW_adam: 'آدم', arSay0: 'أحب المتاجر التي لها حكاية. فاجئني!', arSay1: 'أتمنى متجرًا يشبه البيت.', arSay2: 'سأبقى أطول إذا كان المتجر هكذا:',
+  arSay3: 'سأحضر أصدقائي إذا فعلت هذا:', arSay0l: 'أحب المطاعم التي لها حكاية. فاجئني!', arSay1l: 'أتمنى مطعمًا يشبه البيت.', arSay2l: 'سأبقى أطول إذا كان المطعم هكذا:', arSay3l: 'سأحضر أصدقائي إذا فعلت هذا:', arR_plants: 'نباتات: {n}',
+  arR_walls: 'أشياء على الجدار: {n}', arR_rug: 'سجادة', arR_rugc: 'سجادة بلون {c}', arR_wc: 'جدران بلون {c}', arR_tint: 'شيء بلون {c}: الجدران أو البلاط أو الأثاث', arR_cloth: 'مفارش طاولات بلون {c}',
+  arR_home: 'بيت لحيوان أليف', arR_pet: 'حيوان أليف', arR_floor: 'أرضية {x}', arR_wood: 'أثاث من الجوز أو الرخام', arR_dado: 'جدار سفلي', arR_cov: 'أغطية طاولات: {n}',
+  arR_walk: 'مساحة أكبر للمشي', arR_door: 'نبتة قرب الباب', arR_pcounter: 'نبتة بجانب المنضدة', arC_green: 'أخضر', arC_blue: 'أزرق', arC_pink: 'وردي',
+  arC_purple: 'بنفسجي', arC_orange: 'برتقالي', arC_red: 'أحمر', arC_brown: 'بني', arCat_all: 'كل ما في صندوقك', arCat_furn: 'رفوف وطاولات',
+  arCat_pets: 'حيوانات أليفة', arCat_plants: 'نباتات', arCat_wall: 'للجدار', arCat_fun: 'أشياء ممتعة', arCat_wand: 'سحر!', arTh_none: 'متجرك العادي',
+  arTh_jungle: 'الغابة!', arTh_sea: 'تحت البحر!', arTh_space: 'إلى الفضاء!', arTh_candy: 'أرض الحلوى!', arMissL: 'اسمع المهمة مرة أخرى', arMissNear: 'هل تضع {a} بجانب {b}؟',
+  arMissOut: 'أخرج {a} من الصندوق!', arMissYes: 'أحسنت! نجمتان لك!', arHomeOf: 'بيت', arGiftL: 'مفاجأة اليوم', arGiftYes: 'مفاجأة! إنها في صندوقك.', arGiftStars: 'ثلاث نجوم لك!',
+  todPal_wall: 'الجدران', todPal_floor: 'الأرضية', todPal_dado: 'الجدار السفلي', todPal_mat: 'لون الأثاث', todPal_rug: 'السجادة', todPal_cov: 'أغطية الطاولات',
+  todPal_pfin: 'لون البيانو', lgW_keep2: 'تبقى طاولتان دائمًا في المطعم',
+});
+Object.assign(I18N.en, {   // v43: the glass front, the street, curtains, graphics
+  frT: 'Shop front', frGlass: 'Glass', frWall: 'Wall', frStreet: 'From the street', frStreetH: 'Your shop as customers see it', frWinH: 'Pick up to 6 things for the window. Customers choose them a little more often.',
+  frBack: 'Back into the shop', frT_win: 'Window', frT_sign: 'Sign', frT_aw: 'Awning', frT_glass: 'Frame', frFull: 'The window holds {n} things. Take one out first.',
+  frNo3d: 'The street needs the 3D look. Change it in Graphics.', frWallOn: 'The front is a wall now. Decor brings the glass back.', winT: 'Windows and curtains', cur_curtain: 'Curtains', cur_roller: 'Roller blinds', cur_slats: 'Slat blinds',
+  curCol: 'Colour and design', curPat_plain: 'Plain', curPat_stripe: 'Stripes', curPat_dots: 'Dots', curPat_star: 'Stars', curPat_zel: 'Zellige',
+  curOpenC: 'Open', curCloseC: 'Closed', curOpen: 'Open the curtains', curClose: 'Close the curtains', gfxT: 'Graphics', gfxH: 'Only for this phone or tablet. Choose Low if the game feels slow or the phone gets warm.',
+  gfx_auto: 'The game picks what this device can do', gfx_full: 'Shadows, people in the street, sharp pictures', gfx_light: 'Smoother on older phones, saves the battery', gfx_flat: 'No 3D, for very old phones', gfxNow: 'Now playing: {x}', todPal_win: 'Windows',
+});
+Object.assign(I18N.ar, {   // v43: the glass front, the street, curtains, graphics
+  frT: 'واجهة المتجر', frGlass: 'زجاج', frWall: 'جدار', frStreet: 'من الشارع', frStreetH: 'متجرك كما يراه الزبائن', frWinH: 'اختر حتى 6 أشياء للواجهة. يختارها الزبائن أكثر قليلًا.',
+  frBack: 'العودة إلى المتجر', frT_win: 'الواجهة', frT_sign: 'اللافتة', frT_aw: 'المظلة', frT_glass: 'الإطار', frFull: 'الواجهة تتسع لـ {n} أشياء. أخرج واحدًا أولًا.',
+  frNo3d: 'الشارع يحتاج إلى الشكل ثلاثي الأبعاد. غيّره من الرسومات.', frWallOn: 'الواجهة الآن جدار. يعيد الديكور الزجاج.', winT: 'النوافذ والستائر', cur_curtain: 'ستائر', cur_roller: 'ستائر لفّافة', cur_slats: 'ستائر شرائح',
+  curCol: 'اللون والنقش', curPat_plain: 'سادة', curPat_stripe: 'خطوط', curPat_dots: 'نقاط', curPat_star: 'نجوم', curPat_zel: 'زليج',
+  curOpenC: 'مفتوحة', curCloseC: 'مغلقة', curOpen: 'افتح الستائر', curClose: 'أغلق الستائر', gfxT: 'الرسومات', gfxH: 'لهذا الهاتف أو الجهاز اللوحي فقط. اختر منخفضة إذا كانت اللعبة بطيئة أو سخن الهاتف.',
+  gfx_auto: 'تختار اللعبة ما يناسب هذا الجهاز', gfx_full: 'ظلال وناس في الشارع وصور واضحة', gfx_light: 'أسلس على الهواتف القديمة وتوفر البطارية', gfx_flat: 'بلا أبعاد ثلاثية للهواتف القديمة جدًا', gfxNow: 'الآن: {x}', todPal_win: 'النوافذ',
+});
+Object.assign(I18N.en, {   // v44: the live party, piano lessons, the lounge's music
+  ptSing1: 'Happy birthday to you', ptSing3: 'Happy birthday, dear {k}', ptBlow: 'Tap to blow!', ptAgain: 'Sing again', ptBlowSay: 'Blow out the candles!', ptHappySay: 'Hooray! Happy birthday!', todPartyL: 'A birthday party',
+  lmT: 'Lounge music', lmOn: 'Lounge music: on', lmOff: 'Lounge music: off', lmSongs: 'Songs', lmMute: 'The sound of the game is off',
+  pnFree: 'Play freely', pnFreeH: 'Tap the keys, or pick a song.', pnM_slow: 'Slow', pnM_normal: 'Normal', pnM_demo: 'Play it for me',
+  pnH_slow: 'Press the shining key. The song waits for you.', pnH_normal: 'Press the key when its note comes down.', pnH_demo: 'Watch and listen.',
+  pns_bday: 'Happy birthday', pns_twinkle: 'Twinkle', pns_jingle: 'Jingle Bells', pns_mary: 'Mary\'s lamb', pns_row: 'Row your boat', pns_mac: 'Old MacDonald', pns_bridge: 'London Bridge',
+  pnEnd1: 'You finished the song!', pnEnd2: 'Very good!', pnEnd3: 'Perfect! Bravo!', pnYou: 'Now it is your turn!', pnTry: 'I try', pnAgain: 'Again', pnNext: 'Next song'
+});
+Object.assign(I18N.ar, {   // v44: the live party, piano lessons, the lounge's music
+  ptSing1: 'سنة حلوة يا جميل', ptSing3: 'سنة حلوة يا {k}', ptBlow: 'اضغط لتنفخ!', ptAgain: 'غنّوا من جديد', ptBlowSay: 'انفخ على الشموع!', ptHappySay: 'مرحى! عيد ميلاد سعيد!', todPartyL: 'حفلة عيد ميلاد',
+  lmT: 'موسيقى المطعم', lmOn: 'موسيقى المطعم: تعمل', lmOff: 'موسيقى المطعم: متوقفة', lmSongs: 'الأغاني', lmMute: 'صوت اللعبة مغلق',
+  pnFree: 'اعزف كما تحب', pnFreeH: 'اضغط على المفاتيح، أو اختر أغنية.', pnM_slow: 'بطيء', pnM_normal: 'عادي', pnM_demo: 'اعزفها لي',
+  pnH_slow: 'اضغط على المفتاح المضيء. الأغنية تنتظرك.', pnH_normal: 'اضغط على المفتاح حين تنزل نوتته.', pnH_demo: 'شاهد واستمع.',
+  pns_bday: 'سنة حلوة', pns_twinkle: 'نجمة صغيرة', pns_jingle: 'أجراس العيد', pns_mary: 'خروف ماري', pns_row: 'جدّف بقاربك', pns_mac: 'مزرعة ماكدونالد', pns_bridge: 'جسر لندن',
+  pnEnd1: 'أكملت الأغنية!', pnEnd2: 'جيد جدًا!', pnEnd3: 'رائع! أحسنت!', pnYou: 'والآن دورك!', pnTry: 'سأجرّب', pnAgain: 'مرة أخرى', pnNext: 'الأغنية التالية'
 });

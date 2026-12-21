@@ -38,6 +38,11 @@ async function todEnsure(p) {
       ['pet_cat', 'pet_fish'].forEach(id => { const d = DECOR.find(q => q.id === id); if (!(p.eq[d.slot] === id || (p.eq2 || {})[d.slot] === id)) placeDecor(p, d); });
       TOD_SHOP().forEach(x => { if (todIn(p, x)) T.own[x.k + ':' + x.id] = 1; });   // what is out already is the child's
     }
+    if (!T.f42) {                                                              // v42: every shelf, table and stand is the child's: what is not out waits in the box
+      T.f42 = 1; ch = true; const r = p.room; r.furn = Object.assign({}, r.furn || {});
+      for (const f of FURN) if (!FURN_PET.includes(f[0])) { T.own['f:' + f[0]] = 1; if (r.furn[f[0]] == null) r.furn[f[0]] = false; }
+    }
+    { const L = normStock(); if (L.length) await saveStock(L, true); }          // v42: toys that got lost with a shelf come back
     const cap = placesOf(p).reduce((a, [, n]) => a + n, 0), figs = S.products.filter(x => x.fig != null);
     if (figs.length < cap) {                                                   // a figurine for every place on the shelves
       const t0 = Date.now(), list = [];
@@ -66,7 +71,7 @@ async function todEnsure(p) {
   } finally { S.todSeed = false; }
 }
 const _todOpen = openProfile;
-openProfile = async function (id) { S.todFree = false; window.TOD_ART = null; S.ws = null; await _todOpen(id); if (typeof wsArtLoad === 'function') wsArtLoad(S.cur); if (isTod()) { S.todSay0 = 0; S.todNextW = Date.now() + 6000; await todEnsure(S.cur); setTimeout(() => todSay('todHello'), 700); } };
+openProfile = async function (id) { S.todFree = false; window.TOD_ART = null; S.ws = null; await _todOpen(id); if (typeof wsArtLoad === 'function') wsArtLoad(S.cur); if (isTod()) { S.todSay0 = 0; S.todNextW = Date.now() + 6000; await (S.todWait = todEnsure(S.cur)); setTimeout(() => todSay('todHello'), 700); } };
 
 /* ---------- the voice: what each button does is said out loud (the words are for grown-ups) ---------- */
 function todVoice(txt, lang, keep) {
@@ -97,7 +102,7 @@ function todBarHtml(p) {
   const lg = S.view === 'lounge', T = todNorm(p), w = todWishOf(p), b = (act, e, c, on) => '<button class="tbtn' + (on ? ' on' : '') + '" data-act="' + act + '" style="--c:' + c + '" aria-label="' + t(act + 'L') + '">' + e + '</button>';
   return '<div class="tstar"><span class="tface">' + todFace(p) + '</span>⭐ <b id="tstarn">' + String(T.stars) + '</b>' +
     '<button class="tjarb" data-act="todWish" aria-label="' + t('todWishL') + '">' + todJar(p) + (w ? '<small>' + bdi(Math.min(T.stars, w.price) + '/' + w.price) + '</small>' : '') + '</button><span class="tday">' + (todNight() ? '🌙' : '☀️') + '</span><button class="tbookb" data-act="todBook" aria-label="' + t('todBookL') + '">📒</button></div>' +
-    '<div class="tcol">' + (lg ? '' : b('todDress', '👗', '#FF7AA2')) + b('todArr', '🔀', '#8B5CF6') + b('todPaint', '🎨', '#4D9BFF', S.todPal) + b('todStore', '🛍️', '#14B8A6') + b('todWs', '🖍️', '#F59E0B') +
+    '<div class="tcol">' + (lg ? '' : b('todDress', '👗', '#FF7AA2')) + b('todArr', '🔀', '#8B5CF6') + b('todPaint', '🎨', '#4D9BFF', S.todPal) + b('todStore', '🛍️', '#14B8A6') + b('todWs', '🖍️', '#F59E0B') + (lg ? b('todParty', '🎂', '#EC4899', S.todPt) : '') +
     b(lg ? 'todShop' : 'todLounge', lg ? '🏪' : '🍽️', '#F97316') + '</div>' +
     '<button class="tlock" id="todlock" aria-label="' + t('todLockL') + '">🔒<i></i></button><div class="tsay" id="todsay"></div>' + (S.todMove || S.todPal ? '' : todPadHtml()) + (S.todPal ? todPalHtml(p) : '') + (S.todMove ? todBasketHtml(p) : '') +
     (lg ? todTrayHtml(p) : '<button class="tserve" id="tserve" data-act="todServe" aria-label="' + t('todServeL') + '">🛍️</button>');
@@ -185,21 +190,35 @@ function todDressPaint() { const ov = $('#ov .todw'); if (!ov) return; const sc 
 const TOD_PAT = { stripes: 'repeating-linear-gradient(90deg,#FBCFE8 0 7px,#fff 7px 14px)', dots: 'radial-gradient(#93C5FD 3px,#EFF6FF 4px) 0 0/12px 12px', bricks: 'repeating-linear-gradient(0deg,#E7A27C 0 9px,#fff 9px 11px)', panels: 'repeating-linear-gradient(90deg,#E2C9A6 0 12px,#CFAF85 12px 14px)', tiles: 'repeating-conic-gradient(#fff 0 25%,#BAE6FD 0 50%) 0 0/14px 14px',
   wood: 'repeating-linear-gradient(90deg,#D9A066 0 10px,#C68A4E 10px 12px)', checker: 'repeating-conic-gradient(#fff 0 25%,#F59E0B 0 50%) 0 0/16px 16px', stone: 'radial-gradient(#CBD5E1 30%,#E2E8F0 31%) 0 0/14px 14px', marble: 'linear-gradient(135deg,#F8FAFC,#E2E8F0 40%,#F8FAFC 60%,#CBD5E1)' };
 function todDecOf(p) { return S.view === 'lounge' ? lgDec(p) : p.room; }
+/* v42: as many choices as the grown-ups have: furniture colours, the lower wall, carpets; table covers and the piano in the lounge */
+const TOD_PALS = p => S.view === 'lounge' ? [['wall', '🧱'], ['floor', '🟫'], ['dado', '🧩'], ['cov', '🍽️'], ['win', '🪟']].concat(lgDec(p).fl.some(o => o.id === 'fun_piano') ? [['pfin', '🎹']] : []) : [['wall', '🧱'], ['floor', '🟫'], ['dado', '🧩'], ['mat', '🪵'], ['rug', '🟥'], ['win', '🪟']];
+const TOD_COVBG = { check: 'repeating-conic-gradient(#fff 0 25%,#F87171 0 50%) 0 0/16px 16px', stripe: 'repeating-linear-gradient(90deg,#FFF3C4 0 7px,#F59E0B 7px 12px)', lace: 'radial-gradient(#fff 3px,#E2E8F0 4px) 0 0/11px 11px', flower: 'radial-gradient(#F472B6 4px,transparent 5px) 0 0/16px 16px,#E0F2F1', party: 'radial-gradient(#7C3AED 3px,transparent 4px) 0 0/13px 13px,radial-gradient(#FFD23F 3px,transparent 4px) 6px 6px/13px 13px,#fff' };
+const TOD_WINS = [['curtain', '#C1121F', '', 1], ['curtain', '#2546C9', 'star', 1], ['curtain', '#EC4899', 'dots', 0], ['roller', '#F59E0B', 'dots', 1], ['roller', '#0F9D8A', 'stripe', 1], ['slats', '#F1EEE8', '', 0]];      // v43: curtains to pick by picture
+function todWinHtml(p, sw) {
+  if (S.view !== 'lounge') { const f = frontOf(p); return sw('glass', '0', '#F6E9D6', !f.on, '🧱') + sw('glass', '1', '#BDE6FF', f.on, '🪟'); }
+  const w = winOf(p); return sw('glass', '0', '#F6E9D6', !w.on, '🧱') + sw('glass', '1', '#BDE6FF', w.on && !w.k, '🪟') + TOD_WINS.map(([k, c, q, o], i) => sw('curt', String(i), '#BDE6FF', w.on && w.k === k && w.c === c && w.pat === q, curPic(k, c))).join('');
+}
 function todPalHtml(p) {
-  const r = todDecOf(p), w = S.todPalK !== 'floor', sw = (k, v, bg, sel) => '<button class="tsw' + (sel ? ' sel' : '') + '" style="background:' + bg + '" data-act="todPick" data-k="' + k + '" data-v="' + v + '"></button>';
-  return '<div class="tpal"><button class="ttab' + (w ? ' sel' : '') + '" data-act="todPalK" data-v="wall">🧱</button><button class="ttab' + (w ? '' : ' sel') + '" data-act="todPalK" data-v="floor">🟫</button><i class="tpsep"></i>' +
-    (w ? ROOM_PAINT.map(c => sw('paint', c, c, r.wc === c && (!r.wall || r.wall === 'paint'))).join('') + ROOM_WALLS.filter(x => x[0] !== 'paint').map(([id]) => sw('wall', id, TOD_PAT[id] || '#eee', r.wall === id)).join('')
-      : ROOM_FLOORS.map(([id]) => sw('floor', id, TOD_PAT[id] || '#eee', r.floor === id)).join('')) + '<button class="ttab tpx" data-act="todPaint">✔️</button></div>';
+  const r = todDecOf(p), P = TOD_PALS(p), k0 = P.some(q => q[0] === S.todPalK) ? S.todPalK : 'wall', sw = (k, v, bg, sel, inn) => '<button class="tsw' + (sel ? ' sel' : '') + '" style="background:' + bg + '" data-act="todPick" data-k="' + k + '" data-v="' + v + '">' + (inn || '') + '</button>', none = (k, sel) => sw(k, '', '#fff', sel, '🚫');
+  const body = k0 === 'wall' ? ROOM_PAINT.map(c => sw('paint', c, c, !r.th && r.wc === c && (!r.wall || r.wall === 'paint'))).join('') + ROOM_WALLS.filter(x => x[0] !== 'paint').map(([id]) => sw('wall', id, TOD_PAT[id] || '#eee', !r.th && r.wall === id)).join('')
+    : k0 === 'floor' ? ROOM_FLOORS.map(([id]) => sw('floor', id, TOD_PAT[id] || '#eee', !r.th && r.floor === id)).join('')
+    : k0 === 'dado' ? none('dado', !r.dado) + DADOS.map(([id]) => sw('dado', id, '#fff', r.dado === id, dadoSw(id))).join('')
+    : k0 === 'mat' ? WOODS.filter(w => w[1]).map(([id, c1, c2]) => sw('mat', id, 'linear-gradient(135deg,' + c1 + ' 50%,' + c2 + ' 50%)', (r.wood || 'oak') === id)).join('')
+    : k0 === 'rug' ? none('rug', !r.rug) + ROOM_RUGS.map(c => sw('rug', c, c, r.rug === c)).join('') + '<i class="tpsep"></i>' + RUGK.map(k => sw('rugk', k[0], '#fff', !!r.rug && (r.rugk || 'oval') === k[0], rugSw(k, r.rug || ROOM_RUGS[0]))).join('')
+    : k0 === 'win' ? todWinHtml(p, sw)
+    : k0 === 'cov' ? LG_CLOTH.map(c => sw('cloth', c, c, r.cloth === c)).join('') + '<i class="tpsep"></i>' + none('cov', !r.cov.some(Boolean)) + LG_COV.filter(c => c[0]).map(([id]) => sw('cov', id, TOD_COVBG[id] || '#eee', r.cov[0] === id)).join('')
+    : LG_PFIN.map(([id, c]) => sw('pfin', id, c, r.pfin === id)).join('');
+  return '<div class="tpal">' + P.map(([k, e]) => '<button class="ttab' + (k === k0 ? ' sel' : '') + '" data-act="todPalK" data-v="' + k + '" aria-label="' + t('todPal_' + k) + '">' + e + '</button>').join('') + '<i class="tpsep"></i>' + body + '<button class="ttab tpx" data-act="todPaint">✔️</button></div>';
 }
 
 /* ---------- the star store: pets, pet houses, the playground, plants, wall things, rugs, the aquarium, the piano... ---------- */
 const todPrice = usd => Math.max(3, Math.min(30, Math.round(usd / 2.5)));
 const TOD_SHOP = () => DECOR.filter(d => !d.season || (typeof seasonOn === 'function' && seasonOn(d.season))).map(d => ({ id: d.id, e: d.e, k: 'd', tab: ['pet', 'cage', 'aqua'].includes(d.slot) ? 'pets' : d.slot === 'plant' ? 'plants' : d.slot === 'counter' ? 'things' : 'wall', price: todPrice(d.p) }))
-  .concat(FURN.filter(f => FURN_PET.includes(f[0])).map(f => ({ id: f[0], e: f[1], k: 'f', tab: 'pets', price: todPrice(f[2]) })),
+  .concat(FURN.map(f => ({ id: f[0], e: f[1], k: 'f', tab: FURN_PET.includes(f[0]) ? 'pets' : 'furn', price: todPrice(f[2]) })),
     ROOM_ITEMS.filter(x => !SIGN_K(x[0])).map(x => ({ id: x[0], e: x[1], k: 'i', tab: 'wall', price: todPrice(x[2] * 1.5) })), [{ id: 'rug', e: '🟥', k: 'r', tab: 'things', price: 4 }]);
 const TOD_LG = () => LG_FUN.map(f => ({ id: f[0], e: f[1], k: 'l', tab: 'fun', price: todPrice(f[2]) })).concat(DECOR.filter(d => d.slot === 'plant' && !d.season).map(d => ({ id: d.id, e: d.e, k: 'l', tab: 'plants', price: todPrice(d.p) })), ROOM_ITEMS.filter(x => !SIGN_K(x[0])).map(x => ({ id: x[0], e: x[1], k: 'l', tab: 'wall', price: todPrice(x[2] * 1.5) })));
 const todList = p => S.view === 'lounge' ? TOD_LG() : TOD_SHOP();
-const TOD_TABS_SHOP = [['pets', '🐾'], ['plants', '🪴'], ['wall', '🖼️'], ['things', '🎁']], TOD_TABS_LG = [['fun', '🎠'], ['plants', '🪴'], ['wall', '🖼️']];
+const TOD_TABS_SHOP = [['pets', '🐾'], ['furn', '🗄️'], ['plants', '🪴'], ['wall', '🖼️'], ['things', '🎁']], TOD_TABS_LG = [['fun', '🎠'], ['plants', '🪴'], ['wall', '🖼️']];
 const todOwn = (p, x) => !!(p.tod && p.tod.own && p.tod.own[x.k + ':' + x.id]);
 function todIn(p, x) {
   if (x.k === 'd') { const d = DECOR.find(q => q.id === x.id); return !!d && (p.eq[d.slot] === x.id || (p.eq2 || {})[d.slot] === x.id); }
@@ -225,6 +244,7 @@ async function todPut(p, x) {                    // put it in, or take it out; r
   if (x.k === 'f') { r.furn = r.furn || {};
     if (r.furn[x.id] === true) r.furn[x.id] = false;
     else { if (!fitsWith(p, () => { r.furn = Object.assign({}, r.furn, { [x.id]: true }); })) return false; r.furn[x.id] = true; const lo = layOf(p); if (lo.lay[x.id]) r.lay = Object.assign({}, r.lay || {}, { [x.id]: lo.lay[x.id] }); }
+    { const L = normStock(); if (L.length) await saveStock(L, true); }          // v42: the toys go with their shelf and come back with it
     await saveP(); return true; }
   if (x.k === 'i') { r.items = r.items || [];
     if (r.items.includes(x.id)) r.items = r.items.filter(q => q !== x.id);
@@ -250,7 +270,7 @@ function todWishHtml(p) {
 }
 
 /* ---------- the sticker book: a sticker for every pet, thing, friend dressed up, wish and job; the photos too ---------- */
-const TOD_JOBS = [['traced', '✏️', [1, 10, 30]], ['drawn', '🖍️', [1, 5]], ['solved', '🧩', [1, 10]], ['served', '🛍️', [1, 10, 30]], ['fed', '🥣', [1, 10]], ['washed', '🧼', [1, 10]], ['wiped', '🐾', [1, 10]], ['tank', '🐠', [1, 5]], ['diner', '🍽️', [1, 10]], ['table', '🧽', [1, 10]], ['wish', '💖', [1, 3]]];
+const TOD_JOBS = [['traced', '✏️', [1, 10, 30]], ['drawn', '🖍️', [1, 5]], ['solved', '🧩', [1, 10]], ['served', '🛍️', [1, 10, 30]], ['fed', '🥣', [1, 10]], ['washed', '🧼', [1, 10]], ['wiped', '🐾', [1, 10]], ['tank', '🐠', [1, 5]], ['diner', '🍽️', [1, 10]], ['table', '🧽', [1, 10]], ['piano', '🎹', [1, 10]], ['party', '🎂', [1, 5]], ['wish', '💖', [1, 3]]];
 function todBookHtml(p) {
   const T = todNorm(p), pg = S.todPg || 'pets', A = T.album || [];
   const st = (e, has, i) => '<span class="tstk' + (has ? '' : ' no') + '" style="--r:' + (((i * 37) % 15) - 7) + 'deg"><span>' + e + '</span></span>';
@@ -353,7 +373,7 @@ function todLgTick() {
     else if (x.st === 'eat' && now - x.ts > 16000) { x.st = 'out'; x.ts = now; T.dirty[i] = 1; ch = true; }
     else if (x.st === 'out' && now - x.ts > 5000) { g.tables[i] = null; ch = true; }
   });
-  const busy = g.tables.filter(Boolean).length, free = g.tables.map((x, i) => !x && !T.dirty[i] ? i : -1).filter(i => i >= 0);
+  const busy = g.tables.filter(Boolean).length, off = lgOffs(p), free = g.tables.map((x, i) => !x && !T.dirty[i] && !off[i] && !(S.todPt && S.todPt.tabs.includes(i)) ? i : -1).filter(i => i >= 0);
   if (!S.todLgNx) S.todLgNx = now + 5000;                                  // the first diners come soon after the child arrives
   if (free.length && busy < 2 && now > S.todLgNx) {
     S.todLgNx = now + TOD_LGAP[0] + Math.random() * TOD_LGAP[1];
@@ -368,8 +388,9 @@ function todLgTick() {
 const _todTabs = lgTablesHtml;
 lgTablesHtml = function (p) {
   if (!isTod(p)) return _todTabs.apply(this, arguments);
-  const g = p.lg, T = todNorm(p);
+  const g = p.lg, T = todNorm(p), off = lgOffs(p);
   return '<div class="lgtabs' + (G3D ? '' : ' lg2d') + (g.tables.length > 4 ? ' t6' : '') + '">' + g.tables.map((x, i) => {
+    if (off[i] && !x) return '<button class="lgtab lgoff" data-act="lgTable" data-t="' + i + '" hidden></button>';
     const b = T.dirty[i] && !x ? '🧽' : !x ? '' : x.st === 'wait' ? x.want.map((d, j) => x.made[j] ? '' : (TOD_FOOD.find(q => q[0] === d) || [0, '🍽️'])[1]).join('') : x.st === 'eat' ? '😋' : x.st === 'out' ? '👋' : '';
     return '<button class="lgtab' + (x ? ' busy st-' + x.st : '') + (T.dirty[i] && !x ? ' tdirty' : '') + '" data-act="lgTable" data-t="' + i + '" aria-label="' + t('lgTable', { n: i + 1 }) + '">' + (G3D ? '' : '<i class="lgt2">🪑' + (x ? LG_KINDS[x.kind].e : '') + '🪑</i>') +
       (b ? '<b class="lgbub tbub">' + b + '</b>' : '') + '</button>';
@@ -378,7 +399,7 @@ lgTablesHtml = function (p) {
 const _todLgArrHtml = lgArrHtml;
 lgArrHtml = function () {                          // v38: Arrange for little hands: pictures only
   if (!isTod()) return _todLgArrHtml.apply(this, arguments);
-  return '<div class="lgtag" id="lgtag" hidden></div><div class="lgarrbar tarr"><button class="btn" data-act="lgArrUndo" id="lgundo" disabled hidden>↶</button><button class="btn" data-act="lgArrTurn" id="lgturn" disabled aria-label="' + t('arrTurn') + '">⟳</button><button class="btn" data-act="lgArrAway" id="lgaway" disabled aria-label="' + t('arrAway') + '">📦</button>' +
+  return '<div class="lgtag" id="lgtag" hidden></div><div class="lgarrbar tarr"><button class="btn" data-act="lgArrUndo" id="lgundo" disabled hidden>↶</button><button class="btn" data-act="lgArrTurn" id="lgturn" disabled aria-label="' + t('arrTurn') + '">🔄</button><button class="btn" data-act="lgArrAway" id="lgaway" disabled aria-label="' + t('arrAway') + '">📦</button>' +
     (G3D ? '<button class="btn" data-act="lgArrShop" aria-label="' + t('arrShop') + '">🏪</button>' : '') + '<button class="btn gold" data-act="lgArrDone" aria-label="' + t('done') + '">✔️</button></div>';
 };
 
@@ -466,7 +487,14 @@ Object.assign(ACT, {
   todPalK(d) { S.todPalK = d.v; sfx.tick(); todRef(); },
   async todPick(d) {
     const p = S.cur, r = todDecOf(p);
-    if (d.k === 'paint') { r.wc = d.v; r.wall = 'paint'; } else if (d.k === 'wall') r.wall = d.v; else r.floor = d.v;
+    if ((['paint', 'wall', 'floor', 'dado'].includes(d.k) || (d.k === 'glass' && d.v === '1') || d.k === 'curt') && r.th) await arSetTheme(p, S.view === 'lounge', '');      // v42: a new wall or floor takes the magic theme away
+    if (d.k === 'glass') { if (S.view === 'lounge') Object.assign(winOf(p), { on: d.v === '1', k: '' }); else frontOf(p).on = d.v === '1'; }
+    else if (d.k === 'curt') { const q = TOD_WINS[+d.v] || TOD_WINS[0]; Object.assign(winOf(p), { on: true, k: q[0], c: q[1], pat: q[2], open: !!q[3] }); }
+    else if (d.k === 'paint') { r.wc = d.v; r.wall = 'paint'; } else if (d.k === 'wall') r.wall = d.v; else if (d.k === 'floor') r.floor = d.v; else if (d.k === 'dado') r.dado = d.v; else if (d.k === 'mat') r.wood = d.v; else if (d.k === 'cloth') r.cloth = d.v; else if (d.k === 'pfin') r.pfin = d.v;
+    else if (d.k === 'cov') r.cov = d.v ? Array.from({ length: LG_SZ.length * 2 + 8 }, () => d.v) : [];
+    else if (d.k === 'rug' || d.k === 'rugk') { const old = [r.rug, r.rugk], own = r.own = r.own || []; if (!own.includes('rug')) own.push('rug'); todNorm(p).own['r:rug'] = 1;
+      if (d.k === 'rug') { if (!d.v) r.rug0 = r.rug; r.rug = d.v; } else { r.rugk = d.v === 'oval' ? '' : d.v; if (!r.rug) r.rug = r.rug0 || ROOM_RUGS[0]; }
+      if (r.rug && !fitsWith(p, () => {})) { [r.rug, r.rugk] = old; sfx.err(); todSay('todFull'); return; } }
     sfx.pop(); S.view === 'lounge' ? await lgSave() : await saveP(); render();
   },
   todStore() { S.todPal = false; S.todMove = false; S.todSel = null; S.todBuy = null; todRef(); sheet(todStoreHtml(S.cur)); todSay('todStoreSay'); },
@@ -489,7 +517,8 @@ Object.assign(ACT, {
   todBook() { S.todPal = false; S.todMove = false; S.todSel = null; todRef(); todMark(); sheet(todBookHtml(S.cur)); todSay('todBookSay'); },
   todPg(d) { S.todPg = d.v; sfx.tick(); sheet(todBookHtml(S.cur)); },
   async todStk(d) { const p = S.cur, a = p.tod.album.find(x => x.id === d.id); if (!a) return; a.st = (a.st + 1) % TOD_STK.length; sfx.pop(); await saveP(); sheet(todBookHtml(p)); },
-  todArr() {
+  async todArr() {
+    await S.todWait; if (!isTod() || arOn()) return;                          // the shop is filled first, then it can be arranged
     S.todPal = false; S.todMove = false; S.todSel = null; sfx.tick();
     if (S.view === 'lounge') { S.lgArr = true; S.lgDraw = false; render(); } else ACT.roomEdit();
     todSay('todArrSay');
@@ -504,7 +533,7 @@ Object.assign(ACT, {
     const x = S.products.find(q => q.id === d.id); if (!x) return;
     const L = shelves(), P = placesOf(S.cur), k = (P.find(([q, n]) => (L[q] || []).length < n && placeOk(x, q)) || [])[0];
     if (!k) { sfx.err(); todSay('todFull'); return; }
-    x.shelf = k; await DB.put('products', x); sfx.pop(); render(); setTimeout(todMark, 50);
+    x.shelf = k; if (x.qty < 1) { x.qty = 1; x.wh = Math.max(0, inWh(x) - 1); } await DB.put('products', x); sfx.pop(); render(); setTimeout(todMark, 50);
   },
   todLounge() { S.todPal = false; S.todMove = false; S.todSel = null; S.full = false; setView('lounge'); todSay('todLoungeSay'); },
   todShop() { S.todPal = false; ACT.toShop(); },

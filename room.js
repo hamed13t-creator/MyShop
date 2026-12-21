@@ -480,7 +480,7 @@ function fmenuHtml(p, todo) {
     it('orders', '🛒', t('orders'), todo) + it('addItem', '➕', t('addItem')) + it('custs', '👥', t('customers')) + it('goals', '🎯', t('goals')) +
     it('decor', '🎨', t('decor')) + (feat(p, 'room') ? it('shelves', '🧺', t('shelvesT'), shelves().s.length || '') + it('furn', '🛒', t('furnT')) : '') + (staffOn(p) ? it('wh', '🏬', t('whT')) + it('staff', '🧑‍🔧', t('staffT')) : '') + (adsOn(p) ? it('ads', '📣', t('adsT')) + it('reviews', '⭐', t('reviewsT')) : '') + (loanOn(p) ? it('bank', '🏦', t('bankT')) : '') + (typeof lgShow === 'function' && lgShow(p) ? it('lounge', '🍽️', t('lgT')) : '') + (feat(p, 'jars') ? it('jars', '🫙', t('jars')) : '') +
     (feat(p, 'coupons') || feat(p, 'idel') || feat(p, 'fee') ? it('deals', '🏷️', t('deals')) : '') + (feat(p, 'exch') ? it('exch', '💱', t('exchange')) : '') + (feat(p, 'ledger') ? it('ledger', '📒', t('ledger')) : '') +
-    it('sound', S.sound ? '🔊' : '🔇', t('sound')) + it('holdSheet', '📱', t('holdT')) + it('customize', '⚙️', t('customize')) + (feat(p, 'pic') ? it('msgLog', '💬', t('msgLog')) : '') + it('back', '🚪', t('toProfiles')) +   // v31: sideways there is no page header, so these live here
+    it('sound', S.sound ? '🔊' : '🔇', t('sound')) + it('holdSheet', '📱', t('holdT')) + it('gfxSheet', '🖥️', t('gfxT')) + it('customize', '⚙️', t('customize')) + (feat(p, 'pic') ? it('msgLog', '💬', t('msgLog')) : '') + it('back', '🚪', t('toProfiles')) +   // v31: sideways there is no page header, so these live here
     '</div></div>';
 }
 function fillSync(d3) {           // the 3D room fills a sideways screen; the classic room (or an upright phone) keeps the scaled room
@@ -700,7 +700,7 @@ function trayList(p) {
   DECOR.filter(x => ['plant', 'pet', 'aqua', 'cage', 'poster'].includes(x.slot) && (p.owned || []).includes(x.id) && p.eq[x.slot] !== x.id && (p.eq2 || {})[x.slot] !== x.id)
     .forEach(x => out.push({ k: 'decor', id: x.id, e: x.e, name: t('d_' + x.id) }));
   ['pet', 'pet2'].forEach((s, i) => { const d = eqOf(p, 'pet', i === 1); if (d && p.homes[d.id] === false) out.push({ k: 'home', id: d.id, e: '🏠', name: t('d_' + d.id) }); });
-  ROOM_ITEMS.forEach(([id, e]) => { if (own.includes('i_' + id) && !r.items.includes(id)) out.push({ k: 'item', id, e, name: t('ri_' + id) }); });
+  ROOM_ITEMS.forEach(([id, e]) => { if ((own.includes('i_' + id) || (p.tod && p.tod.own && p.tod.own['i:' + id])) && !r.items.includes(id)) out.push({ k: 'item', id, e, name: t('ri_' + id) }); });
   if (!r.rug && (own.includes('rug') || own.includes('f_carpet'))) out.push({ k: 'rug', id: 'rug', e: '🧶', name: t('rugT') });
   FURN.forEach(f => { if ((r.furn || {})[f[0]] === false) out.push({ k: 'furn', id: f[0], e: f[1], name: t('fu_' + f[0]) }); });
   return out;

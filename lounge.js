@@ -173,7 +173,7 @@ function lgStep(p, n) {
     const pc = lgPartyStep(p); if (pc) { ch = pc === 'save' ? 'save' : (ch || true); g.pch = 1; }  // v36: a birthday party starts or ends
     // new diners come while a meal time has more than 25 seconds left
     if (m && m.left > 25 && g.t >= g.nx) {
-      const hold = lgPartyHold(p), free = g.tables.map((x, i) => x || (hold && lgPartyTabs().includes(i)) ? -1 : i).filter(i => i >= 0);   // v36: the party's tables are kept for it
+      const hold = lgPartyHold(p), off = lgOffs(p), free = g.tables.map((x, i) => x || off[i] || (hold && lgPartyTabs().includes(i)) ? -1 : i).filter(i => i >= 0);   // v36: the party's tables are kept for it
       const r = lgRand((g.day * 7919 + (g.seq + 1) * 104729 + g.t * 613) >>> 0);
       if (free.length) { const grp = lgNewGroup(p, m.id, r); if (grp) { g.tables[free[Math.floor(r() * free.length)]] = grp; ch = true; if (S.view === 'lounge' && !S.lgQuiet) sfx.door(); } }
       const rush = (m.k < .5 ? 1 : 1.5) * (g.terr ? .8 : 1) * lgRushX(p);                       // v36: the jukebox brings diners a bit faster                                      // the first half of a meal time is busier; the terrace brings more
@@ -237,7 +237,7 @@ function loungeView() {
   if (F && !g.own) { S.lgDraw = true; S.lgSale = true; } else if (g.own && S.lgSale) { S.lgDraw = false; S.lgSale = false; }    // the sale opens the drawer; once bought it starts closed
   return '<div class="whwrap lgwrap' + (F ? ' lgf' : '') + (S.lgArr ? ' lgarr' : '') + '">' + head('🍽️ ' + t('lgT'), '<span class="pill gold">' + ic('coin', 14) + ' ' + money(p.cash) + '</span>', 'toShop') +
     '<div class="whmain"><div class="whroomw"><div class="room whr lgr" id="room" data-mode="lounge"><button class="whback" data-act="toShop">🏪 ' + t('backShop') + '</button>' +
-    lgTablesHtml(p) + (F || S.lgArr ? '' : ucamHtml()) + (S.lgArr ? lgArrHtml() : '') + '</div></div>' + (F && g.own ? lgClockHtml(p) : '') +
+    lgTablesHtml(p) + (F || S.lgArr ? '' : ucamHtml()) + (S.lgArr ? lgArrHtml() : '') + '</div></div>' + (S.lgArr ? arStrip(p) + '<div id="arside">' + arSideHtml(p) + '</div>' : '') + (F && g.own ? lgClockHtml(p) : '') +
     (F ? '<div class="lgdraw' + (S.lgDraw ? ' on' : '') + '" id="lgdraw"><button class="fdt" data-act="lgDraw" aria-expanded="' + !!S.lgDraw + '"><i class="fdh"></i>' + lgDrawTab(p) + '</button>' : '') +
     '<div class="whpanel" id="lgpanel">' + (g.own ? lgPanelHtml(p, F) : lgSaleHtml(p)) + '</div>' + (F ? '</div>' : '') + '</div></div>';
 }
@@ -247,8 +247,9 @@ function lgDrawTab(p) {       // v31: the drawer's handle: tables that need the 
 }
 /* the tables: tap areas on the 3D tables (and the classic drawing without 3D) */
 function lgTablesHtml(p) {
-  const g = p.lg, d3 = G3D;
+  const g = p.lg, d3 = G3D, off = g.own ? lgOffs(p) : [];
   return '<div class="lgtabs' + (d3 ? '' : ' lg2d') + (g.tables.length > 4 ? ' t6' : '') + '">' + g.tables.map((x, i) => {
+    if (off[i] && !x) return '<button class="lgtab lgoff" data-act="lgTable" data-t="' + i + '" hidden></button>';      // v42: this table is in the box
     const b = !x ? '' : x.st === 'order' ? '📋' : x.st === 'wait' ? (x.made.every(Boolean) ? '🍽️' : '⏳') : x.st === 'eat' ? '😋' : x.st === 'bill' ? '🧾' : x.st === 'in' ? '🚶' : x.mad ? '😠' : '👋';
     return '<button class="lgtab' + (x ? ' busy st-' + x.st : '') + '" data-act="lgTable" data-t="' + i + '" aria-label="' + t('lgTable', { n: i + 1 }) + '">' + (d3 ? '' : '<i class="lgt2">🪑' + (x ? LG_KINDS[x.kind].e : '') + '🪑</i>') +
       (b ? '<b class="lgbub">' + b + '</b>' : '') + '<small class="lgno">' + bdi(String(i + 1)) + '</small></button>';
@@ -488,7 +489,7 @@ Object.assign(ACT, {
   },
   lgBill(d) {
     const p = S.cur, i = +d.t, x = p.lg.tables[i]; if (!x || x.st !== 'bill') return;
-    const total = rnd(lgLines(p, x).reduce((a, l) => a + l.price * l.q, 0)), pct = lgTipPct(p, x), tip = rnd(total * pct / 100);
+    const total = rnd(lgLines(p, x).reduce((a, l) => a + l.price * l.q, 0)), pct = lgTipPct(p, x) + (typeof arTipPct === 'function' ? arTipPct(p, 1) : 0), tip = rnd(total * pct / 100);
     S.lgBl = { i, total, pct, tip, tries: 0, ok: 0, asked: 0, stage: feat(p, 'sum') ? 'sum' : feat(p, 'pct') && tip > 0 ? 'tip' : 'done' };
     sheet(lgBillHtml(p)); lgFocus();
   },
