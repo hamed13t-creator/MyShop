@@ -426,6 +426,7 @@ function roomMount() {            // after every render: (re)draw the walkers wh
   if (!reduce0 && !d3) room.querySelectorAll('.rdec.pet').forEach(el => petWander(el, gen));
   const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const now = performance.now();
+  if (typeof liveResume === 'function') liveResume(now);                          // v41: live customers carry on where they were
   ROOM.walkers = ROOM.walkers.filter(w => now - w.t0 < w.dur && S.customers.some(c => c.id === w.c.id));
   const draw = w => {
     const bx = $('#walkers'); if (!bx || gen !== ROOM.gen) return;
@@ -433,7 +434,7 @@ function roomMount() {            // after every render: (re)draw the walkers wh
     const age0 = Math.max(0, performance.now() - w.t0);
     if (d3) {                                                                  // v16: the 3D room moves the person; the button follows it
       ROOM3D.walker(w, el); w.fx = w.fx || {};
-      if (w.tod) return;                                                       // v38: a little one's visitor waits to be served (tod.js moves the time on)
+      if (w.tod || w.live) return;                                             // v41: a live customer waits for the kid too (live.js moves the time on); v38: a little one's visitor waits to be served (tod.js moves the time on)
       const at = (k, fn) => { const ms = w.dur * k - age0; if (ms > -500 && !w.fx[k]) setTimeout(() => { if (el.isConnected && gen === ROOM.gen && !w.fx[k]) { w.fx[k] = 1; fn(); } }, Math.max(0, ms)); };
       at(0, () => { doorOpen(true); parrotSay('pWelcome'); }); at(.62, () => sfx.beep()); at(.8, () => { const b = el.querySelector('.bub'); if (b) b.textContent = '👋'; parrotSay('pThanks'); }); at(.9, () => doorOpen(false));
       setTimeout(() => { if (gen === ROOM.gen || !el.isConnected) { el.remove(); ROOM.walkers = ROOM.walkers.filter(x => x !== w); } }, Math.max(0, w.dur - age0));

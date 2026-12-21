@@ -29,6 +29,70 @@ function cpuBudget(c, day) {                 // hidden daily budget of a robot c
 }
 const decorCount = p => Math.min(6, SLOTS.filter(s => p.eq[s]).length + DUO.filter(s => (p.eq2 || {})[s]).length);
 
+/* v41: what one robot customer picks and whether they buy it (the same rules for a visit counted later and for a live visit in the shop) */
+function cpuPick(p, c, rng, d, SHOW, L, touchedP) {
+  let x;
+    // 1. what the customer wants
+    const cats = Array.from(new Set(SHOW.map(x => x.cat || 'other'))), favs = (c.favs || []).filter(k => cats.includes(k));
+    const cat = favs.length && rng() < 0.6 ? pickR(favs, rng) : pickR(cats, rng);
+    const inCat = SHOW.filter(x => (x.cat || 'other') === cat), w = inCat.map(x => (c.hunt && x.disc ? 1.5 : 1) * (itemDeal(x) ? 2 : 1));
+    let r = rng() * w.reduce((a, b) => a + b, 0); x = inCat[0];
+    for (let j = 0; j < inCat.length; j++) { r -= w[j]; if (r <= 0) { x = inCat[j]; break; } }
+    if (x.qty < 1 && (feat(p, 'autofill') || helperWorks(p, 'h1')) && shelfFill(x)) touchedP.add(x);      // Starter: the shelf refills by itself (v24: or helper 1 does it)
+    if (x.qty < 1) { return { why: 'stock', x }; }
+    let lines;
+    if (cat === 'lux') {                                     // v35: luxuries: only a rich customer buys one, whatever the budget; fewer of them as the price climbs
+      const rr = p.rr || 4, rich = LUX.rich + (((p.room && p.room.furn) || {}).luxc === true && feat(p, 'room') ? LUX.corner : 0) + (rr >= 4.5 ? LUX.stars : 0);
+      if (rng() > rich) { return { why: 'look', x }; }
+      const ratio = unitLocal(x) / mktFor(p, cat, d), P = Math.max(.03, Math.min(.9, .85 * Math.pow(Math.max(1, ratio), -.6) * (ratio > 3 ? Math.pow(3 / ratio, 1.5) : 1)));
+      if (rng() > P) { return { why: 'price', x }; }
+      lines = [{ x, q: 1 }];
+    } else {
+      // 2. is the price right?
+      const ratio = unitLocal(x) / mktFor(p, cat, d), ev = d === today() ? todayEvent(p) : null;
+      let P = 1 - L.k * (c.hunt ? 1.5 : 1) * (ratio - 1) + 0.1 * ((p.rr || 4) - 4) + 0.02 * decorCount(p) + (c.hunt && x.disc ? 0.1 : 0);
+      P = Math.min(0.95, Math.max(0.05, P));
+      if (c.pers === 'picky' && (p.rr || 4) < 3.5) P *= 0.5;
+      if (p.lvl === 'starter' && ratio <= 2) P = Math.max(P, 0.6);
+      P = Math.min(0.95, (P + (feat(p, 'pets') ? petBonus(p, d) : 0)) * seasonBoost(cat, d));      // v12: happy pets and the season's category
+      if (ev) P = Math.min(0.95, P * ev.m);
+      if (rng() > P) { return { why: 'price', x }; }
+      // 3. how many, within the hidden budget
+      lines = [{ x, q: itemDeal(x) && x.qty >= 3 && rng() < 0.5 ? 3 : x.qty >= 2 && rng() < 0.25 ? 2 : 1 }];
+      if (L.v[1] >= 3 && rng() < 0.2) {
+        const others = SHOW.filter(y => y !== x && y.qty > 0 && y.cat !== 'lux');
+        if (others.length) lines.push({ x: pickR(others, rng), q: 1 });
+      }
+    }
+    const B = cpuBudget(c, d), sum = () => rnd(lines.reduce((a, l) => a + unitLocal(l.x) * l.q - freeOf(l.x, l.q, unitLocal(l.x)), 0));
+    while (cat !== 'lux' && lines.length && sum() > B.left) { const l = lines[lines.length - 1]; if (l.q > 1) l.q--; else lines.pop(); }
+    if (!lines.length) { return { why: 'budget', x }; }
+    return { x, cat, lines, B, sum };
+}
+/* v41: the order of one robot customer (paid now): stock, cash, the customer's budget and the shop's numbers */
+function cpuOrder(p, c, P, rng, d, t, id, touchedP, touchedC, res) {
+  const { lines, cat, B, sum } = P;
+    const wl = lines.filter(l => l.x.cat === 'elec' && l.x.war && rng() < WAR.take), war = rnd(wl.reduce((a, l) => a + unitLocal(l.x) * l.q * WAR.pct / 100, 0));   // v35: the customer takes the warranty
+    // 4. the order (paid now, delivered by the kid)
+    const sub = sum(), cp = c.hunt && feat(p, 'invoice') && feat(p, 'coupons') && p.coupons.length && rng() < 0.3 ? pickR(p.coupons, rng) : null;
+    const pct = cp ? cp.pct : 0, disc = rnd(sub * pct / 100), count = lines.reduce((a, l) => a + l.q, 0), freeDel = feat(p, 'fee') && freeDelOk(p, count, c), fee = feat(p, 'fee') && !freeDel ? lp(1.5) : 0, total = rnd(sub - disc + fee + war);
+    const free = rnd(lines.reduce((a, l) => a + freeOf(l.x, l.q, unitLocal(l.x)), 0));
+    p.seq = (p.seq || 0) + 1;
+    const o = {
+      id, pid: p.id, n: p.seq, cid: c.id, cname: c.name, cmas: c.mascot, chat: c.hat, ccol: c.color, clook: custLook(c), pers: c.pers, src: 'cpu', seen: false,
+      items: lines.map(l => ({ id: l.x.id, name: l.x.name, qty: l.q, unit: unitLocal(l.x) })),
+      sub, free, freeDel, disc, pct, code: cp ? cp.code : '', total, cur: curCode(), xp: 0, cost: rnd(lines.reduce((a, l) => a + costOf(l.x) * l.q, 0)), fee,
+      status: 'ordered', day: d, ts: t, review: null, tip: 0, tipc: 1
+    };
+    if (war) { o.war = war; if (rng() < WAR.claim) (p.wq = Array.isArray(p.wq) ? p.wq : []).push({ due: t + WAR.days * 864e5, c: costOf(wl[0].x), n: wl[0].x.name, cn: c.name }); }
+    lines.forEach(l => { l.x.qty -= l.q; touchedP.add(l.x); });
+    helperFill(p).forEach(x => touchedP.add(x));                    // v24: helper 1 fills shelves under 3
+    if (cat !== 'lux') B.left = Math.max(0, rnd(B.left - total)); c.orders = (c.orders || 0) + 1; c.spent = rnd((c.spent || 0) + total); touchedC.add(c);
+    res.cash = rnd(res.cash + earn(p, rnd(total - war), 'sale') + earn(p, war, 'war'));
+    p.st.rev = rnd(p.st.rev + total); p.st.sold += count; p.st.orders++;
+    track('items', count); track('order', 1); if (count >= 3) track('big', 1);
+  return o;
+}
 /* ---------- catch-up ---------- */
 let cpuLock = null;                       // v34: one catch-up at a time (the live one every 20 s and the one when the app comes back must never both count the same visits)
 async function cpuCatchUp(p) {
@@ -75,62 +139,11 @@ async function cpuCatchUp0(p) {
     if (!shopOpenAt(p, v.t)) { lose(v, 'closed'); continue; }
     if (L.busy && pending >= L.busy + (v.x ? 4 : 0)) { lose(v, 'busy'); continue; }
     if (!v.x && starsAway(p) && mulberry32(v.seed ^ 0x5a5a)() < starsAway(p)) { lose(v, 'stars'); continue; }   // v25: low stars: some go to other shops
-    // 1. what the customer wants
-    const cats = Array.from(new Set(SHOW.map(x => x.cat || 'other'))), favs = c.favs.filter(k => cats.includes(k));
-    const cat = favs.length && rng() < 0.6 ? pickR(favs, rng) : pickR(cats, rng);
-    const inCat = SHOW.filter(x => (x.cat || 'other') === cat), w = inCat.map(x => (c.hunt && x.disc ? 1.5 : 1) * (itemDeal(x) ? 2 : 1));
-    let r = rng() * w.reduce((a, b) => a + b, 0), x = inCat[0];
-    for (let j = 0; j < inCat.length; j++) { r -= w[j]; if (r <= 0) { x = inCat[j]; break; } }
-    if (x.qty < 1 && (feat(p, 'autofill') || helperWorks(p, 'h1')) && shelfFill(x)) touchedP.add(x);      // Starter: the shelf refills by itself (v24: or helper 1 does it)
-    if (x.qty < 1) { lose(v, 'stock', x); continue; }
-    let lines;
-    if (cat === 'lux') {                                     // v35: luxuries: only a rich customer buys one, whatever the budget; fewer of them as the price climbs
-      const rr = p.rr || 4, rich = LUX.rich + (((p.room && p.room.furn) || {}).luxc === true && feat(p, 'room') ? LUX.corner : 0) + (rr >= 4.5 ? LUX.stars : 0);
-      if (rng() > rich) { lose(v, 'look', x); continue; }
-      const ratio = unitLocal(x) / mktFor(p, cat, v.d), P = Math.max(.03, Math.min(.9, .85 * Math.pow(Math.max(1, ratio), -.6) * (ratio > 3 ? Math.pow(3 / ratio, 1.5) : 1)));
-      if (rng() > P) { lose(v, 'price', x); continue; }
-      lines = [{ x, q: 1 }];
-    } else {
-      // 2. is the price right?
-      const ratio = unitLocal(x) / mktFor(p, cat, v.d), ev = v.d === today() ? todayEvent(p) : null;
-      let P = 1 - L.k * (c.hunt ? 1.5 : 1) * (ratio - 1) + 0.1 * ((p.rr || 4) - 4) + 0.02 * decorCount(p) + (c.hunt && x.disc ? 0.1 : 0);
-      P = Math.min(0.95, Math.max(0.05, P));
-      if (c.pers === 'picky' && (p.rr || 4) < 3.5) P *= 0.5;
-      if (p.lvl === 'starter' && ratio <= 2) P = Math.max(P, 0.6);
-      P = Math.min(0.95, (P + (feat(p, 'pets') ? petBonus(p, v.d) : 0)) * seasonBoost(cat, v.d));      // v12: happy pets and the season's category
-      if (ev) P = Math.min(0.95, P * ev.m);
-      if (rng() > P) { lose(v, 'price', x); continue; }
-      // 3. how many, within the hidden budget
-      lines = [{ x, q: itemDeal(x) && x.qty >= 3 && rng() < 0.5 ? 3 : x.qty >= 2 && rng() < 0.25 ? 2 : 1 }];
-      if (L.v[1] >= 3 && rng() < 0.2) {
-        const others = SHOW.filter(y => y !== x && y.qty > 0 && y.cat !== 'lux');
-        if (others.length) lines.push({ x: pickR(others, rng), q: 1 });
-      }
-    }
-    const B = cpuBudget(c, v.d), sum = () => rnd(lines.reduce((a, l) => a + unitLocal(l.x) * l.q - freeOf(l.x, l.q, unitLocal(l.x)), 0));
-    while (cat !== 'lux' && lines.length && sum() > B.left) { const l = lines[lines.length - 1]; if (l.q > 1) l.q--; else lines.pop(); }
-    if (!lines.length) { lose(v, 'budget', x); continue; }
-    const wl = lines.filter(l => l.x.cat === 'elec' && l.x.war && rng() < WAR.take), war = rnd(wl.reduce((a, l) => a + unitLocal(l.x) * l.q * WAR.pct / 100, 0));   // v35: the customer takes the warranty
-    // 4. the order (paid now, delivered by the kid)
-    const sub = sum(), cp = c.hunt && feat(p, 'invoice') && feat(p, 'coupons') && p.coupons.length && rng() < 0.3 ? pickR(p.coupons, rng) : null;
-    const pct = cp ? cp.pct : 0, disc = rnd(sub * pct / 100), count = lines.reduce((a, l) => a + l.q, 0), freeDel = feat(p, 'fee') && freeDelOk(p, count, c), fee = feat(p, 'fee') && !freeDel ? lp(1.5) : 0, total = rnd(sub - disc + fee + war);
-    const free = rnd(lines.reduce((a, l) => a + freeOf(l.x, l.q, unitLocal(l.x)), 0));
-    p.seq = (p.seq || 0) + 1;
-    const o = {
-      id, pid: p.id, n: p.seq, cid: c.id, cname: c.name, cmas: c.mascot, chat: c.hat, ccol: c.color, clook: custLook(c), pers: c.pers, src: 'cpu', seen: false,
-      items: lines.map(l => ({ id: l.x.id, name: l.x.name, qty: l.q, unit: unitLocal(l.x) })),
-      sub, free, freeDel, disc, pct, code: cp ? cp.code : '', total, cur: curCode(), xp: 0, cost: rnd(lines.reduce((a, l) => a + costOf(l.x) * l.q, 0)), fee,
-      status: 'ordered', day: v.d, ts: v.t, review: null, tip: 0, tipc: 1
-    };
-    if (war) { o.war = war; if (rng() < WAR.claim) (p.wq = Array.isArray(p.wq) ? p.wq : []).push({ due: v.t + WAR.days * 864e5, c: costOf(wl[0].x), n: wl[0].x.name, cn: c.name }); }
-    lines.forEach(l => { l.x.qty -= l.q; touchedP.add(l.x); });
-    helperFill(p).forEach(x => touchedP.add(x));                    // v24: helper 1 fills shelves under 3
-    if (h2 && dayN[v.d] % 2 === 1) { o.h2 = 1; hlog(p, 'h2', 'o'); hlog(p, 'h2', 's', total); }
+    const P = cpuPick(p, c, rng, v.d, SHOW, L, touchedP);
+    if (P.why) { lose(v, P.why, P.x); continue; }
+    const o = cpuOrder(p, c, P, rng, v.d, v.t, id, touchedP, touchedC, res);
+    if (h2 && dayN[v.d] % 2 === 1) { o.h2 = 1; hlog(p, 'h2', 'o'); hlog(p, 'h2', 's', o.total); }
     if (v.ad) o.ad = v.ad;                                           // v25: this customer came because of an ad   // v24: every second robot order is served at the second counter
-    if (cat !== 'lux') B.left = Math.max(0, rnd(B.left - total)); c.orders = (c.orders || 0) + 1; c.spent = rnd((c.spent || 0) + total); touchedC.add(c);
-    res.cash = rnd(res.cash + earn(p, rnd(total - war), 'sale') + earn(p, war, 'war'));
-    p.st.rev = rnd(p.st.rev + total); p.st.sold += count; p.st.orders++;
-    track('items', count); track('order', 1); if (count >= 3) track('big', 1);
     res.orders.push(o); dayN[v.d]++; pending++;
   }
   cpu.last = now;

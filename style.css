@@ -1273,3 +1273,11 @@ body.fullv .ucam,body.lgfull .ucam,.room.edit .ucam{display:none!important}
 #turnph.upc .tpph{animation-direction:reverse;width:44px;height:74px;border-width:5px;margin:4px 0 8px}
 #turnph.upc .tpbox{gap:6px}#turnph.upc b{font-size:19px}
 .holds+.btn{width:100%;margin-top:14px}
+/* v41: live customers: Serve at the counter */
+.lserve{position:absolute;z-index:30;left:50%;bottom:calc(12% + env(safe-area-inset-bottom));transform:translate(-50%,30px) scale(.7);opacity:0;pointer-events:none;display:flex;align-items:center;gap:8px;padding:12px 22px;border-radius:999px;border:3px solid #fff;background:#22C55E;color:#fff;font:900 19px/1 inherit;font-family:inherit;box-shadow:0 6px 18px rgba(0,0,0,.3);transition:transform .25s,opacity .25s;cursor:pointer}
+.lserve.on{opacity:1;transform:translate(-50%,0) scale(1);pointer-events:auto;animation:tpulse 1.2s infinite}
+.lserve .nb{position:static;margin-inline-start:2px}
+body.fullv .lserve{bottom:calc(84px + env(safe-area-inset-bottom))}
+.walker.lwait .bub{background:#FEF3C7;outline:3px solid #22C55E}
+@media (prefers-reduced-motion:reduce){.lserve.on{animation:none}}
+.walker.lv .bub{animation:none;opacity:1;white-space:nowrap}
