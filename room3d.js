@@ -6,6 +6,7 @@
 import * as THREE from './three.module.min.js';
 import { buildPerson, buildPet, lookFor, keeperLook, randomLook } from './people3d.js';   // v17: people and pets
 import { makeFront } from './front3d.js';                                                // v43: glass fronts, the street, curtains
+import { makeParty } from './party3d.js';                                                // v44: the live birthday party
 import { makeThemes } from './themes3d.js';                                              // v42: the Little one's magic themes
 
 const R3 = { on: false, light: false };
@@ -166,6 +167,8 @@ function themeCorners(p) {                              // up to two free corner
 }
 /* ---------- v43: the glass front (front3d.js draws it, front.js keeps the choices) ---------- */
 let FRONT3 = null;
+let PARTY3 = null;                                         // v44: the live birthday party (party3d.js)
+const party3 = () => PARTY3 = PARTY3 || makeParty({ THREE, scene, grp, add, own, M, GLOW, RB, SPH, CYL, CONE, person, drop, light: () => R3.light, reduce, blink });
 const front3 = () => FRONT3 = FRONT3 || makeFront({ THREE, grp, add, part, own, M, GLOW, RB, SPH, CYL, tex, plane, shade, signPlane, STAR, light: () => R3.light });
 const glassOn = p => typeof frontOf === 'function' && feat(p, 'room') && frontOf(p).on && !shopTheme(p) ? frontOf(p) : null;      // a magic theme paints the wall instead
 const lgGlass = p => typeof winOf === 'function' && p.lg && p.lg.own && winOf(p).on && !(isTod(p) && themeOf(lgDec(p).th)) ? winOf(p) : null;
@@ -856,7 +859,7 @@ function buildLounge(p) {
   G.lgTabs = LG_T3.map(([x, z], i) => { const tb = part(grp(x, 0, z, g)), cl = dc.cloth || ['#FFFFFF', '#FDE2E4', '#E0F2F1', '#FFF3C4', '#FFFFFF', '#FFF3C4'][i % 6];
     add(CYL(.56, .56, .06, 24), M('#B7794A'), 0, .76, 0, tb); { const K = (party && lgPartyTabs().includes(i)) ? 'party' : (dc.cov || [])[i]; if (K) { add(CYL(.64, .64, .02, 32), own(new THREE.MeshStandardMaterial({ map: coverTex(K, cl), roughness: .85 })), 0, .8, 0, tb); add(CYL(.645, .6, .14, 32, 1, true), own(new THREE.MeshStandardMaterial({ map: coverTex(K, cl, 1), roughness: .85, side: THREE.DoubleSide })), 0, .74, 0, tb); } else add(CYL(.6, .6, .02, 24), M(cl), 0, .8, 0, tb); }   // v36: table covers add(CYL(.06, .08, .72, 10), M('#5B3A23'), 0, .38, 0, tb); add(CYL(.3, .32, .04, 16), M('#5B3A23'), 0, .02, 0, tb);
     add(CYL(.05, .05, .1, 8), M('#FFFFFF'), .18, .86, -.18, tb); add(SPH(.06, 8, 6), M('#E63946'), .18, .95, -.18, tb);               // a little flower in a vase
-    [0, 1, 2, 3].forEach(s => { const [cx, cz, cr] = lgSeat(i, s), ch = grp(cx - x, 0, cz - z, tb); ch.rotation.y = cr - Math.PI / 2;
+    if (!(party && lgPartyTabs().includes(i) && !p.lg.tables[i])) [0, 1, 2, 3].forEach(s => { const [cx, cz, cr] = lgSeat(i, s), ch = grp(cx - x, 0, cz - z, tb); ch.rotation.y = cr - Math.PI / 2;
       add(RB(.46, .07, .46, .03), M('#C98B4F'), 0, .46, 0, ch); add(RB(.07, .55, .46, .03), M('#8B5A33'), -.22, .78, 0, ch);
       [[-.19, -.19], [.19, -.19], [-.19, .19], [.19, .19]].forEach(([a, b]) => add(CYL(.025, .025, .44, 6), M('#5B3A23'), a, .22, b, ch)); });
     if (i >= Q.nIn) { add(CYL(.03, .03, 1.6, 8), M('#F2E8CF'), 0, 1.6, 0, tb); const pc = (i - Q.nIn) % 2 ? '#2A9D8F' : '#E76F51';   // v30: a parasol over the terrace tables
@@ -932,16 +935,42 @@ const FUN3 = {
   },
 };
 function lgPartyDeco(g, p) {                         // the birthday: a cake and balloons on the first table, presents on the second, a banner
-  const P = p.lg.party, cs = ['#FF4D6D', '#FFD23F', '#4D9BFF', '#3DDC84', '#9B5DE5'], PT = lgPartyTabs(), T = LG_T3[PT[0]], T2 = LG_T3[PT[1]];
-  if (T) { const pg = grp(T[0], 0, T[1], g);
-    add(CYL(.22, .22, .16, 20), M('#FFF1D6'), 0, .9, 0, pg); add(CYL(.225, .225, .04, 20), M('#F472B6'), 0, .98, 0, pg); add(CYL(.16, .16, .1, 18), M('#FFF1D6'), 0, 1.05, 0, pg); add(CYL(.165, .165, .03, 18), M('#F472B6'), 0, 1.1, 0, pg);
-    for (let c = 0; c < 5; c++) { const an = c / 5 * Math.PI * 2; add(CYL(.012, .012, .1, 6), M(cs[c]), Math.cos(an) * .1, 1.16, Math.sin(an) * .1, pg); add(SPH(.02, 6, 4), GLOW('#FFB347'), Math.cos(an) * .1, 1.23, Math.sin(an) * .1, pg); }
-    for (let b = 0; b < 5; b++) { const x = .45 + (b % 2) * .18, z = .1 + b * .1, y = 1.65 + (b % 3) * .2; add(CYL(.006, .006, y - .82, 4), M('#FFFFFF'), x, (y + .82) / 2, z, pg); add(SPH(.16, 14, 12), M(cs[b], { roughness: .3 }), x + (b - 2) * .06, y + .12, z, pg).scale.y = 1.2; } }
+  const P = ptNow(p) || {}, cs = ['#FF4D6D', '#FFD23F', '#4D9BFF', '#3DDC84', '#9B5DE5', '#FF9F1C'], PT = lgPartyTabs(), T2 = P.pkg === 'simple' ? null : LG_T3[PT[1]];   // v44: the cake, the balloons and the guests are alive (party3d.js)
   if (T2) { const pg = grp(T2[0], 0, T2[1], g); [[-.3, .2], [.2, -.25], [.25, .25]].forEach(([x, z], n) => { const gb = grp(x, .83, z, pg); add(RB(.2, .14, .2, .02), M(cs[n + 1]), 0, .07, 0, gb); add(RB(.04, .15, .21, .01), M('#FFFFFF'), 0, .07, 0, gb); add(RB(.21, .15, .04, .01), M('#FFFFFF'), 0, .07, 0, gb); }); }
   const bn = grp(.45, 3.15, -3.0, g);
-  for (let k = 0; k < 11; k++) add(CONE(.14, .3, 3), M(cs[k % 5]), -1.5 + k * .3, -.15 - Math.sin(k / 10 * Math.PI) * .25, 0, bn).rotation.z = Math.PI;
+  for (let k = 0; k < 19; k++) { const u = k / 18, f = add(CONE(.13, .28, 3), M(cs[k % 6]), -4.2 + u * 5.9, .55 - Math.sin((u * 2 % 1) * Math.PI) * .28, .05, bn); f.rotation.z = Math.PI; f.scale.z = .3; }
   const sgn = plane(2.6, .42, tex(780, 126, (q, W, H) => { q.fillStyle = '#FFFFFF'; q.beginPath(); q.roundRect(4, 4, W - 8, H - 8, 40); q.fill(); q.fillStyle = '#E63946'; const s2 = '🎂 ' + t('lgBanner', { k: P.kid }); fitText(q, s2, W - 40, 64); q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(s2, W / 2, H / 2 + 4); }), bn); own(sgn.material); sgn.position.set(0, .3, .02); sgn.userData.sign = 1;
 }
+/* v44: the guests, the cake and the balloons of the party going on; the lights go down and the camera comes closer during the show */
+let PLB = null, PCF = 0, PNF = 0;
+const camSide = () => LGM ? yawT : .5;
+function syncParty(p) {
+  const P = typeof ptNow === 'function' && !(typeof S !== 'undefined' && S.lgArr) ? ptNow(p) : null, tb = P && lgPartyTabs().filter(i => LG_T3[i]);
+  if (!P || !tb.length) { if (PARTY3) PARTY3.sync(null); return; }
+  const fl = LGL.fl || [], busy = (p.lg.tables || []).map((x, i) => i), in0 = tb[0] < LGG.nIn;
+  party3().sync({ id: P.id || P.kid, n: P.n, age: ptCandles(P), pkg: P.pkg, tabs: tb.map(i => LG_T3[i]), front: camSide(), seed: PEOPLE.hash ? PEOPLE.hash(P.kid + '') : String(P.kid).length * 7 + (P.age | 0), lay: [LG_T3, fl], look: s => PEOPLE.randomLook(s, true),
+    box: in0 ? { x0: -4, x1: Math.min(LGG.x1, LGB.x1), z0: -3, z1: 3 } : { x0: LGG.x1, x1: LGB.x1, z0: -3, z1: 3 },
+    clear: (x, z) => busy.every(i => !LG_T3[i] || lgOff(LG_T3[i]) || Math.hypot(LG_T3[i][0] - x, LG_T3[i][1] - z) > (tb.includes(i) ? .85 : 1.2)) && !(z < -1.55 && x < .5) && fl.every(q => { if (lgOff(q)) return true; if (isFun(q.id)) { const b = lgFunBox(q, .3); return x < b[0] || x > b[2] || z < b[1] || z > b[3]; } return Math.hypot(q.x - x, q.z - z) > .6; }) });
+}
+function animParty(T) {
+  if (!LGM || !PLB) return; const sh = !!S.ptShow, t = sh ? ptT() : -1;
+  if (PARTY3) PARTY3.anim(T, { t, blow: PT.blow });
+  const d = PARTY3 ? PARTY3.X.dim : 0; if (d > 0 || PLB.d) { hemi.intensity = PLB[0] * (1 - d * .78); sun.intensity = PLB[1] * (1 - d * .9); lampL.intensity = PLB[2] * (1 - d * .8); PLB.d = d > 0; }
+}
+const lgPiano3 = () => (G.lgFl || []).find(o => o.userData.fun === 'fun_piano' && o.visible);
+/* the camera comes to the cake during the show, and to the piano during a lesson */
+const _cp = new THREE.Vector3(), _cl = new THREE.Vector3();
+function camNear(dt) {                                    // the same speed on fast and slow phones
+  if (!LGM) { PCF = PNF = 0; return; } const st = (v, on) => { const q = v + ((on ? 1 : 0) - v) * (reduce() ? 1 : 1 - Math.exp(-dt * 3.2)); return on ? (q > .995 ? 1 : q) : q < .004 ? 0 : q; };
+  PCF = st(PCF, !!S.ptShow && PARTY3 && PARTY3.X.on); const pn = lgPiano3(); PNF = pn ? st(PNF, !!S.piano) : 0; const f = Math.max(PCF, PNF); if (!f) return;
+  const th = Math.tan(cam.fov * Math.PI / 360), a = yawT, wide = cam.aspect > 1;
+  if (PCF >= PNF && PARTY3 && PARTY3.X.at) { const [x, z] = PARTY3.X.at, D = Math.max(1.95 / th, 2.1 / (th * cam.aspect)) * 1.05; _cl.set(x + .05, 1.35, z - .1); _cp.set(x + Math.sin(a) * D * .92, 1.35 + D * .4, z + Math.cos(a) * D * .92); }
+  else if (pn) { const ry = pn.rotation.y, D = Math.max(1.35 / th, 1.5 / (th * cam.aspect)), q = ry + (Math.cos(ry) > .3 ? .28 : Math.sin(ry) > .3 ? -.35 : 0); _cl.set(pn.position.x, wide ? (S.piano && !S.piano.song ? .55 : .2) : .35, pn.position.z); _cp.set(pn.position.x + Math.sin(q) * D * .9, _cl.y + D * .42, pn.position.z + Math.cos(q) * D * .9); if (_cp.x < -3.6 || _cp.z < -2.7) { PNF = 0; return; } }
+  else return;
+  const e = f * f * (3 - 2 * f), c0 = cam.position.clone(), dir = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion), l0 = c0.clone().addScaledVector(dir, c0.distanceTo(_cl));
+  cam.view = null; cam.position.copy(c0.lerp(_cp, e)); cam.lookAt(l0.lerp(_cl, e)); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+}
+const camMoving = () => LGM && ((PCF > 0 && PCF < 1) || (PNF > 0 && PNF < 1) || (!!S.ptShow !== PCF > 0) || (!!S.piano !== PNF > 0 && !!lgPiano3()));
 function lgPot(pl) { add(CYL(.24, .2, .4, 14), M('#E76F51'), 0, .2, 0, pl); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; add(SPH(.22, 10, 8), M(i % 2 ? '#2D6A4F' : '#40916C'), Math.cos(a) * .18, .62 + (i % 3) * .14, Math.sin(a) * .18, pl); } }
 function lgWallPose(w, o) { if (o.w === 'l') { w.position.set(-4.02, LG_WY, o.u); w.rotation.y = Math.PI / 2; } else { w.position.set(o.u, LG_WY, -3.02); w.rotation.y = 0; } }
 /* v30: the terrace on the open side: a wooden deck, a low white fence with flower boxes */
@@ -1247,11 +1276,12 @@ function sync() {
   const SHOP = ['shell', 'furn', 'extra', 'banner', 'prod', 'decor', 'signs'];
   SHOP.forEach(k => { if (G['_' + k]) G['_' + k].visible = !WHM && !LGM; }); if (keeper) keeper.visible = !WHM; if (G.vip) G.vip.visible = !WHM && !LGM;
   if (G._lg) G._lg.visible = LGM; if (G._lgb) G._lgb.visible = LGM; diners.forEach(d => d.ps.forEach(o => { o.visible = LGM; })); lgStaff3.forEach(o => { o.visible = LGM; });
+  if (PARTY3 && !LGM) PARTY3.sync(null);
   if (WHM || LGM) ST.on = false; if (G._street) G._street.visible = false; ST.ps.forEach(q => { q.o.visible = false; });
   if (LGM) {                                            // v28: the lounge
     if (G._wh) G._wh.visible = false;
     const lq = p.lg ? (lgDec(p), LGG) : lgGeo(null); LGB.x1 = lq.terr ? lq.tx1 : lq.x1;                 // v30: the camera takes in the terrace (v35: and the bigger lounge)
-    const ls = sig([window.TOD_ART && TOD_ART.id, p.lg && p.lg.own, p.lg && p.lg.terr, p.lg && p.lg.sz, isEve(), S.lang, R3.light, p.lg && lgDec(p), typeof lgPartyOn === 'function' && p.lg && lgPartyOn(p), evtTheme(p)]);           // v33: and its decor
+    const ls = sig([window.TOD_ART && TOD_ART.id, p.lg && p.lg.own, p.lg && p.lg.terr, p.lg && p.lg.sz, isEve(), S.lang, R3.light, p.lg && lgDec(p), typeof lgPartyOn === 'function' && p.lg && lgPartyOn(p) && [lgPartyTabs(), lgPartyTabs().map(i => !!p.lg.tables[i])], evtTheme(p)]);           // v33: and its decor
     if (built.lg !== ls || !G._lg) { drop(G._lg); diners.forEach(d => d.ps.forEach(drop)); diners.clear(); G._lg = buildLounge(p); G._lg.userData.pk = 'lg'; scene.add(G._lg); built.lg = ls; RN.shadowMap.needsUpdate = true; R3.lastChanged = ['lg']; }
     const lm = p.lg && typeof lgMeal === 'function' ? lgMeal(Math.min(p.lg.t || 0, LG_DAY - 1)) : null, bs = sig([lm && lm.id, p.lg && p.lg.menu, S.lang, curCode(), document.dir]);
     if (built.lgb !== bs || !G._lgb) { drop(G._lgb); G._lgb = buildLgBoard(p); scene.add(G._lgb); built.lgb = bs; }
@@ -1259,7 +1289,8 @@ function sync() {
     const eve = isEve() || (lm && lm.id === 'dinner'); hemi.intensity = eve ? 1.0 : 1.9; hemi.color.set(eve ? '#E9D8FF' : '#FFFFFF'); sun.intensity = eve ? .7 : 2.4; sun.color.set(eve ? '#AFC3FF' : '#FFE7C4'); lampL.intensity = eve ? 10 : 4; lampL.distance = 9;   // v29: dinner is in the evening light
     syncKeeper(p, cs); keeper.position.set(-2.0, 0, -2.72); keeper.rotation.y = 0; keeper.visible = true;
     for (const [, q] of pets) q.o.visible = false; helpers.forEach(o => { o.visible = false; });
-    syncDiners(p); syncWalkBy(p, true);
+    syncDiners(p); syncWalkBy(p, true); syncParty(p);
+    PLB = [hemi.intensity, sun.intensity, lampL.intensity];
     return true;
   }
   if (WHM) {                                            // v24: the warehouse room
@@ -1708,14 +1739,14 @@ document.addEventListener('click', () => R3.hold(250), true);   // after a tap t
 function loop(now) {
   raf = 0; if (!R3.on || !roomEl || !roomEl.isConnected || !visible) return;
   if (now < holdT) { setTimeout(kick, holdT - now + 5); return; }
-  const busy = !reduce() && ((G.kp && G.kp.length) || people.size || pets.size || G.coins || roomEl.classList.contains('dopen') || Math.abs((G.doorA || 0) - .5) < .49 || SARA.cur || SARA.q.length || SARA.door > 0 || WT.cur || (WHM && WT.q.length) || (LGM && (diners.size || LGW)) || yawMoving() || (ST.on && !R3.light));
+  const busy = !reduce() && ((G.kp && G.kp.length) || people.size || pets.size || G.coins || roomEl.classList.contains('dopen') || Math.abs((G.doorA || 0) - .5) < .49 || SARA.cur || SARA.q.length || SARA.door > 0 || WT.cur || (WHM && WT.q.length) || (LGM && (diners.size || LGW || (PARTY3 && PARTY3.X.on) || camMoving())) || yawMoving() || (ST.on && !R3.light));
   const moving = busy || (!reduce() && !ED.on && !!(keeper || G.fish || G.tree || ST.ps.length));      // idle life: the keeper blinks, the fish swim (fewer pictures a second)
   const gap = busy ? (R3.light ? 40 : 31) : 66;
   if (moving && now - fpsT < gap && need <= 0) { raf = requestAnimationFrame(loop); return; }
   const dt = Math.min(.1, (now - clock.prev) / 1000); clock.prev = now;
   if (busy && lastT && now - lastT < 400) slow(now - lastT); lastT = busy ? now : 0; if (!RN || !R3.on) return;
   fpsT = now; clock.t += dt; const T = clock.t;
-  frameCam(T); animWorld(now, T); animKids(T); animPeople(now, T); animPets(now, dt, T); animSara(now, T); animWh(now, T); animDiners(now, T); animWalkBy(dt, T);
+  frameCam(T); camNear(dt); animParty(T); animWorld(now, T); animKids(T); animPeople(now, T); animPets(now, dt, T); animSara(now, T); animWh(now, T); animDiners(now, T); animWalkBy(dt, T);
   RN.render(scene, cam); placeAnchors(); if (ED.on) edTagPlace(); need--; R3.frames = (R3.frames || 0) + 1;
   if (moving || need > 0) raf = requestAnimationFrame(loop);
 }
@@ -1983,6 +2014,9 @@ R3.restart = () => {                                    // a new look was chosen
 R3.petsOk = () => [...pets.values()].every(q => { const [i, j] = cell(q.o.position.x, q.o.position.z); return q.path || q.nap || !BLOCK[j * NX + i]; });   // for the tests: a resting pet stands on open floor
 R3.doorState = () => G.door ? { ry: +G.door.rotation.y.toFixed(3), x: +G.door.position.x.toFixed(2) } : null;   // for the tests
 R3.sigs = () => Object.assign({}, built);
+R3.party = () => { const X = PARTY3 ? PARTY3.X : { ppl: [], fl: [], bl: [] }, bad = [];      // v44: for the tests: the party now on screen
+  X.ppl.forEach((q, i) => { const { x, z } = q.o.position; if (x < -3.8 || z < -2.8 || z > 3 || LG_T3.some(t => !lgOff(t) && Math.hypot(t[0] - x, t[1] - z) < .75) || (z < -1.75 && x < .4)) bad.push([i, +x.toFixed(2), +z.toFixed(2)]); });
+  return { on: !!X.on, ppl: X.ppl.length, candles: X.fl.length, flames: X.fl.filter(f => f.visible).length, bal: X.bl.length, conf: !!(X.im && X.im.visible), dim: +(X.dim || 0).toFixed(2), cam: +PCF.toFixed(2), pcam: +PNF.toFixed(2), light: R3.light, bad }; };
 R3.state = () => ({ frames: R3.frames || 0, lgX1: LGB.x1, lgTabsN: (G.lgTabs || []).length, on: R3.on, light: R3.light, calls: RN ? RN.info.render.calls : 0, tris: RN ? RN.info.render.triangles : 0, parts: Object.keys(built), people: people.size, pets: pets.size, anchors: anchors.length, wh: WHM, lg: LGM, diners: [...diners.values()].map(d => ({ ph: d.ph, n: d.ps.length, vis: d.ps.filter(o => o.visible).length })), lgBuilt: !!(G._lg && G._lg.visible), lgStaff: [...lgStaff3.keys()].filter(k => lgStaff3.get(k).visible), lgW: !!LGW, lgTabs: G.lgTabs ? G.lgTabs.length : 0, whBuilt: !!(G._wh && G._wh.visible), helpers: [...helpers.keys()].filter(k => helpers.get(k).visible), whDoor: !!G.whDoor, whFlip: G._wh ? G._wh.scale.x : null, peek: G.whPeek ? G.whPeek.visible : null, sdLeaf: G.whSdLeaf ? +G.whSdLeaf.rotation.y.toFixed(2) : null, whHelperVis: !!(G.whHelper && G.whHelper.visible), lgParty: !!G.lgParty, lgPfin: G.lgPfin || null, lgFun: (G.lgFl || []).filter(o => o.userData.fun).length });   // v34
 R3.pref = pref;
 /* tell room.js we are here: draw the shop again, now in 3D */

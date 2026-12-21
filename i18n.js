@@ -1072,3 +1072,19 @@ Object.assign(I18N.ar, {   // v43: the glass front, the street, curtains, graphi
   curOpenC: 'مفتوحة', curCloseC: 'مغلقة', curOpen: 'افتح الستائر', curClose: 'أغلق الستائر', gfxT: 'الرسومات', gfxH: 'لهذا الهاتف أو الجهاز اللوحي فقط. اختر منخفضة إذا كانت اللعبة بطيئة أو سخن الهاتف.',
   gfx_auto: 'تختار اللعبة ما يناسب هذا الجهاز', gfx_full: 'ظلال وناس في الشارع وصور واضحة', gfx_light: 'أسلس على الهواتف القديمة وتوفر البطارية', gfx_flat: 'بلا أبعاد ثلاثية للهواتف القديمة جدًا', gfxNow: 'الآن: {x}', todPal_win: 'النوافذ',
 });
+Object.assign(I18N.en, {   // v44: the live party, piano lessons, the lounge's music
+  ptSing1: 'Happy birthday to you', ptSing3: 'Happy birthday, dear {k}', ptBlow: 'Tap to blow!', ptAgain: 'Sing again', ptBlowSay: 'Blow out the candles!', ptHappySay: 'Hooray! Happy birthday!', todPartyL: 'A birthday party',
+  lmT: 'Lounge music', lmOn: 'Lounge music: on', lmOff: 'Lounge music: off', lmSongs: 'Songs', lmMute: 'The sound of the game is off',
+  pnFree: 'Play freely', pnFreeH: 'Tap the keys, or pick a song.', pnM_slow: 'Slow', pnM_normal: 'Normal', pnM_demo: 'Play it for me',
+  pnH_slow: 'Press the shining key. The song waits for you.', pnH_normal: 'Press the key when its note comes down.', pnH_demo: 'Watch and listen.',
+  pns_bday: 'Happy birthday', pns_twinkle: 'Twinkle', pns_jingle: 'Jingle Bells', pns_mary: 'Mary\'s lamb', pns_row: 'Row your boat', pns_mac: 'Old MacDonald', pns_bridge: 'London Bridge',
+  pnEnd1: 'You finished the song!', pnEnd2: 'Very good!', pnEnd3: 'Perfect! Bravo!', pnYou: 'Now it is your turn!', pnTry: 'I try', pnAgain: 'Again', pnNext: 'Next song'
+});
+Object.assign(I18N.ar, {   // v44: the live party, piano lessons, the lounge's music
+  ptSing1: 'سنة حلوة يا جميل', ptSing3: 'سنة حلوة يا {k}', ptBlow: 'اضغط لتنفخ!', ptAgain: 'غنّوا من جديد', ptBlowSay: 'انفخ على الشموع!', ptHappySay: 'مرحى! عيد ميلاد سعيد!', todPartyL: 'حفلة عيد ميلاد',
+  lmT: 'موسيقى المطعم', lmOn: 'موسيقى المطعم: تعمل', lmOff: 'موسيقى المطعم: متوقفة', lmSongs: 'الأغاني', lmMute: 'صوت اللعبة مغلق',
+  pnFree: 'اعزف كما تحب', pnFreeH: 'اضغط على المفاتيح، أو اختر أغنية.', pnM_slow: 'بطيء', pnM_normal: 'عادي', pnM_demo: 'اعزفها لي',
+  pnH_slow: 'اضغط على المفتاح المضيء. الأغنية تنتظرك.', pnH_normal: 'اضغط على المفتاح حين تنزل نوتته.', pnH_demo: 'شاهد واستمع.',
+  pns_bday: 'سنة حلوة', pns_twinkle: 'نجمة صغيرة', pns_jingle: 'أجراس العيد', pns_mary: 'خروف ماري', pns_row: 'جدّف بقاربك', pns_mac: 'مزرعة ماكدونالد', pns_bridge: 'جسر لندن',
+  pnEnd1: 'أكملت الأغنية!', pnEnd2: 'جيد جدًا!', pnEnd3: 'رائع! أحسنت!', pnYou: 'والآن دورك!', pnTry: 'سأجرّب', pnAgain: 'مرة أخرى', pnNext: 'الأغنية التالية'
+});

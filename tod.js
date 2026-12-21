@@ -102,7 +102,7 @@ function todBarHtml(p) {
   const lg = S.view === 'lounge', T = todNorm(p), w = todWishOf(p), b = (act, e, c, on) => '<button class="tbtn' + (on ? ' on' : '') + '" data-act="' + act + '" style="--c:' + c + '" aria-label="' + t(act + 'L') + '">' + e + '</button>';
   return '<div class="tstar"><span class="tface">' + todFace(p) + '</span>⭐ <b id="tstarn">' + String(T.stars) + '</b>' +
     '<button class="tjarb" data-act="todWish" aria-label="' + t('todWishL') + '">' + todJar(p) + (w ? '<small>' + bdi(Math.min(T.stars, w.price) + '/' + w.price) + '</small>' : '') + '</button><span class="tday">' + (todNight() ? '🌙' : '☀️') + '</span><button class="tbookb" data-act="todBook" aria-label="' + t('todBookL') + '">📒</button></div>' +
-    '<div class="tcol">' + (lg ? '' : b('todDress', '👗', '#FF7AA2')) + b('todArr', '🔀', '#8B5CF6') + b('todPaint', '🎨', '#4D9BFF', S.todPal) + b('todStore', '🛍️', '#14B8A6') + b('todWs', '🖍️', '#F59E0B') +
+    '<div class="tcol">' + (lg ? '' : b('todDress', '👗', '#FF7AA2')) + b('todArr', '🔀', '#8B5CF6') + b('todPaint', '🎨', '#4D9BFF', S.todPal) + b('todStore', '🛍️', '#14B8A6') + b('todWs', '🖍️', '#F59E0B') + (lg ? b('todParty', '🎂', '#EC4899', S.todPt) : '') +
     b(lg ? 'todShop' : 'todLounge', lg ? '🏪' : '🍽️', '#F97316') + '</div>' +
     '<button class="tlock" id="todlock" aria-label="' + t('todLockL') + '">🔒<i></i></button><div class="tsay" id="todsay"></div>' + (S.todMove || S.todPal ? '' : todPadHtml()) + (S.todPal ? todPalHtml(p) : '') + (S.todMove ? todBasketHtml(p) : '') +
     (lg ? todTrayHtml(p) : '<button class="tserve" id="tserve" data-act="todServe" aria-label="' + t('todServeL') + '">🛍️</button>');
@@ -270,7 +270,7 @@ function todWishHtml(p) {
 }
 
 /* ---------- the sticker book: a sticker for every pet, thing, friend dressed up, wish and job; the photos too ---------- */
-const TOD_JOBS = [['traced', '✏️', [1, 10, 30]], ['drawn', '🖍️', [1, 5]], ['solved', '🧩', [1, 10]], ['served', '🛍️', [1, 10, 30]], ['fed', '🥣', [1, 10]], ['washed', '🧼', [1, 10]], ['wiped', '🐾', [1, 10]], ['tank', '🐠', [1, 5]], ['diner', '🍽️', [1, 10]], ['table', '🧽', [1, 10]], ['wish', '💖', [1, 3]]];
+const TOD_JOBS = [['traced', '✏️', [1, 10, 30]], ['drawn', '🖍️', [1, 5]], ['solved', '🧩', [1, 10]], ['served', '🛍️', [1, 10, 30]], ['fed', '🥣', [1, 10]], ['washed', '🧼', [1, 10]], ['wiped', '🐾', [1, 10]], ['tank', '🐠', [1, 5]], ['diner', '🍽️', [1, 10]], ['table', '🧽', [1, 10]], ['piano', '🎹', [1, 10]], ['party', '🎂', [1, 5]], ['wish', '💖', [1, 3]]];
 function todBookHtml(p) {
   const T = todNorm(p), pg = S.todPg || 'pets', A = T.album || [];
   const st = (e, has, i) => '<span class="tstk' + (has ? '' : ' no') + '" style="--r:' + (((i * 37) % 15) - 7) + 'deg"><span>' + e + '</span></span>';
@@ -373,7 +373,7 @@ function todLgTick() {
     else if (x.st === 'eat' && now - x.ts > 16000) { x.st = 'out'; x.ts = now; T.dirty[i] = 1; ch = true; }
     else if (x.st === 'out' && now - x.ts > 5000) { g.tables[i] = null; ch = true; }
   });
-  const busy = g.tables.filter(Boolean).length, off = lgOffs(p), free = g.tables.map((x, i) => !x && !T.dirty[i] && !off[i] ? i : -1).filter(i => i >= 0);
+  const busy = g.tables.filter(Boolean).length, off = lgOffs(p), free = g.tables.map((x, i) => !x && !T.dirty[i] && !off[i] && !(S.todPt && S.todPt.tabs.includes(i)) ? i : -1).filter(i => i >= 0);
   if (!S.todLgNx) S.todLgNx = now + 5000;                                  // the first diners come soon after the child arrives
   if (free.length && busy < 2 && now > S.todLgNx) {
     S.todLgNx = now + TOD_LGAP[0] + Math.random() * TOD_LGAP[1];
