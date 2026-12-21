@@ -1310,10 +1310,18 @@ R3.relook = cid => {                                   // v37: a visitor was dre
     scene.remove(q.o); scene.add(o2); anchors.forEach(a => { if (a.o === q.o) a.o = o2; }); q.o = o2; }
   need = Math.max(need, 2); kick(); return true;
 };
+let BAGG = null;
+function bagMesh() {
+  if (!BAGG) BAGG = { b: new THREE.BoxGeometry(.3, .34, .14), h: new THREE.TorusGeometry(.08, .012, 6, 12, Math.PI), m: new THREE.MeshStandardMaterial({ color: '#F59E0B', roughness: .8 }), m2: new THREE.MeshStandardMaterial({ color: '#7C2D12', roughness: .6 }) };
+  const g = new THREE.Group(), b = new THREE.Mesh(BAGG.b, BAGG.m), h = new THREE.Mesh(BAGG.h, BAGG.m2); b.position.y = -.17; h.position.y = -.03; g.add(b, h); g.position.set(0, -.5, .05); g.userData.keep = 1; return g;
+}
 R3.walker = (w, el) => {
   let q = people.get(w); if (!q) { const c = w.c, lk = lookFor(c), o = person(lk); o.scale.setScalar(.85 + (hash(c.id) % 15) / 100); o.userData.tall = { teen: 1.14, adult: 1.3, grand: 1.22 }[lk.age] || 1; scene.add(o);
-    const [sp, face] = shelfSpot(w.k), [qp, qf] = queueSpot(w.k), a = route(DOOR3, sp), b = route(sp, qp), d = route(qp, DOOR3);
-    q = { o, legs: [[a, 0, .26], [null, .26, .44, sp, face], [b, .44, .6], [null, .6, .78, qp, qf], [d, .78, 1]], w }; people.set(w, q); }
+    let [sp, face] = shelfSpot(w.k); const [qp, qf] = queueSpot(w.k);
+    const ls = w.live && w.live.pid && ((G._prod && G._prod.userData.slots) || []).find(z => z[0] === w.live.pid);   // v41: a live customer walks to the very thing they want
+    if (ls) { const v = new THREE.Vector3(); ls[1].getWorldPosition(v); const [i, j] = nearFree(...cell(v.x, v.z)); sp = [GX0 + (i + .5) * GS, GZ0 + (j + .5) * GS]; face = Math.atan2(v.x - sp[0], v.z - sp[1]); }
+    const a = route(DOOR3, sp), b = route(sp, qp), d = route(qp, DOOR3);
+    q = { o, legs: w.live && w.live.no ? [[a, 0, .3], [null, .3, .6, sp, face], [route(sp, DOOR3), .6, 1]] : [[a, 0, .26], [null, .26, .44, sp, face], [b, .44, .6], [null, .6, .78, qp, qf], [d, .78, 1]], w }; people.set(w, q); }
   const f = q.o.userData.tall || 1; q.el = el; el.classList.add('a3'); anchors.push({ el, o: q.o, hw: .4, hh: .9 * f, oy: 1.0 * f }); kick();   // v22: grown-ups are taller
 };
 function animPeople(now, T) {
@@ -1328,6 +1336,7 @@ function animPeople(now, T) {
     if (k > .78 && k < .86) { U.arms[1].rotation.z = 2.6 + Math.sin(T * 12) * .3; }       // waves goodbye
     if (k > .26 && k < .44) U.head.rotation.x = -.15 + Math.sin(T * 2) * .05; else U.head.rotation.x = 0;
     blink(U, T, w.k);
+    if (w.bag && !q.bag) { q.bag = bagMesh(); U.arms[1].add(q.bag); }                     // v41: served: they leave with a shopping bag
     o.visible = !ROOM.edit && !WHM && !LGM && k > .005 && k < .995;                         // while arranging, the shop is empty
   }
 }

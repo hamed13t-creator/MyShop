@@ -21,7 +21,7 @@ const CPU_LV = {
   merchant: { max: 12, v: [1, 3], cap: 10, k: 1.0, drift: 0, busy: 20, late: [[24, 1], [48, 2]] },
   tycoon: { max: 12, v: [2, 4], cap: 14, k: 1.3, drift: 0.1, busy: 20, late: [[24, 1], [48, 2]] }
 };
-const LOST_E = { stock: '🚫', price: '💸', budget: '👛', closed: '🔒', busy: '⏳', stars: '⭐', look: '👀' };
+const LOST_E = { stock: '🚫', price: '💸', budget: '👛', closed: '🔒', busy: '⏳', stars: '⭐', look: '👀', wait: '😠' };
 const EVENTS = [{ id: 'sale', m: 1.3, e: '🎉' }, { id: 'rain', m: 0.7, e: '🌧️' }, { id: 'holiday', m: 1.5, e: '🎈' }];
 
 // Game catalogs. Prices are in USD (shown in each kid's currency).
