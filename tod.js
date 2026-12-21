@@ -66,7 +66,7 @@ async function todEnsure(p) {
   } finally { S.todSeed = false; }
 }
 const _todOpen = openProfile;
-openProfile = async function (id) { S.todFree = false; await _todOpen(id); if (isTod()) { S.todSay0 = 0; S.todNextW = Date.now() + 6000; await todEnsure(S.cur); setTimeout(() => todSay('todHello'), 700); } };
+openProfile = async function (id) { S.todFree = false; window.TOD_ART = null; S.ws = null; await _todOpen(id); if (typeof wsArtLoad === 'function') wsArtLoad(S.cur); if (isTod()) { S.todSay0 = 0; S.todNextW = Date.now() + 6000; await todEnsure(S.cur); setTimeout(() => todSay('todHello'), 700); } };
 
 /* ---------- the voice: what each button does is said out loud (the words are for grown-ups) ---------- */
 function todVoice(txt, lang, keep) {
@@ -96,11 +96,16 @@ function todJar(p, big) {
 function todBarHtml(p) {
   const lg = S.view === 'lounge', T = todNorm(p), w = todWishOf(p), b = (act, e, c, on) => '<button class="tbtn' + (on ? ' on' : '') + '" data-act="' + act + '" style="--c:' + c + '" aria-label="' + t(act + 'L') + '">' + e + '</button>';
   return '<div class="tstar"><span class="tface">' + todFace(p) + '</span>⭐ <b id="tstarn">' + String(T.stars) + '</b>' +
-    '<button class="tjarb" data-act="todWish" aria-label="' + t('todWishL') + '">' + todJar(p) + (w ? '<small>' + bdi(Math.min(T.stars, w.price) + '/' + w.price) + '</small>' : '') + '</button><span class="tday">' + (todNight() ? '🌙' : '☀️') + '</span></div>' +
-    '<div class="tcol">' + (lg ? '' : b('todDress', '👗', '#FF7AA2')) + b('todArr', '🔀', '#8B5CF6') + b('todPaint', '🎨', '#4D9BFF', S.todPal) + b('todStore', '🛍️', '#14B8A6') + b('todBook', '📒', '#3DDC84') +
+    '<button class="tjarb" data-act="todWish" aria-label="' + t('todWishL') + '">' + todJar(p) + (w ? '<small>' + bdi(Math.min(T.stars, w.price) + '/' + w.price) + '</small>' : '') + '</button><span class="tday">' + (todNight() ? '🌙' : '☀️') + '</span><button class="tbookb" data-act="todBook" aria-label="' + t('todBookL') + '">📒</button></div>' +
+    '<div class="tcol">' + (lg ? '' : b('todDress', '👗', '#FF7AA2')) + b('todArr', '🔀', '#8B5CF6') + b('todPaint', '🎨', '#4D9BFF', S.todPal) + b('todStore', '🛍️', '#14B8A6') + b('todWs', '🖍️', '#F59E0B') +
     b(lg ? 'todShop' : 'todLounge', lg ? '🏪' : '🍽️', '#F97316') + '</div>' +
-    '<button class="tlock" id="todlock" aria-label="' + t('todLockL') + '">🔒<i></i></button><div class="tsay" id="todsay"></div>' + (S.todPal ? todPalHtml(p) : '') + (S.todMove ? todBasketHtml(p) : '') +
+    '<button class="tlock" id="todlock" aria-label="' + t('todLockL') + '">🔒<i></i></button><div class="tsay" id="todsay"></div>' + (S.todMove || S.todPal ? '' : todPadHtml()) + (S.todPal ? todPalHtml(p) : '') + (S.todMove ? todBasketHtml(p) : '') +
     (lg ? todTrayHtml(p) : '<button class="tserve" id="tserve" data-act="todServe" aria-label="' + t('todServeL') + '">🛍️</button>');
+}
+function todPadHtml() {                         // v39: move the view (arrows), closer / further, and back to the whole room
+  const a = (x, y, e, k) => '<button class="tpk" data-act="todPan" data-x="' + x + '" data-y="' + y + '" aria-label="' + t(k) + '">' + e + '</button>';
+  return '<div class="tpad" id="tpad"><span></span>' + a(0, 1, '⬆️', 'panU') + '<span></span>' + a(-1, 0, '⬅️', 'panL') + '<button class="tpk" data-act="todPanR" aria-label="' + t('panR0') + '">🎯</button>' + a(1, 0, '➡️', 'panR') +
+    '<button class="tpk z" data-act="camZoom" data-d="-1" aria-label="' + t('zoomOut') + '">－</button>' + a(0, -1, '⬇️', 'panD') + '<button class="tpk z" data-act="camZoom" data-d="1" aria-label="' + t('zoomIn') + '">＋</button></div>';
 }
 function todBar() {
   const p = S.cur; let b = $('#fullbar'); if (!b) { b = document.createElement('div'); b.id = 'fullbar'; document.body.appendChild(b); }
@@ -245,19 +250,20 @@ function todWishHtml(p) {
 }
 
 /* ---------- the sticker book: a sticker for every pet, thing, friend dressed up, wish and job; the photos too ---------- */
-const TOD_JOBS = [['served', '🛍️', [1, 10, 30]], ['fed', '🥣', [1, 10]], ['washed', '🧼', [1, 10]], ['wiped', '🐾', [1, 10]], ['tank', '🐠', [1, 5]], ['diner', '🍽️', [1, 10]], ['table', '🧽', [1, 10]], ['wish', '💖', [1, 3]]];
+const TOD_JOBS = [['traced', '✏️', [1, 10, 30]], ['drawn', '🖍️', [1, 5]], ['solved', '🧩', [1, 10]], ['served', '🛍️', [1, 10, 30]], ['fed', '🥣', [1, 10]], ['washed', '🧼', [1, 10]], ['wiped', '🐾', [1, 10]], ['tank', '🐠', [1, 5]], ['diner', '🍽️', [1, 10]], ['table', '🧽', [1, 10]], ['wish', '💖', [1, 3]]];
 function todBookHtml(p) {
   const T = todNorm(p), pg = S.todPg || 'pets', A = T.album || [];
   const st = (e, has, i) => '<span class="tstk' + (has ? '' : ' no') + '" style="--r:' + (((i * 37) % 15) - 7) + 'deg"><span>' + e + '</span></span>';
   let body = '';
   if (pg === 'pets' || pg === 'things') { const L = TOD_SHOP().concat(TOD_LG().filter(x => x.tab === 'fun')).filter(x => (pg === 'pets') === (x.tab === 'pets' || x.tab === 'fun')); body = L.map((x, i) => st(x.e, todOwn(p, x), i)).join(''); }
   else if (pg === 'friends') { body = S.customers.map((c, i) => { const has = A.some(a => a.cid === c.id), u = window.PEOPLE && PEOPLE.ok !== false ? PEOPLE.face(c) : null; return '<span class="tstk' + (has ? '' : ' no') + '" style="--r:' + (((i * 37) % 15) - 7) + 'deg"><span>' + (u ? '<img src="' + u + '" alt="">' : '🙂') + '</span></span>'; }).join(''); }
+  else if (pg === 'art') { const L = (T.art || []).slice().reverse(); body = L.length ? '<div class="tpols">' + L.map((a, i) => '<button class="tpol wsart2' + (T.hang === a.id ? ' sel' : '') + '" style="--r:' + ([-4, 3, -2, 5, 2, -5][i % 6]) + 'deg" data-act="wsHangB" data-id="' + a.id + '"><img src="' + a.url + '" alt="">' + (T.hang === a.id ? '<span>🖼️</span>' : '') + '</button>').join('') + '</div>' : '<div class="tempty">🖍️ ➜ 🖼️</div>'; }
   else if (pg === 'jobs') { let i = 0; body = TOD_JOBS.map(([k, e, steps]) => steps.map(n => st(e + (n > 1 ? '<sub>' + n + '</sub>' : ''), todCount(p, k) >= n, i++)).join('')).join(''); }
   else body = A.length ? '<div class="tpols">' + A.slice().reverse().map((a, i) => { const u = PEOPLE.snap(a.look, { w: 220, h: 220, frame: 'full', ry: .25, bg: ['#DBEAFE', '#FCE7F3', '#DCFCE7', '#FEF3C7', '#EDE9FE', '#FFE4E6'][a.bg % 6] });
     return '<button class="tpol" style="--r:' + ([-4, 3, -2, 5, 2, -5][i % 6]) + 'deg" data-act="todStk" data-id="' + a.id + '"><img src="' + (u || '') + '" alt=""><span>' + (TOD_STK[a.st] || '⭐') + '</span></button>'; }).join('') + '</div>' : '<div class="tempty">📷<br>👗 ➜ ⭐</div>';
-  const tabs = [['pets', '🐾'], ['things', '🎁'], ['friends', '👫'], ['jobs', '🌟'], ['photos', '📷']];
+  const tabs = [['pets', '🐾'], ['things', '🎁'], ['friends', '👫'], ['jobs', '🌟'], ['photos', '📷'], ['art', '🖼️']];
   return '<div class="todalb todbook" data-k="todbook"><div class="tsttabs">' + tabs.map(([k, e]) => '<button class="ttab' + (k === pg ? ' sel' : '') + '" data-act="todPg" data-v="' + k + '">' + e + '</button>').join('') + '</div>' +
-    '<div class="tbookp' + (pg === 'photos' ? ' ph' : '') + '">' + body + '</div><button class="tbig tclose" style="--c:#94A3B8" data-act="closeSheet" aria-label="' + t('done') + '">✖️</button></div>';
+    '<div class="tbookp' + (pg === 'photos' || pg === 'art' ? ' ph' : '') + '">' + body + '</div><button class="tbig tclose" style="--c:#94A3B8" data-act="closeSheet" aria-label="' + t('done') + '">✖️</button></div>';
 }
 
 /* ---------- care: hungry pets (🥣), muddy pets (🧼, rub 3 times), paw prints on the floor, the green fish tank (rub 3 times) ---------- */
@@ -502,6 +508,9 @@ Object.assign(ACT, {
   },
   todLounge() { S.todPal = false; S.todMove = false; S.todSel = null; S.full = false; setView('lounge'); todSay('todLoungeSay'); },
   todShop() { S.todPal = false; ACT.toShop(); },
+  todPan(d) { if (window.ROOM3D && ROOM3D.pan) { ROOM3D.pan(+d.x, +d.y); sfx.tick(); } },
+  todPanR() { if (window.ROOM3D && ROOM3D.zoom) { ROOM3D.zoom(0); sfx.whoosh(); } },
+  async wsHangB(d) { const p = S.cur; await wsHangIt(p, d.id); sheet(todBookHtml(p)); },
 });
 function todMark() { document.querySelectorAll('.rprod.tsel').forEach(e => e.classList.remove('tsel')); document.body.classList.toggle('todmove', !!S.todMove); if (S.todSel) { const e = document.querySelector('.rprod[data-id="' + S.todSel + '"]'); if (e) e.classList.add('tsel'); } }
 async function todSwap(a, b) {                     // two toys change places (their place in the list and on which shelf)
