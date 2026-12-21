@@ -1,0 +1,107 @@
+/* MyShop v43: the glass front of the shop and the lounge, the street outside, the look from the street (sign, awning, window display) and the curtains and blinds.
+   makeFront(K) gets room3d.js's drawing kit; front.js keeps the choices and the buttons. */
+export function makeFront(K) {
+  const { THREE, grp, add, part, own, M, GLOW, RB, SPH, CYL, tex, plane, shade, signPlane, STAR, light } = K;
+  const DS = THREE.DoubleSide, keep = m => { m.userData.keep = true; return own(m); };
+  const pane = (w, h, mat, x, y, z, g) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.geometry.userData.own = true; m.position.set(x, y, z); g.add(m); return m; };
+  const glassM = o => keep(new THREE.MeshStandardMaterial({ color: '#CFEFFF', roughness: .05, metalness: .1, transparent: true, opacity: o == null ? .16 : o, depthWrite: false, side: DS }));
+  const shineM = () => keep(new THREE.MeshBasicMaterial({ map: tex(128, 128, (q, w, h) => { q.fillStyle = 'rgba(255,255,255,.55)'; [[18, 18], [44, 6], [92, 11]].forEach(([x, k]) => { q.beginPath(); q.moveTo(x, h); q.lineTo(x + k, h); q.lineTo(x + k + 45, 0); q.lineTo(x + 45, 0); q.fill(); }); }), transparent: true, opacity: .28, depthWrite: false }));
+
+  /* one glazed stretch along local x, posts about every `step` metres: the panes of a stretch share one mesh */
+  function glaze(g, x0, x1, y0, y1, step, frame, op) {
+    const n = Math.max(1, Math.round((x1 - x0) / step)), s = (x1 - x0) / n, F = M(frame);
+    for (let i = 0; i <= n; i++) add(RB(.09, y1 - y0, .14, .02), F, x0 + i * s, (y0 + y1) / 2, 0, g);
+    [y0 + .04, y1 - .04].forEach(y => add(RB(x1 - x0 + .08, .1, .16, .02), F, (x0 + x1) / 2, y, 0, g));
+    pane(x1 - x0, y1 - y0 - .1, glassM(op), (x0 + x1) / 2, (y0 + y1) / 2, 0, g).renderOrder = 3;
+    if (!light()) { const m = shineM(); m.map.wrapS = THREE.RepeatWrapping; m.map.repeat.set(n, 1); pane(x1 - x0, y1 - y0 - .1, m, (x0 + x1) / 2, (y0 + y1) / 2, .01, g).renderOrder = 4; }
+  }
+  /* the houses over the road: one long picture */
+  const HOUSE = ['#E9A178', '#F3D9A4', '#9CC7B5', '#C6B3E0', '#F2B8C0', '#A9C9E8'], SHOPC = ['#C0392B', '#2A9D8F', '#E9A23B'];
+  function houses(W, eve, k0) {
+    const n = Math.max(2, Math.round(W / 2.7)), cw = 256, t = tex(cw * n, 300, (q, w, h) => {
+      q.clearRect(0, 0, w, h);
+      for (let i = 0; i < n; i++) {
+        const k = i + k0, X = i * cw, top = 44 - (k % 3) * 20, C = HOUSE[k % 6], A = SHOPC[k % 3]; q.save(); q.translate(X, 0);
+        q.fillStyle = eve ? shade(C, .28) : C; q.fillRect(3, top, cw - 6, h - top); q.fillStyle = eve ? '#20253C' : shade(C, .8); q.fillRect(0, top - 6, cw, 10);
+        for (let y = 0; y < 2; y++) for (let x = 0; x < 3; x++) { q.fillStyle = eve ? ((x + y + k) % 3 ? '#FFD98A' : '#2B3763') : '#EAF7FF'; q.fillRect(28 + x * 74, top + 18 + y * 72, 46, 50); q.strokeStyle = eve ? '#4B5170' : '#fff'; q.lineWidth = 6; q.strokeRect(28 + x * 74, top + 18 + y * 72, 46, 50); }
+        q.fillStyle = eve ? shade(A, .4) : A; q.fillRect(14, 208, cw - 28, 22); q.fillStyle = eve ? '#FFE3A1' : '#CDEBFA'; q.fillRect(24, 232, 120, 60); q.fillStyle = eve ? '#3a3330' : '#7A4A2A'; q.fillRect(168, 232, 52, 68); q.restore();
+      } });
+    return { t, h: 3.35 };
+  }
+  /* the pavement, the road, the houses, trees, lamps and cars; local axes: x along the street, the shop side at z = z0, the road further back */
+  function street(g, x0, x1, z0, eve, o) {
+    o = o || {}; const W = x1 - x0, cx = (x0 + x1) / 2, S = grp(0, 0, 0, g), low = light(), back = part(grp(0, 0, 0, S));      // back: hidden while the kid looks from over the road
+    add(RB(W, .5, 2.3, .1), M(eve ? '#7C7F92' : '#D9D2C5'), cx, -.27, z0 - 1.15, S);
+    if (!low) for (let x = x0 + .6; x < x1; x += 1.1) add(RB(.03, .01, 2.2, .005), M(eve ? '#666A80' : '#BDB5A6'), x, -.012, z0 - 1.15, S);
+    add(RB(W, .4, 3, .06), M(eve ? '#2E3350' : '#6B7280'), cx, -.34, z0 - 3.8, S);
+    for (let x = x0 + .7; x < x1 - .5; x += 1.7) add(RB(.8, .02, .12, .01), M('#F8FAFC'), x, -.13, z0 - 3.8, S);
+    add(RB(W, .5, .9, .05), M(eve ? '#7C7F92' : '#D9D2C5'), cx, -.27, z0 - 5.7, S);
+    { const H = houses(W, eve, o.k || 0), m = keep(new THREE.MeshBasicMaterial({ map: H.t, transparent: true, side: DS })); pane(W, H.h, m, cx, H.h / 2, z0 - 6.05, back); }
+    const inner = x => x > x0 + 1.1 && x < x1 - 1.1 ? back : S;             // the middle ones would hide the window from over the road
+    const tree = x => { const t = grp(x, 0, z0 - 2.0, inner(x)), c = M(eve ? '#1F5A3A' : '#4CB55C'); add(CYL(.08, .1, 1.1, 8), M('#7A4A2A'), 0, .55, 0, t); [[0, 1.6, 0, .55], [.3, 1.35, .1, .38], [-.3, 1.4, -.1, .4]].slice(0, low ? 1 : 3).forEach(([a, b, c2, r]) => add(SPH(r, 14, 10), c, a, b, c2, t)); add(CYL(.34, .3, .18, 14), M('#8A5527'), 0, .09, 0, t); };
+    const lamp = x => { const t = grp(x, 0, z0 - 2.05, inner(x)); add(CYL(.04, .06, 2.6, 8), M('#334155'), 0, 1.3, 0, t); add(SPH(.17, 12, 10), eve ? GLOW('#FFD98A') : M('#FFF7E0'), 0, 2.7, 0, t); };
+    (o.trees || []).forEach(tree); (o.lamps || []).forEach(lamp);
+    if (!low) (o.cars || []).forEach(([x, c]) => { const k = grp(x, 0, z0 - 3.4, back); add(RB(2, .5, .9, .16), M(c), 0, .3, 0, k); add(RB(1.15, .45, .8, .16), M(c), -.05, .72, 0, k); add(RB(1.0, .3, .82, .06), M(eve ? '#FFE9B0' : '#BFE8FF'), -.05, .74, 0, k); [-.6, .6].forEach(a => { const w = add(CYL(.2, .2, .94, 16), M('#1F2433'), a, .05, 0, k); w.rotation.x = Math.PI / 2; }); });
+    return back;
+  }
+  const AR = 3.12;                                        // the glass ends here; the wall goes on above it (shelf sign, clock, posters)
+
+  /* the shop: the back wall as one big window with the door in it (inside view) */
+  function shopWall(g, o) {                               // o: { W, cx, x1, wall, wb, eve, fr }
+    const { W, cx, x1, wall, wb, eve, fr } = o;
+    add(RB(W + .5, 4.6 - AR, .4, .15), M(wall), cx, (4.6 + AR) / 2, -3.3, g); { const q = pane(W + .1, 4.45 - AR, wb, cx + .1, (4.5 + AR) / 2, -3.095, g); q.receiveShadow = true; }
+    [[-4.5, 2.6], [4.0, x1 + .08]].forEach(([a, b]) => add(RB(b - a, .42, .4, .1), M(fr), (a + b) / 2, .2, -3.3, g));
+    add(RB(.4, 4.6, .4, .15), M(wall), -4.3, 2.3, -3.3, g); add(RB(.22, 4.6, .4, .1), M(wall), x1 + .15, 2.3, -3.3, g);
+    const k = grp(0, 0, -3.2, g); glaze(k, -4.05, 2.5, .42, AR, 1.35, fr); if (x1 > 4.6) glaze(k, 4.1, x1 + .05, .42, AR, 1.35, fr);
+    add(RB(1.5, .06, .5, .02), M('#CFC6B8'), 3.3, -.01, -3.3, g);
+    return street(g, -4.6, x1 + .4, -3.55, eve, { cars: [[-1.3, '#E63946'], [Math.min(x1 - 1.2, 3.4), '#2A9D8F']], trees: [-4.1, 2.0], lamps: [Math.min(x1 - .3, 5.6), -.7] });
+  }
+  function glassDoor(door, c) {
+    const F = M(c); [-.6, .6].forEach(x => add(RB(.1, 2.6, .12, .03), F, x, 1.3, 0, door)); [[2.53, .14], [.12, .24], [1.2, .08]].forEach(([y, h]) => add(RB(1.3, h, .12, .03), F, 0, y, 0, door));
+    pane(1.12, 2.3, glassM(.2), 0, 1.35, 0, door).renderOrder = 3;
+  }
+  /* what only the street sees: the walls that are open in the game's view, the awning, the sign, the things in the window */
+  function outside(g, o) {                                // o: { x0, x1, z0, z1, wall, eve, name, sign, aw, goods: [draw(group)], block(x) }
+    const { x0, x1, z0, z1, wall, eve } = o, W = x1 - x0, cx = (x0 + x1) / 2;
+    add(RB(W + .5, 4.6, .2, .05), M(shade(wall, .97)), cx, 2.3, z1 + .3, g); add(RB(.2, 4.6, z1 - z0, .05), M(shade(wall, .92)), x1 + .3, 2.3, (z0 + z1) / 2, g);
+    if (o.aw) { const aw = grp(cx - .1, 3.1, -3.52, g), n = 16, w = (W + .3) / n; for (let i = 0; i < n; i++) { const c = M(i % 2 ? '#FFFFFF' : o.aw), x = (i - n / 2 + .5) * w, a = add(RB(w + .01, .04, 1.0, .01), c, x, -.14, -.42, aw); a.rotation.x = -.42; const f = add(CYL(w / 2, w / 2, .04, 28), c, x, -.335, -.875, aw); f.scale.z = .62; f.rotation.x = Math.PI / 2; } }
+    signPlane(g, 4.4, .8, '★ ' + o.name + ' ★', o.sign, '#FFFFFF', cx - .1, 3.95, -3.53).rotation.y = Math.PI;
+    if (eve) [-1, 1].forEach(s => { const q = new THREE.PointLight('#FFD8A0', 34, 11, 1.3); q.position.set(cx + s * W * .27, 3.0, -.5); g.add(q); const q2 = new THREE.PointLight('#FFE3B0', 16, 8, 1.3); q2.position.set(cx + s * W * .27, 2.4, -6.4); g.add(q2); });
+    let i = 0; for (let x = -3.35; x < 2.3 && i < o.goods.length; x += .94) {              // little tables behind the glass, only where nothing else stands
+      if (o.block(x)) continue; const b = grp(x, 0, -2.86, g); add(RB(.84, .1, .52, .04), M('#D69A5A'), 0, .78, 0, b); [-.3, .3].forEach(a => add(RB(.08, .74, .36, .02), M('#8A5527'), a, .38, 0, b));
+      const s = grp(0, .84, 0, b); s.rotation.y = Math.PI; o.goods[i++](s); }
+    return i;
+  }
+
+  /* curtains and blinds: a stretch w wide and h high, hanging down from y = 0 */
+  const cloth = (c, pat) => { const t = tex(256, 256, (q, W, H) => { q.fillStyle = c; q.fillRect(0, 0, W, H);
+    if (pat === 'stripe') { q.fillStyle = 'rgba(255,255,255,.75)'; for (let x = 0; x < W; x += 64) q.fillRect(x, 0, 28, H); }
+    if (pat === 'dots') { q.fillStyle = 'rgba(255,255,255,.85)'; for (let y = 0; y < 5; y++) for (let x = 0; x < 5; x++) { q.beginPath(); q.arc(x * 51.2 + (y % 2 ? 38 : 13), y * 51.2 + 25, 9, 0, 7); q.fill(); } }
+    if (pat === 'star') for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) STAR(q, x * 64 + (y % 2 ? 48 : 16), y * 64 + 32, 15, '#FFE08A');
+    if (pat === 'zel') { q.strokeStyle = 'rgba(255,255,255,.8)'; q.lineWidth = 5; for (let y = 0; y < H; y += 64) for (let x = 0; x < W; x += 64) { q.save(); q.translate(x + 32, y + 32); q.strokeRect(-16, -16, 32, 32); q.rotate(Math.PI / 4); q.strokeRect(-16, -16, 32, 32); q.restore(); } } }); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
+  function drape(w, h, c, pat) {
+    const f = Math.max(3, Math.round(w / .17)), G = new THREE.PlaneGeometry(w, h, light() ? f * 4 : f * 6, 3), P = G.attributes.position;
+    for (let i = 0; i < P.count; i++) { const u = P.getX(i) / w + .5, v = .5 - P.getY(i) / h; P.setZ(i, Math.sin(u * f * Math.PI * 2) * (.05 + v * .025)); } G.computeVertexNormals(); G.userData.own = true;
+    const t = cloth(c, pat); t.repeat.set(Math.max(1, w * 1.1), h * .7); const o = new THREE.Mesh(G, keep(new THREE.MeshStandardMaterial({ map: t, roughness: .85, side: DS }))); o.receiveShadow = true; return o;
+  }
+  function curtain(g, w, h, C) {                          // C: { k: curtain | roller | slats, c, pat, open }
+    if (C.k === 'curtain') { const r = add(CYL(.035, .035, w + .3, 10), M('#C9A227'), 0, .06, .02, g); r.rotation.z = Math.PI / 2; [-1, 1].forEach(s => add(SPH(.07, 10, 8), M('#C9A227'), s * (w / 2 + .17), .06, .02, g));
+      const cw = C.open ? w * .17 : w / 2 - .01; [-1, 1].forEach(s => { const d = drape(cw, h, C.c, C.pat); d.position.set(s * (w / 2 - cw / 2), -h / 2, .04); g.add(d); if (C.open) add(RB(cw * .95, .07, .2, .03), M('#C9A227'), s * (w / 2 - cw / 2), -h * .62, .05, g); }); }
+    if (C.k === 'roller') { const L = C.open ? h * .28 : h * .8, r = add(CYL(.07, .07, w, 12), M('#E5E7EB'), 0, 0, .03, g); r.rotation.z = Math.PI / 2; const t = cloth(C.c, C.pat); t.repeat.set(w * .9, L * .9); pane(w - .06, L, keep(new THREE.MeshStandardMaterial({ map: t, roughness: .9, side: DS })), 0, -L / 2, .05, g); add(RB(w - .04, .06, .06, .02), M('#FFFFFF'), 0, -L, .05, g); }
+    if (C.k === 'slats') { const gap = light() ? .2 : .115, n = Math.floor(h / gap), F = M(C.c); add(RB(w, .09, .1, .02), F, 0, 0, .04, g); for (let i = 1; i < n; i++) { const s = add(RB(w - .04, .1, .012, .005), F, 0, -i * gap, .05, g); s.rotation.x = C.open ? 1.35 : .5; } [-w * .35, w * .35].forEach(x => add(RB(.02, h, .02, .004), M('#FFFFFF'), x, -h / 2, .11, g)); }
+  }
+  const LH = 3.3;
+  /* the lounge: the back wall right of the door and most of the left wall are glass, with curtains if the kid hung some */
+  function loungeWall(g, o) {                             // o: { X1, wc, wc2, eve, fr, C }
+    const { X1, wc, wc2, eve, fr, C } = o, H = 4.2, RW = X1 - 3.25, w = X1 - .15 - 3.42;
+    add(RB(RW, H - LH, .3, .08), M(wc), 3.25 + RW / 2, (H + LH) / 2, -3.2, g); add(RB(RW, .4, .3, .06), M(fr), 3.25 + RW / 2, .2, -3.2, g); add(RB(.2, H, .32, .06), M(wc), X1 - .05, H / 2, -3.2, g);
+    if (w > .3) glaze(grp(0, 0, -3.15, g), 3.42, X1 - .15, .4, LH, 1.45, fr);
+    add(RB(.3, H - LH, 6.5, .08), M(wc2), -4.2, (H + LH) / 2, 0, g); add(RB(.3, .4, 6.5, .06), M(fr), -4.2, .2, 0, g); add(RB(.3, H, 1.7, .06), M(wc2), -4.2, H / 2, -2.4, g); add(RB(.32, H, .2, .06), M(wc2), -4.2, H / 2, 3.15, g);
+    const l = grp(-4.15, 0, 0, g); l.rotation.y = Math.PI / 2; glaze(l, -3.0, 1.5, .4, LH, 1.5, fr);
+    street(g, 3.35, Math.max(X1 + .1, 5), -3.4, eve, { k: 2, cars: X1 > 6 ? [[6.2, '#F4A261']] : [], trees: X1 > 5 ? [5.6] : [], lamps: X1 > 6 ? [X1 - .4] : [] });
+    if (!C || !C.k) return;
+    if (w > .3) { const a = grp(3.42 + w / 2, LH - .08, -2.98, g), n = Math.max(1, Math.round(w / (C.k === 'curtain' ? 2.9 : 1.45))); for (let i = 0; i < n; i++) curtain(grp((i + .5) * w / n - w / 2, 0, 0, a), w / n - .08, LH - .15, C); }
+    const b = grp(-3.98, LH - .08, .75, g), w2 = 4.5, n2 = C.k === 'curtain' ? 2 : 3; b.rotation.y = Math.PI / 2; for (let i = 0; i < n2; i++) curtain(grp((i + .5) * w2 / n2 - w2 / 2, 0, 0, b), w2 / n2 - .08, LH - .15, C);
+  }
+  return { shopWall, glassDoor, outside, loungeWall, street, curtain, H: AR };
+}

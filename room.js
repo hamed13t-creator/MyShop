@@ -480,7 +480,7 @@ function fmenuHtml(p, todo) {
     it('orders', '🛒', t('orders'), todo) + it('addItem', '➕', t('addItem')) + it('custs', '👥', t('customers')) + it('goals', '🎯', t('goals')) +
     it('decor', '🎨', t('decor')) + (feat(p, 'room') ? it('shelves', '🧺', t('shelvesT'), shelves().s.length || '') + it('furn', '🛒', t('furnT')) : '') + (staffOn(p) ? it('wh', '🏬', t('whT')) + it('staff', '🧑‍🔧', t('staffT')) : '') + (adsOn(p) ? it('ads', '📣', t('adsT')) + it('reviews', '⭐', t('reviewsT')) : '') + (loanOn(p) ? it('bank', '🏦', t('bankT')) : '') + (typeof lgShow === 'function' && lgShow(p) ? it('lounge', '🍽️', t('lgT')) : '') + (feat(p, 'jars') ? it('jars', '🫙', t('jars')) : '') +
     (feat(p, 'coupons') || feat(p, 'idel') || feat(p, 'fee') ? it('deals', '🏷️', t('deals')) : '') + (feat(p, 'exch') ? it('exch', '💱', t('exchange')) : '') + (feat(p, 'ledger') ? it('ledger', '📒', t('ledger')) : '') +
-    it('sound', S.sound ? '🔊' : '🔇', t('sound')) + it('holdSheet', '📱', t('holdT')) + it('customize', '⚙️', t('customize')) + (feat(p, 'pic') ? it('msgLog', '💬', t('msgLog')) : '') + it('back', '🚪', t('toProfiles')) +   // v31: sideways there is no page header, so these live here
+    it('sound', S.sound ? '🔊' : '🔇', t('sound')) + it('holdSheet', '📱', t('holdT')) + it('gfxSheet', '🖥️', t('gfxT')) + it('customize', '⚙️', t('customize')) + (feat(p, 'pic') ? it('msgLog', '💬', t('msgLog')) : '') + it('back', '🚪', t('toProfiles')) +   // v31: sideways there is no page header, so these live here
     '</div></div>';
 }
 function fillSync(d3) {           // the 3D room fills a sideways screen; the classic room (or an upright phone) keeps the scaled room
