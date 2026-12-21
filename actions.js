@@ -100,6 +100,8 @@ const ACT = {
   customize() { S.draft = Object.assign({}, S.cur); S.back = 'shop'; setView('pform'); },
   pickLvl(d) { syncDraft(); S.draft.lvl = d.v; render(); },
   pickMascot(d) { syncDraft(); S.draft.mascot = d.k; render(); },
+  pickHold(d) { if (!HOLDS.includes(d.v)) return; syncDraft(); S.draft.hold = d.v; render(); },
+  holdSheet() { sheet('<h2>📱 ' + t('holdT') + '</h2>' + holdChips(holdOf(), 'holdSet') + '<button class="btn ghost" data-act="closeSheet">' + t('done') + '</button>'); },
   pickTheme(d) { if (!isTheme(d.v)) return; syncDraft(); S.draft.theme = d.v; applyTheme(d.v, S.draft.accent); render(); },
   pickAccent(d) { syncDraft(); S.draft.accent = d.v; applyTheme(S.draft.theme, d.v); render(); },
   cancelForm() {
@@ -112,7 +114,7 @@ const ACT = {
     if (!name) { toast(t('nameReq'), '⚠️'); sfx.err(); return; }
     const old = d.id ? S.profiles.find(x => x.id === d.id) : null, oldCur = old && old.currency;
     const rec = normProfile(Object.assign(old || { id: uid(), cash: Math.round(20 * rateOf(d.currency) / 5) * 5, xp: 0, created: Date.now(), m3: true, lvl: d.lvl || 'explorer' }, {
-      name, shopName: (d.shopName || '').trim() || t('shopOf', { n: name }), mascot: d.mascot, theme: d.theme, accent: d.accent, currency: d.currency
+      name, shopName: (d.shopName || '').trim() || t('shopOf', { n: name }), mascot: d.mascot, theme: d.theme, accent: d.accent, currency: d.currency, hold: HOLDS.includes(d.hold) ? d.hold : (old && old.hold) || undefined
     }));
     if (old && oldCur !== d.currency) {            // the shop changes currency: convert everything it owns
       for (const x of S.products) { x.pr = Math.max(minUnit(d.currency), conv(x.pr, oldCur, d.currency)); x.cost = Math.max(minUnit(d.currency), conv(costOf(x), oldCur, d.currency)); await DB.put('products', x); }
@@ -718,7 +720,12 @@ const ACT = {
   camTurn(d) { if (window.ROOM3D && ROOM3D.turn) ROOM3D.turn(+d.d); },
   camZoom(d) { if (window.ROOM3D && ROOM3D.zoom) { ROOM3D.zoom(+d.d); sfx.tick(); } },                                   // v34: zoom in and out                                                  // v32: turn the room
   fbell() { S.fbell = !S.fbell; S.fmenu = false; const q = $('#fpop'); if (q) q.classList.remove('on'); if (S.full) fullBar(); },                                    // v31: the notifications
-  upright() { try { localStorage.setItem('myshop.upright', '1'); } catch (e) { S.uprightMem = true; } turnCard(); render(); },                                       // v31: play with the phone upright after all
+  upright() { try { localStorage.setItem('myshop.upright', '1'); } catch (e) { S.uprightMem = true; } turnCard(); render(); },
+  async holdSet(d) {                                                              // v40: how this player holds the phone: sideways, upright, or as it is turned
+    if (!HOLDS.includes(d.v) || !S.cur) return; const p = S.cur; p.hold = d.v; if (S.draft && S.draft.id === p.id) S.draft.hold = d.v;
+    await saveP(); holdFree(); S.holdFs = false; S.full = false; S.autoF = false; sfx.tick(); if ($('#ov') && $('#ov .holds')) closeSheet(); render(); holdGrab();
+  },
+  holdGrab() { holdGrab(true); },                                       // v31: play with the phone upright after all
   fmGo(d) {
     S.fmenu = false; S.fbell = false; const v = d.v;
     if (['orders', 'custs', 'goals', 'addItem', 'wh', 'lounge', 'customize'].includes(v)) S.full = false;          // a new screen: the full view comes back with the shop (phone sideways)

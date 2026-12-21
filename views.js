@@ -39,10 +39,13 @@ function pformView() {
     '<label>' + t('chooseBuddy') + '</label><div class="mgrid">' + MASCOTS.map(k => '<button class="mc ' + (d.mascot === k ? 'sel' : '') + '" data-act="pickMascot" data-k="' + k + '">' + mas(k, 52) + '</button>').join('') + '</div>' +
     '<label>' + t('theme') + '</label><div class="seg wrap themes">' + THEMES.map(([k, bg, s2]) => '<button class="' + (d.theme === k ? 'sel' : '') + '" data-act="pickTheme" data-v="' + k + '"><i class="sw2" style="background:linear-gradient(135deg,' + bg + ' 50%,' + s2 + ' 50%)"></i>' + t('th_' + k) + '</button>').join('') + '</div>' +
     '<label>' + t('color') + '</label><div class="sw">' + ACCENTS.map(c => '<button class="' + (d.accent === c ? 'sel' : '') + '" style="background:' + c + '" data-act="pickAccent" data-v="' + c + '" aria-label="' + c + '"></button>').join('') + '</div>' +
+    (d.lvl === 'little' || (!d.id && S.draft.lvl === 'little') ? '' : '<label>📱 ' + t('holdT') + '</label>' + holdChips(holdOf(d), 'pickHold')) +   // v40: how to hold the phone
     '<label>' + t('currency') + '<select id="f_cur" class="inp">' + CURRENCIES.map(c => '<option ' + (d.currency === c ? 'selected' : '') + '>' + c + '</option>').join('') + '</select></label>' +
     '<button class="btn big" data-act="saveProfile">' + ic('check') + ' ' + t('save') + '</button>';
 }
 
+/* v40: sideways, upright, or as the phone is turned */
+const holdChips = (cur, act) => '<div class="seg wrap holds">' + HOLDS.map(k => '<button class="' + (cur === k ? 'sel' : '') + '" data-act="' + act + '" data-v="' + k + '"><i class="hpic h' + k + '"></i><b>' + t('hold_' + k) + '</b><small>' + t('holdH_' + k) + '</small></button>').join('') + '</div>';
 /* ----- the seller's shop ----- */
 function priceTag(x) {
   const d = x.disc || 0;
@@ -599,12 +602,12 @@ function layoutsHtml() {
 }
 /* v24: the warehouse: its own little 3D room behind the side door, with the racks the kid buys, and a panel */
 function whView() {
-  const p = S.cur, F = S.whFull = landOn() && G3D;      // v34: sideways, the warehouse fills the screen like the shop and the lounge (bar on top, the stock in a drawer)
+  const p = S.cur, F = S.whFull = sideOn() && G3D;      // v34: sideways, the warehouse fills the screen like the shop and the lounge (bar on top, the stock in a drawer)
   document.body.classList.toggle('lgfull', !!F);
   return '<div class="whwrap' + (F ? ' lgwrap lgf whf' : '') + '">' + head('🏬 ' + t('whT'), '<span class="pill gold">' + ic('coin', 14) + ' ' + money(p.cash) + '</span>', 'toShop') +
     '<div class="whmain"><div class="whroomw"><div class="room whr" id="room" data-mode="wh"' + (p.room.door ? ' style="--door:' + esc(p.room.door) + '"' : '') + '><button class="whback" data-act="toShop">🏪 ' + t('backShop') + '</button>' +
     '<button class="whdoor whsdoor" data-act="toShop" aria-label="' + t('backShop') + '"></button>' +            // v34: tap the door to go back to the shop
-    (G3D ? '' : '<div class="wh2d">' + '📦'.repeat(Math.min(12, Math.ceil(whUsed(p) / 10))) + '</div>') + '</div></div>' +
+    (G3D && !F ? ucamHtml() : '') + (G3D ? '' : '<div class="wh2d">' + '📦'.repeat(Math.min(12, Math.ceil(whUsed(p) / 10))) + '</div>') + '</div></div>' +
     (F ? '<div class="lgdraw' + (S.whDraw ? ' on' : '') + '" id="whdraw"><button class="fdt" data-act="whDraw" aria-expanded="' + !!S.whDraw + '"><i class="fdh"></i>' + whDrawTab(p) + '</button>' : '') +
     '<div class="whpanel">' + whPanelHtml(p) + '</div>' + (F ? '</div>' : '') + '</div></div>';
 }
@@ -634,9 +637,9 @@ function render() {
     if (S.lastCash && S.lastCash.id === S.cur.id && S.cur.cash > S.lastCash.v + 1e-9) S.flyFrom = S.lastCash.v;
     S.lastCash = { id: S.cur.id, v: S.cur.cash };
   }
-  if (S.cur && S.view === 'shop' && feat(S.cur, 'room') && landOn() && !ROOM.edit && !S.full) { S.full = true; S.autoF = true; }   // v31: sideways, the shop always fills the screen
+  if (S.cur && S.view === 'shop' && feat(S.cur, 'room') && sideOn() && !ROOM.edit && !S.full) { S.full = true; S.autoF = true; }   // v31: sideways, the shop always fills the screen
   $('#app').innerHTML = VIEWS[S.view]() + (S.cur && ['custs', 'orders', 'goals'].includes(S.view) ? tabBar(S.view) : '');
-  document.body.classList.toggle('edfull', S.view === 'arrange' && landOn());   // v34: sideways, the Arrange screen fills the screen like the game
+  document.body.classList.toggle('edfull', S.view === 'arrange' && sideOn());   // v34: sideways, the Arrange screen fills the screen like the game
   turnCard();
   roomMount();
   window.scrollTo(0, S.view === lastView ? y : 0);
