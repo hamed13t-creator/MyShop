@@ -53,7 +53,35 @@ function lgDec(p) {
   d.fl.forEach(o => { if (o.r != null && !(o.r >= 0 && o.r < 4)) delete o.r; });   // v36.2: quarter turns
   d.wl = d.wl.filter(o => isObj(o) && lgThing(o.id) && lgThing(o.id).kind === 'w' && (o.w === 'b' || o.w === 'l') && isFinite(o.u));
   if (d.tabs.length < LGG.nIn) lgGrowTabs(d);
+  lgUnstick(d);
   return d;
+}
+/* v39.1: a plant or fun thing that stands on top of a table (an old default spot in a bigger lounge) goes to the nearest free spot, or into storage */
+function lgUnstick(d) {
+  const terr = LGG.terr; let L = null;
+  d.fl.forEach((o, i) => {
+    if (o.away) return; L = L || lgLayOf(d);
+    const tabs = lgTabsAll(L, terr);
+    if (!lgFitOne(L, 'f' + i, terr) && !tabs.some(q => lgBoxHit(lgTabBox(q, -.2), lgPlBox(o, -.05)))) return;   // a table's own rule is a little stricter
+    const kind = isFun(o.id) ? 'fun' : 'f', base = L.fl.filter((_, j) => j !== i);
+    let at = null;
+    for (const [x, z] of lgSpots(kind, terr).sort((a, b) => Math.hypot(a[0] - o.x, a[1] - o.z) - Math.hypot(b[0] - o.x, b[1] - o.z))) {
+      L.fl = base.concat(Object.assign({}, o, { x, z })); if (lgFit(L, terr).ok) { at = [x, z]; break; }
+    }
+    if (at) { o.x = at[0]; o.z = at[1]; } else o.away = true;
+    L = lgLayOf(d);
+  });
+}
+function lgSpots(kind, terr) {
+  if (kind === 'fun') {
+    const sp = []; for (let x = .5; x <= LGG.x1 - .9; x += .25) sp.push([+x.toFixed(2), -2.66]); for (let x = -.25; x >= -.6; x -= .25) sp.push([+x.toFixed(2), -2.66]);
+    for (let z = 1.6; z <= 2.6; z += .25) sp.push([-3.66, +z.toFixed(2)]); for (let z = 1.35; z >= .5; z -= .25) sp.push([-3.66, +z.toFixed(2)]);
+    for (let x = -3.2; x <= (terr ? LGG.tx1 - 1 : LGG.x1 - 1); x += .5) for (let z = -1.2; z <= 2.2; z += .5) sp.push([+x.toFixed(2), +z.toFixed(2)]);
+    return sp;
+  }
+  const spots = [[-3.6, 2.65], [3.7, -2.45], [3.6, 2.6], [-3.55, -1.25], [3.6, -1.0], [3.6, .6], [-1.1, 2.6], [1.7, 2.6], [-3.55, .9], [1.7, .85]];
+  for (let x = -3.5; x <= (terr ? LGG.tx1 - .6 : LGG.x1 - .4); x += .5) for (let z = -1.2; z <= 2.7; z += .5) spots.push([+x.toFixed(2), +z.toFixed(2)]);
+  return spots;
 }
 /* v35: a bigger lounge: its new tables go to the first free spots (their usual place, or the nearest that fits) */
 function lgGrowTabs(d) {
@@ -153,16 +181,8 @@ function lgRoute(L, terr, a, ti, toPt) {
 function lgFreeSpot(p, kind, fid) {
   const d = lgDec(p), terr = LGG.terr, L = lgLayOf(d);
   if (kind === 'w') { for (const w of ['b', 'l']) for (const [a, c] of lgWallZ(w)) for (let u = a + LG_WW / 2; u <= c - LG_WW / 2 + .001; u += .25) { L.wl = d.wl.concat({ w, u: +u.toFixed(2) }); if (lgFit(L, terr).ok) return { w, u: +u.toFixed(2) }; } return null; }
-  if (kind === 'fun') {                                                            // v36: along the back wall, then the left wall
-    const sp = []; for (let x = .5; x <= LGG.x1 - .9; x += .25) sp.push([+x.toFixed(2), -2.66]); for (let x = -.25; x >= -.6; x -= .25) sp.push([+x.toFixed(2), -2.66]);
-    for (let z = 1.6; z <= 2.6; z += .25) sp.push([-3.66, +z.toFixed(2)]); for (let z = 1.35; z >= .5; z -= .25) sp.push([-3.66, +z.toFixed(2)]);
-    for (let x = -3.2; x <= (terr ? LGG.tx1 - 1 : LGG.x1 - 1); x += .5) for (let z = -1.2; z <= 2.2; z += .5) sp.push([+x.toFixed(2), +z.toFixed(2)]);
-    for (const [x, z] of sp) { L.fl = d.fl.concat({ id: fid, x, z }); if (lgFit(L, terr).ok) return { x, z }; }
-    return null;
-  }
-  const spots = [[-3.6, 2.65], [3.7, -2.45], [3.6, 2.6], [-3.55, -1.25], [3.6, -1.0], [3.6, .6], [-1.1, 2.6], [1.7, 2.6], [-3.55, .9], [1.7, .85]];
-  for (let x = -3.5; x <= (terr ? LGG.tx1 - .6 : LGG.x1 - .4); x += .5) for (let z = -1.2; z <= 2.7; z += .5) spots.push([+x.toFixed(2), +z.toFixed(2)]);
-  for (const [x, z] of spots) { L.fl = d.fl.concat({ x, z }); if (lgFit(L, terr).ok) return { x, z }; }
+  if (kind === 'fun') { for (const [x, z] of lgSpots('fun', terr)) { L.fl = d.fl.concat({ id: fid, x, z }); if (lgFit(L, terr).ok) return { x, z }; } return null; }
+  for (const [x, z] of lgSpots('f', terr)) { L.fl = d.fl.concat({ x, z }); if (lgFit(L, terr).ok) return { x, z }; }
   return null;
 }
 

@@ -1426,7 +1426,11 @@ function lgArrMove(e) {
     if (w == null) return; q.w = w; q.u = Math.max(w === 'b' ? -3.6 : -2.6, Math.min(w === 'b' ? LGG.x1 - .4 : 2.6, sn(u)));
   } else {
     if (!ray.ray.intersectPlane(LGP.floor, _p)) return;
-    if (k[0] === 'f') { const q = LED.lay.fl[i]; q.x = sn(_p.x + D.off[0]); q.z = sn(_p.z + D.off[1]); lgInside(q); lgPut(k); lgSay(); return; }   // v36.2: a floor thing stops at the wall (its own size)
+    if (k[0] === 'f') {                                                          // v36.2: a floor thing stops at the wall (its own size)
+      const q = LED.lay.fl[i], rx = _p.x + D.off[0], rz = _p.z + D.off[1], f5 = v => Math.round(v / .05) * .05;
+      for (const [x, z] of [[sn(rx), sn(rz)], [f5(rx), sn(rz)], [sn(rx), f5(rz)], [f5(rx), f5(rz)]]) { q.x = x; q.z = z; lgInside(q); if (lgFit(LED.lay, LGTERR).ok) break; }   // v39.1: off the grid when that is the only way it fits (a plant between the wall and a table)
+      lgPut(k); lgSay(); return;
+    }
     const x = sn(_p.x + D.off[0]), z = sn(_p.z + D.off[1]), m = lgTk(k) ? 1.0 : .3, Q = LGG;             // v35: inside the bigger lounge; terrace tables stay on the terrace
     const lo = k[0] === 'u' ? Q.x1 + m : -4 + m, hi = (k[0] === 'u' ? Q.tx1 - .3 : k[0] === 'f' && LGTERR ? Q.tx1 - .1 : Q.x1) - m * .9;
     const cx = Math.max(lo, Math.min(hi, x)), cz = Math.max(-3 + m, Math.min(3 - m * .9, z));
@@ -1436,7 +1440,7 @@ function lgArrMove(e) {
 }
 /* v36.2: keep a floor thing inside the room (or on the terrace) by its own footprint, so it can stand right against a wall */
 function lgInside(q) {
-  const b0 = lgPlBox(q), b = [b0[0] - q.x, b0[1] - q.z, b0[2] - q.x, b0[3] - q.z], w = isFun(q.id) ? .02 : .06;
+  const b0 = lgPlBox(q), b = [b0[0] - q.x, b0[1] - q.z, b0[2] - q.x, b0[3] - q.z], w = isFun(q.id) ? .02 : .05;
   const lo = -4 + w - b[0], hi = (LGTERR ? LGG.tx1 - .31 : LGG.x1 + .19) - b[2], zl = -3 + w - b[1], zh = 3.19 - b[3];
   q.x = +Math.max(lo, Math.min(hi, q.x)).toFixed(2); q.z = +Math.max(zl, Math.min(zh, q.z)).toFixed(2);
 }
