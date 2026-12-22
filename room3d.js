@@ -170,7 +170,7 @@ function themeCorners(p) {                              // up to two free corner
 let FRONT3 = null;
 let PARTY3 = null;                                         // v44: the live birthday party (party3d.js)
 const party3 = () => PARTY3 = PARTY3 || makeParty({ THREE, scene, grp, add, own, M, GLOW, RB, SPH, CYL, CONE, person, drop, light: () => R3.light, reduce, blink });
-const front3 = () => FRONT3 = FRONT3 || makeFront({ THREE, grp, add, part, own, M, GLOW, RB, SPH, CYL, tex, plane, shade, signPlane, STAR, light: () => R3.light });
+const front3 = () => FRONT3 = FRONT3 || makeFront({ THREE, geo, grp, add, part, own, M, GLOW, RB, SPH, CYL, tex, plane, shade, signPlane, STAR, light: () => R3.light });
 const glassOn = p => typeof frontOf === 'function' && feat(p, 'room') && frontOf(p).on && !shopTheme(p) ? frontOf(p) : null;      // a magic theme paints the wall instead
 const lgGlass = p => typeof winOf === 'function' && p.lg && p.lg.own && winOf(p).on && !(isTod(p) && themeOf(lgDec(p).th)) ? winOf(p) : null;
 const ST = { on: false, t: 0, ps: [], key: '' };         // the look from the street, the people who walk by
