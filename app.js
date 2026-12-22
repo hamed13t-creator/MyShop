@@ -38,9 +38,7 @@ document.addEventListener('change', async e => {
   } else if (f.id === 'fimp') {
     if (!file) return;
     try {
-      const data = JSON.parse(await file.text());
-      if (data.app !== 'myshop' || !Array.isArray(data.profiles)) throw new Error('bad');
-      confirmBox('restoreQ', 'restore', () => restoreData(data), t('restoreWarn'), true);
+      importData(JSON.parse(await file.text()));          // v45: a whole backup, or one child's save (family.js)
     } catch (_) { toast(t('badBackup'), '⚠️'); sfx.err(); }
     f.value = '';
   }
@@ -79,7 +77,7 @@ async function restoreData(d) {
       if (isTheme(m.theme)) os.meta.put({ k: 'theme', v: m.theme });
     });
   } catch (e) { console.error(e); toast(t('restoreFail'), '⚠️'); sfx.err(); return; }
-  await loadAll(); applyLang(); applyTheme(S.theme, ACCENTS[0]); setView('picker'); toast(t('restored'), '✅');
+  await loadAll(); applyLang(); applyTheme(S.theme, ACCENTS[0]); setView(S.pin ? 'picker' : 'setup'); toast(t('restored'), '✅');
 }
 
 /* ---------- boot ---------- */
@@ -103,6 +101,7 @@ async function boot() {
     navigator.storage.persist().then(ok => { S.persist = !!ok; if (S.view === 'parent') render(); }).catch(() => { S.persist = null; });
   }
   swInit();
+  copyDaily();                                               // v45: a safe copy, once a day and before a new version (family.js)
 }
 /* v36: app updates. The service worker installs a new version by itself (all files at once); the page then shows a bar
    "A new version is ready" with an Update button that reloads. The Parents panel has a "Check for updates" button too. */
