@@ -546,8 +546,8 @@ async function todSwap(a, b) {                     // two toys change places (th
   const x = S.products.find(q => q.id === a), y = S.products.find(q => q.id === b); S.todSel = null; if (!x || !y) { todMark(); return; }
   [x.created, y.created] = [y.created, x.created]; const sx = x.shelf, sy = y.shelf; if (sy == null) delete x.shelf; else x.shelf = sy; if (sx == null) delete y.shelf; else y.shelf = sx;
   S.products.sort((m, n) => m.created - n.created);
-  await DB.put('products', x); await DB.put('products', y);
-  sfx.whoosh(); render(); setTimeout(todMark, 50);
+  sfx.whoosh(); render(); setTimeout(todMark, 50);   // show it first: saving can take a second on a slow phone
+  await DB.putMany('products', [x, y]);
 }
 function todConfetti() {
   const box = document.createElement('div'); box.className = 'tconf';
