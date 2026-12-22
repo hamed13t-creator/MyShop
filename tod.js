@@ -213,7 +213,7 @@ function todPalHtml(p) {
 
 /* ---------- the star store: pets, pet houses, the playground, plants, wall things, rugs, the aquarium, the piano... ---------- */
 const todPrice = usd => Math.max(3, Math.min(30, Math.round(usd / 2.5)));
-const TOD_SHOP = () => DECOR.filter(d => !d.season || (typeof seasonOn === 'function' && seasonOn(d.season))).map(d => ({ id: d.id, e: d.e, k: 'd', tab: ['pet', 'cage', 'aqua'].includes(d.slot) ? 'pets' : d.slot === 'plant' ? 'plants' : d.slot === 'counter' ? 'things' : 'wall', price: todPrice(d.p) }))
+const TOD_SHOP = () => DECOR.filter(d => !d.season || (typeof seasonOn === 'function' && seasonOn(d.season)) || (S.cur && (S.cur.owned || []).includes(d.id))).map(d => ({ id: d.id, e: d.e, k: 'd', tab: ['pet', 'cage', 'aqua'].includes(d.slot) ? 'pets' : d.slot === 'plant' ? 'plants' : d.slot === 'counter' ? 'things' : 'wall', price: todPrice(d.p) }))
   .concat(FURN.map(f => ({ id: f[0], e: f[1], k: 'f', tab: FURN_PET.includes(f[0]) ? 'pets' : 'furn', price: todPrice(f[2]) })),
     ROOM_ITEMS.filter(x => !SIGN_K(x[0])).map(x => ({ id: x[0], e: x[1], k: 'i', tab: 'wall', price: todPrice(x[2] * 1.5) })), [{ id: 'rug', e: '🟥', k: 'r', tab: 'things', price: 4 }]);
 const TOD_LG = () => LG_FUN.map(f => ({ id: f[0], e: f[1], k: 'l', tab: 'fun', price: todPrice(f[2]) })).concat(DECOR.filter(d => d.slot === 'plant' && !d.season).map(d => ({ id: d.id, e: d.e, k: 'l', tab: 'plants', price: todPrice(d.p) })), ROOM_ITEMS.filter(x => !SIGN_K(x[0])).map(x => ({ id: x[0], e: x[1], k: 'l', tab: 'wall', price: todPrice(x[2] * 1.5) })));
@@ -546,8 +546,8 @@ async function todSwap(a, b) {                     // two toys change places (th
   const x = S.products.find(q => q.id === a), y = S.products.find(q => q.id === b); S.todSel = null; if (!x || !y) { todMark(); return; }
   [x.created, y.created] = [y.created, x.created]; const sx = x.shelf, sy = y.shelf; if (sy == null) delete x.shelf; else x.shelf = sy; if (sx == null) delete y.shelf; else y.shelf = sx;
   S.products.sort((m, n) => m.created - n.created);
-  await DB.put('products', x); await DB.put('products', y);
-  sfx.whoosh(); render(); setTimeout(todMark, 50);
+  sfx.whoosh(); render(); setTimeout(todMark, 50);   // show it first: saving can take a second on a slow phone
+  await DB.putMany('products', [x, y]);
 }
 function todConfetti() {
   const box = document.createElement('div'); box.className = 'tconf';

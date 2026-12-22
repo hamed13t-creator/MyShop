@@ -6,6 +6,7 @@
 import * as THREE from './three.module.min.js';
 import { buildPerson, buildPet, lookFor, keeperLook, randomLook } from './people3d.js';   // v17: people and pets
 import { makeFront } from './front3d.js';                                                // v43: glass fronts, the street, curtains
+import { makeEvent } from './event3d.js';
 import { makeParty } from './party3d.js';                                                // v44: the live birthday party
 import { makeThemes } from './themes3d.js';                                              // v42: the Little one's magic themes
 
@@ -169,7 +170,7 @@ function themeCorners(p) {                              // up to two free corner
 let FRONT3 = null;
 let PARTY3 = null;                                         // v44: the live birthday party (party3d.js)
 const party3 = () => PARTY3 = PARTY3 || makeParty({ THREE, scene, grp, add, own, M, GLOW, RB, SPH, CYL, CONE, person, drop, light: () => R3.light, reduce, blink });
-const front3 = () => FRONT3 = FRONT3 || makeFront({ THREE, grp, add, part, own, M, GLOW, RB, SPH, CYL, tex, plane, shade, signPlane, STAR, light: () => R3.light });
+const front3 = () => FRONT3 = FRONT3 || makeFront({ THREE, geo, grp, add, part, own, M, GLOW, RB, SPH, CYL, tex, plane, shade, signPlane, STAR, light: () => R3.light });
 const glassOn = p => typeof frontOf === 'function' && feat(p, 'room') && frontOf(p).on && !shopTheme(p) ? frontOf(p) : null;      // a magic theme paints the wall instead
 const lgGlass = p => typeof winOf === 'function' && p.lg && p.lg.own && winOf(p).on && !(isTod(p) && themeOf(lgDec(p).th)) ? winOf(p) : null;
 const ST = { on: false, t: 0, ps: [], key: '' };         // the look from the street, the people who walk by
@@ -185,18 +186,26 @@ function buildStreet(p, cs) {                            // only while the kid l
   return bake(g);
 }
 function syncWalkBy(p, lg) {                             // two people walk by behind the glass (not on the light look)
-  const on = !R3.light && !reduce() && (lg ? lgGlass(p) : glassOn(p)) && !ROOM.edit && !S.lgArr, one = !ST.on && roomEl.clientWidth < 480, key = on ? (lg ? 'lg' + LGG.x1 : 'sh' + LAY.x1) + one : '';      // an upright phone draws the room small: one is enough
+  const xr = lg ? (LGG.terr ? LGG.tx1 : LGG.x1) : LAY.x1, on = !reduce() && (lg || (!R3.light && glassOn(p))) && !ROOM.edit && !S.lgArr, one = !ST.on && (roomEl.clientWidth < 480 || (lg && R3.light)), key = on ? (lg ? 'lg' : 'sh') + xr + one + isEve() : '';      // an upright phone draws the room small: fewer are enough
   if (ST.key === key) return; ST.ps.forEach(q => drop(q.o)); ST.ps = []; ST.key = key; if (!on) return;
-  const x0 = lg ? 3.6 : LAY.x0 + .2, x1 = lg ? Math.max(LGG.x1, 5) : LAY.x1 + .2;
-  [[11, .75, -4.35, 0], [37, -.6, -5.1, .55]].slice(0, one ? 1 : 2).forEach(([s, v, z, f]) => { const o = person(randomLook(hash(p.id) % 1000 + s, true), {}); scene.add(o); ST.ps.push({ o, v, z: lg ? z + .15 : z, x0, x1, x: x0 + (x1 - x0) * f, s }); });
+  if (lg) {                                              // v46: the lounge's street: people all along it, on both pavements, and a car now and then
+    const Z = front3().LGST, x0 = Z.x0 + .3, x1 = xr + Z.over - .3, z0 = Z.z0;
+    [[11, .75, -.75, .62], [37, -.6, -1.45, .3], [53, .55, -5.35, .15], [71, -.7, -5.35, .8], [29, .9, -1.15, .05]].slice(0, one ? 2 : xr > 7 ? 5 : 4).forEach(([s, v, z, f]) => { const o = person(randomLook(hash(p.id) % 1000 + s, true), {}); scene.add(o); ST.ps.push({ o, v, z: z0 + z, x0, x1, x: x0 + (x1 - x0) * f, s }); });
+    if (!R3.light) [['#F4A261', 1.7, -3.15, 0], ['#4D9BFF', -1.5, -4.45, .5]].forEach(([c, v, z, f]) => { const o = grp(0, -.08, 0), k = front3().car(o, c, isEve()); k.rotation.y = v > 0 ? 0 : Math.PI; scene.add(bake(o)); ST.ps.push({ o, car: 1, v, z: z0 + z, x0: x0 + .8, x1: x1 - .8, x: x0 + (x1 - x0) * f, s: 0, wait: f * 6 }); });
+    return;
+  }
+  const x0 = LAY.x0 + .2, x1 = LAY.x1 + .2;
+  [[11, .75, -4.35, 0], [37, -.6, -5.1, .55]].slice(0, one ? 1 : 2).forEach(([s, v, z, f]) => { const o = person(randomLook(hash(p.id) % 1000 + s, true), {}); scene.add(o); ST.ps.push({ o, v, z, x0, x1, x: x0 + (x1 - x0) * f, s }); });
 }
 function animWalkBy(dt, T) {
-  for (const q of ST.ps) { const U = q.o.userData, ph = T * 6 + q.s; q.x += q.v * dt; const L = q.x1 - q.x0; if (q.x > q.x1) q.x -= L; else if (q.x < q.x0) q.x += L;
+  for (const q of ST.ps) { const U = q.o.userData, ph = T * 6 + q.s;
+    if (q.car) { if (q.wait > 0) { q.wait -= dt; q.o.visible = false; continue; } q.x += q.v * dt; const e = Math.min(1, Math.min(q.x - q.x0, q.x1 - q.x) / .5); if (e <= 0) { q.x = q.v > 0 ? q.x0 + .01 : q.x1 - .01; q.wait = 5 + (q.x * 97 % 5 + 5) % 5; } q.o.visible = !WHM; q.o.scale.setScalar(Math.max(.01, e)); q.o.position.set(q.x, 0, q.z); continue; }
+    q.x += q.v * dt; const L = q.x1 - q.x0; if (q.x > q.x1) q.x -= L; else if (q.x < q.x0) q.x += L;
     const e = Math.min(1, Math.min(q.x - q.x0, q.x1 - q.x) / .35); q.o.scale.setScalar(Math.max(.01, e)); q.o.position.set(q.x, 0, q.z); q.o.rotation.y = q.v > 0 ? Math.PI / 2 : -Math.PI / 2; q.o.visible = !WHM;
     U.legs.forEach((l, i) => l.rotation.x = Math.sin(ph + i * Math.PI) * .5); U.arms.forEach((a, i) => { a.rotation.x = Math.sin(ph + i * Math.PI + Math.PI) * .4; a.rotation.z = (i ? 1 : -1) * .12; }); U.body.position.y = Math.abs(Math.sin(ph)) * .04; blink(U, T, q.s); }
 }
 R3.street = on => { on = !!on && !!S.cur && !WHM && !LGM && !!glassOn(S.cur); ST.on = on; SW.id = null; ZM.z = 1; ZM.px = ZM.pz = 0; sun.position.set(...(on ? [-8, 9, -13] : [-9, 7, 4])); sync(); RN.shadowMap.needsUpdate = true; need = 3; kick(); return on; };
-R3.streetState = () => ({ on: ST.on, glass: !!(S.cur && glassOn(S.cur)), lg: !!(S.cur && lgGlass(S.cur)), built: !!G._street, ps: ST.ps.length, goods: S.cur ? frontGoods(S.cur).length : 0, x: ST.ps.map(q => +q.x.toFixed(2)) });
+R3.streetState = () => ({ on: ST.on, glass: !!(S.cur && glassOn(S.cur)), lg: !!(S.cur && lgGlass(S.cur)), built: !!G._street, ps: ST.ps.filter(q => !q.car).length, cars: ST.ps.filter(q => q.car).length, goods: S.cur ? frontGoods(S.cur).length : 0, x: ST.ps.map(q => +q.x.toFixed(2)) });
 function buildShell(p, cs) {
   const g = grp(), r = p.room, wall = col(cs.wall), wall2 = col(cs.wall2), fl = col(cs.floor), fl2 = col(cs.floor2), eve = isEve();
   const W = LAY.x1 - LAY.x0, D = LAY.z1 - LAY.z0, cx = (LAY.x0 + LAY.x1) / 2 - .15, cz = (LAY.z0 + LAY.z1) / 2 - .15, kw = W / 8.5, kd = D / 6.5;   // v19: the room grows with the shop
@@ -396,6 +405,7 @@ const PLANT = {
     for (let i = 0; i < 7; i++) { const l = grp(0, 1.85, 0, g); l.rotation.y = i / 7 * Math.PI * 2; const c = add(CONE(.12, .9, 6), M('#2A9D8F'), 0, 0, .42, l); c.rotation.x = Math.PI / 2 + .45; c.scale.set(1, 1, .25); } },
   plant_blossom: g => { add(CYL(.3, .24, .35, 14), M('#C98B5E'), 0, .17, 0, g); add(CYL(.07, .1, 1.2, 8), M('#8B5A2B'), 0, .9, 0, g); [[0, 1.7, 0, .55], [-.35, 1.5, .1, .38], [.35, 1.55, -.05, .4], [0, 1.45, .35, .35]].forEach(([x, y, z, r]) => add(SPH(r, 14, 10), M('#F9A8D4'), x, y, z, g)); [[.2, 1.95, .2], [-.3, 1.75, .3], [.4, 1.6, .3]].forEach(([x, y, z]) => add(SPH(.07, 6, 4), M('#FFFFFF'), x, y, z, g)); },
 };
+const EV3 = makeEvent({ THREE, geo, M, GLOW, add, grp, RB, SPH, CYL, CONE, TOR, CAP, lantern }); Object.assign(PLANT, EV3.PLANT); Object.assign(DESK, EV3.DESK);   // v46: the prizes of the events
 /* the big pine dressed for the event (same choice as the 2D room: winter, ramadan, eid, spring, summer, autumn, party, none) */
 function pine(g, th) {
   add(CYL(.3, .25, .4, 16), M('#C1121F'), 0, .2, 0, g);
@@ -431,6 +441,7 @@ function posterTex(id) {
     const k = id.replace('poster_', '');
     const bg = { star: '#2B2D6E', rocket: '#1E3A8A', rainbow: '#BFE8FF', snow: '#BFDBFE', butterfly: '#DCFCE7', sun: '#7DD3FC', leaf: '#FFEDD5', moon: '#1E2A5A' }[k] || '#FFF8EC';
     g.fillStyle = bg; g.fillRect(0, 0, w, h);
+    if (EV3.poster(k, g, w, h, star)) return;
     if (k === 'star') { star(cx, cy, 52, '#FDE047'); star(30, 34, 10, '#fff'); star(130, 160, 8, '#fff'); }
     if (k === 'rocket') { g.fillStyle = '#fff'; g.beginPath(); g.ellipse(cx, cy, 22, 55, 0, 0, 7); g.fill(); g.fillStyle = '#EF4444'; g.beginPath(); g.moveTo(cx - 22, cy + 20); g.lineTo(cx - 40, cy + 60); g.lineTo(cx - 12, cy + 45); g.fill(); g.beginPath(); g.moveTo(cx + 22, cy + 20); g.lineTo(cx + 40, cy + 60); g.lineTo(cx + 12, cy + 45); g.fill(); g.fillStyle = '#38BDF8'; g.beginPath(); g.arc(cx, cy - 10, 10, 0, 7); g.fill(); g.fillStyle = '#FB923C'; g.beginPath(); g.moveTo(cx - 12, cy + 55); g.lineTo(cx, cy + 85); g.lineTo(cx + 12, cy + 55); g.fill(); }
     if (k === 'rainbow') ['#EF4444', '#F97316', '#FACC15', '#22C55E', '#3B82F6', '#8B5CF6'].forEach((c, i) => { g.strokeStyle = c; g.lineWidth = 10; g.beginPath(); g.arc(cx, cy + 50, 70 - i * 10, Math.PI, 0); g.stroke(); });
@@ -743,8 +754,8 @@ function buildWh(p, cs) {
   const bwC = new THREE.Mesh(uvPlane(2.6, 1.35, [5.5 / 8.1, 2.75 / 4.1, 2.6 / 8.1, 1.35 / 4.1]), wm); bwC.position.set(2.75, 3.425, -2.995); g.add(bwC);
   const eve = isEve();
   // outside: a yard with a road where the truck backs in (only seen through the open door)
-  const yd = new THREE.Mesh(geo('plwhy', () => new THREE.PlaneGeometry(2.7, 9)), own(new THREE.MeshStandardMaterial({ color: eve ? '#3A4256' : '#6B7280', roughness: 1 }))); yd.rotation.x = -Math.PI / 2; yd.position.set(2.75, .002, -7.6); g.add(yd);
-  for (let i = 0; i < 4; i++) add(RB(.12, .01, .8, .01), M('#FACC15'), 2.75, .01, -4.0 - i * 1.6, g);
+  const yd = new THREE.Mesh(geo('plwhy', () => new THREE.PlaneGeometry(2.7, 9)), own(new THREE.MeshStandardMaterial({ color: eve ? '#3A4256' : '#6B7280', roughness: 1 }))); yd.rotation.x = -Math.PI / 2; yd.position.set(2.75, .002, -7.6);
+  const yg = part(grp(0, 0, 0, g)); yg.visible = false; G.whYard = yg; yg.add(yd); for (let i = 0; i < 4; i++) add(RB(.12, .01, .8, .01), M('#FACC15'), 2.75, .01, -4.0 - i * 1.6, yg);      // v46: only while the door is open (it stuck out like a dark ramp)
   // the delivery door (back wall, right) with yellow and black stripes and a sign; v27: it rolls up when the truck comes
   const roll = part(grp(2.75, 2.8, -2.95, g)); G.whRoll = roll;
   add(RB(2.7, 2.8, .1, .03), M('#1E2A5A'), 0, -1.4, 0, roll); for (let i = 0; i < 9; i++) add(RB(2.6, .04, .04, .01), M('#2C3B78'), 0, -2.55 + i * .3, .06, roll);
@@ -832,8 +843,7 @@ function buildLounge(p) {
     themePlane(g, LT, 'floor', FW, 6, (X1 - 4) / 2, .008, 0); LT.hang(g, Array.from({ length: Math.floor(FW / .75) }, (_, i) => -3.6 + i * .75), -2.95, 4.1); }
   if (dc.dado && !LT) { lgBand(g, dc.dado, 6.1, -.95, -3.03, 0); if (!LF) { lgBand(g, dc.dado, RW, 3.25 + RW / 2, -3.03, 0); lgBand(g, dc.dado, 6, -4.03, 0, Math.PI / 2); } }
   // outside the door: the street
-  const st = new THREE.Mesh(geo('pllgs', () => new THREE.PlaneGeometry(1.2, 2.6)), own(new THREE.MeshBasicMaterial({ map: tex(64, 128, (q, w, h) => { const gr = q.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, eve ? '#2B3A6B' : '#8FD0FF'); gr.addColorStop(.6, eve ? '#47507A' : '#CFEFFF'); gr.addColorStop(.61, '#7FB069'); gr.addColorStop(1, '#5E8C4A'); q.fillStyle = gr; q.fillRect(0, 0, w, h); }) })));
-  st.position.set(2.7, 1.25, -3.3); g.add(st);
+  front3().loungeStreet(g, { xr: terr ? Q.tx1 : X1, eve });                                            // v46: the real street all along the front (there was a painted lawn behind the door)
   [[2.1, 1.3, .1, 2.6], [3.3, 1.3, .1, 2.6], [2.7, 2.55, 1.3, .12]].forEach(([x, y, w, h]) => add(RB(w, h, .2, .03), M('#2A9D8F'), x, y, -3.05, g));
   const lf = grp(2.15, 0, -3.02, g); lf.rotation.y = -1.1; add(RB(1.05, 2.4, .05, .02), M('#2A9D8F'), .53, 1.2, 0, lf);       // the glass door, open
   const gl = add(geo('pllgg', () => new THREE.PlaneGeometry(.85, 2.0)), own(new THREE.MeshStandardMaterial({ color: '#BFE9FF', transparent: true, opacity: .35, roughness: .1 })), .53, 1.25, .03, lf); gl.material.userData.keep = true;
@@ -1213,7 +1223,7 @@ function whPlan(kind, H) {
   B.go([WH_OUT]); B.hide(.01); return B.L;
 }
 function animWh(now, T) {
-  const tr = G.whTruck, h = G.whHelper; if (!tr || !G.whRoll) return;
+  const tr = G.whTruck, h = G.whHelper; if (!tr || !G.whRoll) return; if (G.whYard) G.whYard.visible = G.whRoll.scale.y < .995;
   if (!WHM) { WT.next = 0; if (WT.cur && WT.cur.kind === 'visit') WT.cur = null; }
   if (!WT.cur && WT.q.length && WHM && h) { const kind = WT.q.shift(), L = whPlan(kind, h.userData.home); WT.cur = { kind, L, t0: now, s: legSum(L), done: {} }; }
   if (!WT.cur && WHM && h && !reduce() && now > (WT.next || (WT.next = now + 1200))) { const L = whPlan('visit', h.userData.home); WT.cur = { kind: 'visit', L, t0: now, s: legSum(L), done: {} }; }   // v34: now and then she comes for a box
@@ -1531,6 +1541,7 @@ R3.thingSnap = (kind, id) => {
     if (kind === 'furn') { G.kp = []; FMODEL[id](o, wood(cs), p); }
     else if (kind === 'fun') FUN3[id](o, dc, '');
     else if (kind === 'plant') { if (id === 'plant_pot') lgPot(o); else if (id === 'plant_pine') pine(o, 'none'); else (PLANT[id] || PLANT.plant_pot)(o); }
+    else if (kind === 'counter') (DESK[id] || DESK.counter_gift)(o);
     else if (kind === 'wall') { if (STAND.includes(id)) { add(RB(.6, .06, .3, .02), M('#A86A31'), 0, -.35, .15, o); WALLT[id](grp(0, -.32, .15, o)); } else WALLT[id](o); }
     else if (kind === 'table') { add(CYL(.56, .56, .06, 24), M('#B7794A'), 0, .76, 0, o); add(CYL(.6, .6, .05, 28), M(dc.cloth || '#FFFFFF'), 0, .81, 0, o); add(CYL(.05, .07, .74, 10), M('#8B5A33'), 0, .37, 0, o); add(CYL(.24, .28, .05, 16), M('#8B5A33'), 0, .03, 0, o); add(CYL(.05, .05, .1, 8), M('#FFFFFF'), 0, .88, 0, o); add(SPH(.07, 8, 6), M('#E63946'), 0, .98, 0, o);
       [-1, 1].forEach(q => { add(RB(.46, .07, .46, .03), M('#C98B4F'), q * .85, .46, 0, o); add(RB(.07, .55, .46, .03), M('#8B5A33'), q * 1.07, .78, 0, o); [[-.19, -.19], [.19, -.19], [-.19, .19], [.19, .19]].forEach(([m, n]) => add(CYL(.025, .025, .44, 6), M('#5B3A23'), q * .85 + m, .22, n, o)); });
