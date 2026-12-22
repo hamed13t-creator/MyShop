@@ -87,7 +87,7 @@ function shopView() {
     '<div class="quicks">' + quick('decor', '🎨', t('decor')) + (feat(p, 'room') ? quick('shelves', '🧺', t('shelvesT'), shelves().s.length || '') : '') + (staffOn(p) ? quick('wh', '🏬', t('whT')) + quick('staff', '🧑‍🔧', t('staffT')) + (adsOn(p) ? quick('ads', '📣', t('adsT')) + quick('reviews', '⭐', t('reviewsT')) : '') + (loanOn(p) ? quick('bank', '🏦', t('bankT')) : '') : '') + (typeof lgShow === 'function' && lgShow(p) ? quick('lounge', '🍽️', t('lgT')) : '') + (feat(p, 'jars') ? quick('jars', '🫙', t('jars')) : '') + (feat(p, 'coupons') || feat(p, 'idel') || feat(p, 'fee') ? quick('deals', '🏷️', t('deals')) : '') +
     (feat(p, 'exch') ? quick('exch', '💱', t('exchange')) : '') + (feat(p, 'ledger') ? quick('ledger', '📒', t('ledger')) : '') + '</div>' +
     (S.full ? prodDrawer(p, low) :                      // v31: sideways, the cards live in the bell and the products in a drawer
-    (ev ? '<div class="evt">' + ev.e + ' ' + t('ev_' + ev.id) + '</div>' : '') + growCards(p) + goalHtml(p) + shopCards(p) +
+    (ev ? '<div class="evt">' + ev.e + ' ' + t('ev_' + ev.id) + '</div>' : '') + evCard(p) + growCards(p) + goalHtml(p) + shopCards(p) +
     (low ? '<p class="lowline">⚠️ ' + t('lowStock', { n: low }) + '</p>' : '') +
     (S.products.length ? '<div class="shelf">' + S.products.map(productCard).join('') + '</div>' : '<div class="empty">' + ic('box', 48) + '<p>' + t('emptyShop') + '</p></div>')) +
     tabBar('shop', todo || (unseen ? '•' : ''), unseen);

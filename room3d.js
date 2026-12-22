@@ -754,8 +754,8 @@ function buildWh(p, cs) {
   const bwC = new THREE.Mesh(uvPlane(2.6, 1.35, [5.5 / 8.1, 2.75 / 4.1, 2.6 / 8.1, 1.35 / 4.1]), wm); bwC.position.set(2.75, 3.425, -2.995); g.add(bwC);
   const eve = isEve();
   // outside: a yard with a road where the truck backs in (only seen through the open door)
-  const yd = new THREE.Mesh(geo('plwhy', () => new THREE.PlaneGeometry(2.7, 9)), own(new THREE.MeshStandardMaterial({ color: eve ? '#3A4256' : '#6B7280', roughness: 1 }))); yd.rotation.x = -Math.PI / 2; yd.position.set(2.75, .002, -7.6); g.add(yd);
-  for (let i = 0; i < 4; i++) add(RB(.12, .01, .8, .01), M('#FACC15'), 2.75, .01, -4.0 - i * 1.6, g);
+  const yd = new THREE.Mesh(geo('plwhy', () => new THREE.PlaneGeometry(2.7, 9)), own(new THREE.MeshStandardMaterial({ color: eve ? '#3A4256' : '#6B7280', roughness: 1 }))); yd.rotation.x = -Math.PI / 2; yd.position.set(2.75, .002, -7.6);
+  const yg = part(grp(0, 0, 0, g)); yg.visible = false; G.whYard = yg; yg.add(yd); for (let i = 0; i < 4; i++) add(RB(.12, .01, .8, .01), M('#FACC15'), 2.75, .01, -4.0 - i * 1.6, yg);      // v46: only while the door is open (it stuck out like a dark ramp)
   // the delivery door (back wall, right) with yellow and black stripes and a sign; v27: it rolls up when the truck comes
   const roll = part(grp(2.75, 2.8, -2.95, g)); G.whRoll = roll;
   add(RB(2.7, 2.8, .1, .03), M('#1E2A5A'), 0, -1.4, 0, roll); for (let i = 0; i < 9; i++) add(RB(2.6, .04, .04, .01), M('#2C3B78'), 0, -2.55 + i * .3, .06, roll);
@@ -1223,7 +1223,7 @@ function whPlan(kind, H) {
   B.go([WH_OUT]); B.hide(.01); return B.L;
 }
 function animWh(now, T) {
-  const tr = G.whTruck, h = G.whHelper; if (!tr || !G.whRoll) return;
+  const tr = G.whTruck, h = G.whHelper; if (!tr || !G.whRoll) return; if (G.whYard) G.whYard.visible = G.whRoll.scale.y < .995;
   if (!WHM) { WT.next = 0; if (WT.cur && WT.cur.kind === 'visit') WT.cur = null; }
   if (!WT.cur && WT.q.length && WHM && h) { const kind = WT.q.shift(), L = whPlan(kind, h.userData.home); WT.cur = { kind, L, t0: now, s: legSum(L), done: {} }; }
   if (!WT.cur && WHM && h && !reduce() && now > (WT.next || (WT.next = now + 1200))) { const L = whPlan('visit', h.userData.home); WT.cur = { kind: 'visit', L, t0: now, s: legSum(L), done: {} }; }   // v34: now and then she comes for a box

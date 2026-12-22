@@ -84,7 +84,6 @@ Object.assign(ACT, {
 });
 
 /* ---------- where the child finds it: the shop page, the ☰ menu, the goals, and a little one's star chip ---------- */
-const _evGrow = growCards; growCards = function (p) { return (S.full ? '' : evCard(p)) + _evGrow.apply(this, arguments); };
 const _evMenu = fmenuHtml; fmenuHtml = function (p) { const n = evOn(p), h = _evMenu.apply(this, arguments); if (!n) return h; const w = evWait(p, n); return h.replace('<div class="fmg">', () => '<div class="fmg"><button class="fmi fmev" style="--e1:' + n.ev.c[0] + ';--e2:' + n.ev.c[1] + '" data-act="evShow"><i>' + n.ev.e + '</i><span>' + t('ev_' + n.ev.id) + '</span>' + (w ? '<b class="nb">' + w + '</b>' : '') + '</button>'); };
 const _evTodBar = todBarHtml; todBarHtml = function (p) { const n = evOn(p), h = _evTodBar.apply(this, arguments); if (!n) return h; const w = evWait(p, n); return h.replace('<button class="tbookb"', () => '<button class="tbookb tevb' + (w ? ' ready' : '') + '" id="evbtn" data-act="evShow" aria-label="' + t('ev_' + n.ev.id) + '">' + n.ev.e + '</button><button class="tbookb"'); };
 function evBtnSync() {                                  // the small round button in the sideways shop
