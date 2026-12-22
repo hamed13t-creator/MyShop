@@ -1223,7 +1223,7 @@ body:has(#ov) #turnph.tod,body:has(#bye) #turnph{display:none}
 [dir=rtl] .byex{right:auto;left:10px}
 /* v39: the Little one moves the view (arrows), the book button in the star chip */
 .tbookb{border:0;background:#DCFCE7;border-radius:50%;width:40px;height:40px;font-size:22px;margin-left:8px;cursor:pointer;padding:0;flex:none}
-.tpad{left:calc(12px + env(safe-area-inset-left));top:50%;transform:translateY(-50%);display:grid;grid-template-columns:repeat(3,44px);grid-auto-rows:44px;gap:4px}
+.tpad{direction:ltr;left:calc(12px + env(safe-area-inset-left));top:50%;transform:translateY(-50%);display:grid;grid-template-columns:repeat(3,44px);grid-auto-rows:44px;gap:4px}
 .tpk{width:44px;height:44px;border:0;border-radius:14px;background:rgba(255,255,255,.78);box-shadow:0 3px 0 rgba(0,0,0,.12);font-size:22px;padding:0;cursor:pointer;touch-action:manipulation}
 .tpk.z{font:900 24px system-ui;color:#2F3E66}.tpk:active{transform:translateY(2px)}
 /* v39: the workshop */
@@ -1319,7 +1319,7 @@ body.edfull .edbar button[hidden]{display:none}
 body.edfull .edbar button b{display:none}body.edfull .edbar button.go{background:#22C55E;order:-1}body.edfull .edbar button.lgo{background:#F97316}body.edfull .edbar button.lgo i{font-size:24px}
 body.edfull .edbar [data-ed=turn]{background:#8B5CF6}body.edfull .edbar [data-ed=dice],body.aron .lgarrbar [data-act=arDice]{background:#F59E0B}body.edfull .edbar [data-ed=away]{background:#0EA5E9}
 body.lgfull.lgarr .lgarrbar{position:fixed;z-index:43}
-body.aron .lgarrbar .btn::before{font-size:24px;line-height:1}body.aron #lgundo::before{content:'↶'}body.aron #lgturn::before{content:'⟳'}body.aron #lgaway::before{content:'📦'}body.aron [data-act=arDice]::before{content:'🎲'}body.aron [data-act=lgArrShop]::before{content:'🏪'}body.aron .lgarrbar .gold::before{content:'✔️'}
+body.aron .lgarrbar .btn::before{font-size:24px;line-height:1}body.aron #lgundo::before{content:'↶'}body.aron #lgturn::before{content:'⟳'}body.aron #lgaway::before{content:'📦'}body.aron .lgarrbar [data-act=arDice]::before{content:'🎲'}body.aron [data-act=lgArrShop]::before{content:'🏪'}body.aron .lgarrbar .gold::before{content:'✔️'}
 body.aron #lgturn{background:#8B5CF6}body.aron #lgaway{background:#0EA5E9}body.aron [data-act=lgArrShop]{background:#F97316}body.aron .lgarrbar .gold{background:#22C55E;order:-1}
 body.edfull #arside,body.lgfull.lgarr #arside{display:block;margin:0}
 body.edfull .arwish,body.lgfull.lgarr .arwish,body.edfull .arstyle,body.lgfull.lgarr .arstyle{position:fixed;z-index:42;top:calc(10px + env(safe-area-inset-top));width:min(236px,31vw);box-shadow:0 8px 22px rgba(0,0,0,.22);padding:7px 11px;max-height:calc(100dvh - 180px);overflow:auto}body.edfull .arstyle,body.lgfull.lgarr .arstyle{max-height:calc(100dvh - 246px)}
@@ -1421,3 +1421,5 @@ body.pnon .lgtabs,body.pnon #fullbar,body.pnon .lgdraw,body.pnon .lgclock,body.p
   .pnsongs{left:10px;right:10px;width:auto;top:calc(140px + env(safe-area-inset-top));bottom:auto;flex-direction:row;overflow-x:auto}#pnov.tod .pnsongs{width:auto}.pnsongs button{flex-direction:column;width:82px;text-align:center;justify-content:flex-start}.pnsongs em{width:auto}.pnsongs i{font-size:22px}
   .pnprog{top:calc(234px + env(safe-area-inset-top))}.pnb{width:min(690px,100vw);padding-inline:8px}.pnfall{height:min(36vh,330px)}.pnk .pkey{height:min(24vh,190px)}.pnk .pkey small{font-size:13px}.pndone{top:34vh}}
 @media (prefers-reduced-motion:reduce){.ptb,.ptppl,.pnk .hand::after,.ptcs i::before{animation:none}}
+/* v44.1: Arabic: the zoom buttons are on the left, so the street and curtain button goes to the right */
+[dir=rtl] #frpill{left:auto;right:calc(14px + env(safe-area-inset-right))}

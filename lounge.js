@@ -330,7 +330,7 @@ function lgMakeHtml(p, i, j) {
   const slots = R.map((k, n) => '<span class="lgslot' + (n < M.k ? ' on' : n === M.k ? ' nx' : '') + '">' + (n < M.k || easy ? lgIng(k)[1] : '?') + '</span>').join('<i class="lgar">›</i>');
   const pool = R.concat(M.decoy).filter((k, n, a) => a.indexOf(k) === n), order = pool.slice().sort((a, b) => hue(a + M.sh) - hue(b + M.sh));
   return '<div class="lgsh" data-k="make" data-t="' + i + '"><h2>' + D[1] + ' ' + t('lgMakeT', { n: lgName(p, d) }) + '</h2>' +
-    '<p class="small">📖 ' + t('lgRecipe') + ' ' + R.map(k => lgIng(k)[1] + ' ' + t('lgi_' + k)).join(' → ') + '</p>' +
+    '<p class="small">📖 ' + t('lgRecipe') + ' ' + R.map(k => lgIng(k)[1] + ' ' + t('lgi_' + k)).join(' <span class="flip">→</span> ') + '</p>' +
     '<div class="lgslots">' + slots + '</div><div class="lgpool">' + order.map(k => '<button class="lging' + (easy && R[M.k] === k ? ' hint' : '') + '" data-act="lgStep" data-v="' + k + '"' + (lgStock(p, k) ? '' : ' disabled') + '><i>' + lgIng(k)[1] + '</i><small>' + t('lgi_' + k) + ' · ' + bdi(String(lgStock(p, k))) + '</small></button>').join('') + '</div>' +
     '<p class="muted small">' + t(easy ? 'lgEasyH' : feat(p, 'profit') ? 'lgWasteH' : 'lgTryH') + '</p>' +
     '<button class="btn ghost" data-act="lgTable" data-t="' + i + '">' + t('back') + '</button></div>';
@@ -428,7 +428,7 @@ function lgSzHtml(p) {
   const q = lgGeo(p), nx = LG_SZ[q.sz]; if (!nx) return '<div class="lgsh" data-k="sz"><h2>📐 ' + t('lgSzT') + '</h2><p>' + t('lgSzMax') + '</p><button class="btn ghost" data-act="closeSheet">' + t('lgClose') + '</button></div>';
   const price = lp(nx[0]), lock = level(p) < nx[1];
   return '<div class="lgsh" data-k="sz"><h2>📐 ' + t('lgSzT') + '</h2><p>' + t('lgSzH' + (q.sz + 1), { n: bdi(String(q.nIn)), m: bdi(String(q.nIn + 2)) }) + '</p>' +
-    '<div class="tot"><span>🪑 ' + t('lgSzNow') + '</span><b>' + bdi(String(q.nIn + q.nT)) + ' → ' + bdi(String(q.nIn + 2 + (q.terr && q.sz + 1 >= 2 ? 4 : q.nT))) + '</b></div>' +
+    '<div class="tot"><span>🪑 ' + t('lgSzNow') + '</span><b>' + bdi(String(q.nIn + q.nT)) + ' <span class="flip">→</span> ' + bdi(String(q.nIn + 2 + (q.terr && q.sz + 1 >= 2 ? 4 : q.nT))) + '</b></div>' +
     '<p class="small muted">🏠 ' + t('lgSzRent', { n: money(lp(nx[2])) }) + '</p>' +
     (lock ? '<button class="btn big" disabled>🔒 ' + t('level', { n: nx[1] }) + '</button>'
       : '<button class="btn big gold" data-act="lgSzBuy">' + t('lgSzBuyB', { n: money(price) }) + '</button>' + (p.cash < price ? '<p class="muted small center">' + t('lgSave', { n: money(rnd(price - p.cash)) }) + '</p>' : '')) +

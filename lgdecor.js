@@ -53,26 +53,50 @@ function lgDec(p) {
   d.fl = d.fl.filter(o => isObj(o) && lgThing(o.id) && lgThing(o.id).kind === 'f' && isFinite(o.x) && isFinite(o.z));
   d.fl.forEach(o => { if (o.r != null && !(o.r >= 0 && o.r < 4)) delete o.r; });   // v36.2: quarter turns
   d.wl = d.wl.filter(o => isObj(o) && lgThing(o.id) && lgThing(o.id).kind === 'w' && (o.w === 'b' || o.w === 'l') && isFinite(o.u));
-  if (d.tabs.length < LGG.nIn) lgGrowTabs(d);
+  d.fl.concat(d.wl).forEach(o => { const n = d.fl.concat(d.wl).filter(q => q.id === o.id).length; if ((d.own[o.id] | 0) < n) d.own[o.id] = n; });   // v44.1: what stands in the room is the kid's
+  d.fl = d.fl.filter(o => !o.away); d.wl = d.wl.filter(o => !o.away);                // v44.1: a thing put away waits in the box (it is counted there)
+  const n0 = d.tabs.length; while (d.tabs.length < LGG.nIn) d.tabs.push((LG_TABX[d.tabs.length - 4] || [LGG.x1 - 1.3, .9]).slice());   // v35: a bigger lounge brings new tables
   while (d.tabs.length > 1 && d.tabs.filter(q => !lgOff(q)).length < LG_MINT) d.tabs.find(lgOff).length = 2;       // v42: two tables always stay out (the party needs them)
-  lgUnstick(d);
+  lgMend(d, n0 < d.tabs.length ? n0 : null);
   return d;
 }
-/* v39.1: a plant or fun thing that stands on top of a table (an old default spot in a bigger lounge) goes to the nearest free spot, or into storage */
-function lgUnstick(d) {
-  const terr = LGG.terr; let L = null;
-  d.fl.forEach((o, i) => {
-    if (o.away) return; L = L || lgLayOf(d);
-    const tabs = lgTabsAll(L, terr);
-    if (!lgFitOne(L, 'f' + i, terr) && !tabs.some(q => !lgOff(q) && lgBoxHit(lgTabBox(q, -.2), lgPlBox(o, -.05)))) return;   // a table's own rule is a little stricter
-    const kind = isFun(o.id) ? 'fun' : 'f', base = L.fl.filter((_, j) => j !== i);
-    let at = null;
-    for (const [x, z] of lgSpots(kind, terr).sort((a, b) => Math.hypot(a[0] - o.x, a[1] - o.z) - Math.hypot(b[0] - o.x, b[1] - o.z))) {
-      L.fl = base.concat(Object.assign({}, o, { x, z })); if (lgFit(L, terr).ok) { at = [x, z]; break; }
-    }
-    if (at) { o.x = at[0]; o.z = at[1]; } else o.away = true;
-    L = lgLayOf(d);
-  });
+/* v44.1: a saved lounge always follows the rules. A bigger lounge after an update (or an older version's own rules) could leave two tables
+   on top of each other; then the whole layout was "wrong": one table looked lost and nothing could be moved any more.
+   Now everything that fits stays exactly where the kid put it, the rest goes to the nearest free spot, and what finds none waits in the box. */
+let lgMendK = '';
+const lgMendSig = d => JSON.stringify([LGG.sz, LGG.terr, d.tabs, d.tt, d.fl, d.wl]);
+function lgMend(d, n0) {                          // n0: how many indoor tables there were before the lounge grew
+  if (n0 == null && lgMendSig(d) === lgMendK) return;
+  if (n0 != null || !lgFit(lgLayOf(d), LGG.terr).ok) {
+    let r = lgSettle(d, n0 == null ? 99 : n0, false);
+    if (r.lost) { const r2 = lgSettle(d, 99, true); if (r2.lost < r.lost) r = r2; }   // a table found no place: the tables choose first, plants and fun things after them
+    const L = r.L; d.tabs = L.tabs; d.fl = L.fl.filter(o => !o.away); d.wl = L.wl.filter(o => !o.away);
+    if (LGG.terr) L.tt.forEach(([x, z, o], i) => { d.tt[i] = o ? [+(x - LGG.x1).toFixed(2), z, 1] : [+(x - LGG.x1).toFixed(2), z]; });
+  }
+  lgMendK = lgMendSig(d);
+}
+function lgSettle(d, n0, tabsFirst) {
+  const terr = LGG.terr, W = lgLayOf(d), L = lgLayOf(d), put = [], ok = () => lgFit(L, terr).ok;
+  L.tabs.forEach(q => { q[2] = 1; }); if (terr) L.tt.forEach(q => { q[2] = 1; }); L.fl.forEach(o => { o.away = true; }); L.wl.forEach(o => { o.away = true; });
+  const tk = W.tabs.map((q, i) => lgOff(q) ? '' : 't' + i).concat(terr ? W.tt.map((q, i) => lgOff(q) ? '' : 'u' + i) : []).filter(Boolean), old = tk.filter(k => k[0] === 'u' || +k.slice(1) < n0);
+  const rest = W.fl.map((o, i) => [o, 'f' + i]).concat(W.wl.map((o, i) => [o, 'w' + i])).filter(([o]) => !o.away).map(x => x[1]);
+  const listOf = k => L[{ t: 'tabs', u: 'tt', f: 'fl', w: 'wl' }[k[0]]], isT = k => k[0] === 't' || k[0] === 'u';
+  const at = (k, x, z) => { const a = listOf(k), i = +k.slice(1); if (isT(k)) a[i] = [x, z]; else if (k[0] === 'f') { a[i].x = x; a[i].z = z; delete a[i].away; } else { a[i].w = x; a[i].u = z; delete a[i].away; } if (ok()) return true; if (isT(k)) a[i] = [x, z, 1]; else a[i].away = true; return false; };
+  const home = k => { const q = W[{ t: 'tabs', u: 'tt', f: 'fl', w: 'wl' }[k[0]]][+k.slice(1)]; return isT(k) ? [q[0], q[1]] : k[0] === 'f' ? [q.x, q.z] : [q.w, q.u]; };
+  const near = k => {                             // the nearest free spot
+    const [hx, hz] = home(k); let c = [];
+    if (k[0] === 't') { for (let x = -2.9; x <= LGG.x1 - 1; x += .25) for (let z = -1.85; z <= 1.96; z += .25) c.push([+x.toFixed(2), +z.toFixed(2)]); }
+    else if (k[0] === 'u') { for (let x = LGG.x1 + 1.15; x <= LGG.tx1 - 1.4; x += .25) for (let z = -2; z <= 2.01; z += .25) c.push([+x.toFixed(2), +z.toFixed(2)]); }
+    else if (k[0] === 'f') c = lgSpots(isFun(W.fl[+k.slice(1)].id) ? 'fun' : 'f', terr);
+    else for (const w of ['b', 'l']) for (const [a, e] of lgWallZ(w)) for (let u = a + LG_WW / 2; u <= e - LG_WW / 2 + .001; u += .25) c.push([w, +u.toFixed(2)]);
+    const far = k[0] === 'w' ? q => Math.abs(q[1] - hz) + (q[0] === hx ? 0 : 6) : q => Math.hypot(q[0] - hx, q[1] - hz);
+    if (c.sort((a, b) => far(a) - far(b)).some(q => at(k, q[0], q[1]))) return true;
+    const o = W[{ t: 'tabs', u: 'tt', f: 'fl', w: 'wl' }[k[0]]][+k.slice(1)]; if (isT(k)) { listOf(k)[+k.slice(1)] = [o[0], o[1], 1]; put.push(k); } return false;
+  };
+  const go = ks => { const wait = ks.filter(k => !at(k, ...home(k))); wait.forEach(near); };
+  if (tabsFirst) { go(tk); go(rest); }
+  else { const w = old.concat(rest).filter(k => !at(k, ...home(k))); w.filter(isT).forEach(near); w.filter(k => !isT(k)).forEach(near); go(tk.filter(k => !old.includes(k))); }
+  return { L, lost: put.length };
 }
 function lgSpots(kind, terr) {
   if (kind === 'fun') {
@@ -84,17 +108,6 @@ function lgSpots(kind, terr) {
   const spots = [[-3.6, 2.65], [3.7, -2.45], [3.6, 2.6], [-3.55, -1.25], [3.6, -1.0], [3.6, .6], [-1.1, 2.6], [1.7, 2.6], [-3.55, .9], [1.7, .85]];
   for (let x = -3.5; x <= (terr ? LGG.tx1 - .6 : LGG.x1 - .4); x += .5) for (let z = -1.2; z <= 2.7; z += .5) spots.push([+x.toFixed(2), +z.toFixed(2)]);
   return spots;
-}
-/* v35: a bigger lounge: its new tables go to the first free spots (their usual place, or the nearest that fits) */
-function lgGrowTabs(d) {
-  const L = lgLayOf(d);
-  while (L.tabs.length < LGG.nIn) {
-    const want = LG_TABX[L.tabs.length - 4] || [LGG.x1 - 1.3, .9], tries = [want];
-    for (let x = LGG.x1 - 1.1; x >= -2.9; x -= .25) for (let z = -.25; z <= 1.95; z += .25) tries.push([+x.toFixed(2), +z.toFixed(2)]);
-    let at = null; for (const q of tries) { L.tabs.push(q); if (lgFit(L, LGG.terr).ok) { at = q; break; } L.tabs.pop(); }
-    if (!at) L.tabs.push(want);
-  }
-  d.tabs = L.tabs;
 }
 /* the layout as the rules and the 3D room use it (terrace tables where they stand now) */
 const lgLayOf = d => ({ tabs: d.tabs.map(a => a.slice()), tt: d.tt.slice(0, LGG.nT || (LGG.sz >= 2 ? 4 : 2)).map(([x, z, o]) => o ? [+(LGG.x1 + x).toFixed(2), z, 1] : [+(LGG.x1 + x).toFixed(2), z]), fl: d.fl.map(o => Object.assign({}, o)), wl: d.wl.map(o => Object.assign({}, o)) });

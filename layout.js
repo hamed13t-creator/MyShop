@@ -186,7 +186,9 @@ function layOf(p, extraItems, savedIn) {
   for (const pass of [true, false]) for (const k of keys) {
     const s = saved[k], ok = s && typeof s === 'object' && (isWallK(k) ? (s.w === 'b' || s.w === 'l') && isFinite(s.u) : isFinite(s.x) && isFinite(s.z));
     if (pass !== !!ok || lay[k]) continue;
-    const kind = items[k], want = laySnap(kind, ok ? (isWallK(k) ? { w: s.w, u: +s.u } : { x: +s.x, z: +s.z, r: (s.r | 0) }) : layDefault(p, k, kind));
+    const kind = items[k], was = ok ? (isWallK(k) ? { w: s.w, u: +s.u } : { x: +s.x, z: +s.z, r: (s.r | 0) }) : null;
+    if (was) { lay[k] = was; if (!layWhy(items, lay, k)) continue; }                  // v44.1: a place that is still fine stays exactly as it is (a thing against the front wall used to slip 5 cm)
+    const want = laySnap(kind, was || layDefault(p, k, kind));
     lay[k] = want;
     if (layWhy(items, lay, k)) { const f = layFree(items, lay, k, want); if (f) lay[k] = f; else { delete lay[k]; fail.push(k); } }
   }
@@ -218,5 +220,6 @@ function layPreset(p, id, cur) {
   const P = LPRESETS[id] || {}, keep = Object.assign({}, cur || (p.room && p.room.lay) || {});
   if (id === 'reset') return layOf(p, null, { _: 1 });
   for (const k of ['counter', 'side', 'shelf', 'aqua', 'cage', 'rug']) delete keep[k];
-  return layOf(p, null, Object.assign({ _: 1 }, P, keep));
+  layArea(p); rugFoot(p); const Q = {}; for (const k in P) Q[k] = laySnap(k, P[k]);          // on the 25 cm grid of this room
+  return layOf(p, null, Object.assign({ _: 1 }, Q, keep));
 }

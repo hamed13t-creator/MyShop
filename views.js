@@ -552,7 +552,7 @@ function backupNote() {          // remind parents to back up, and say whether t
     (st ? '<p class="muted small">' + st + '</p>' : '');
 }
 function parentView() {
-  const rows = S.profiles.map(p => '<div class="prow">' + mas(p.mascot, 40) + '<div class="gr"><b>' + esc(p.name) + '</b><div class="muted small">' + t('level', { n: level(p) }) + ' · ' + t('sold') + ': ' + p.st.sold + ' · ' + t('revenue') + ': ' + fmt(p.st.rev, p.currency) + (p.st.rcount ? ' · ⭐ ' + (p.st.rsum / p.st.rcount).toFixed(1) : '') + ' · 🧮 ' + p.st.math + '/' + p.st.mq + '</div>' +
+  const rows = S.profiles.map(p => '<div class="prow">' + mas(p.mascot, 40) + '<div class="gr"><b>' + esc(p.name) + '</b><div class="muted small">' + t('level', { n: level(p) }) + ' · ' + t('sold') + ': ' + p.st.sold + ' · ' + t('revenue') + ': ' + bdi(fmt(p.st.rev, p.currency)) + (p.st.rcount ? ' · ⭐ ' + (p.st.rsum / p.st.rcount).toFixed(1) : '') + ' · 🧮 ' + bdi(p.st.math + '/' + p.st.mq) + '</div>' +
     '<button class="btn ghost sm" style="margin-top:8px" data-act="lvlSheet" data-id="' + p.id + '">🎓 ' + t('lvl_' + p.lvl) + ' · ' + t('lvlEdit') + (lvlHint(p) ? ' 💡' : '') + '</button> <button class="btn ghost sm" style="margin-top:8px" data-act="skillsSheet" data-id="' + p.id + '">📊 ' + t('skillsT') + '</button></div>' +
     '<button class="ibtn red" data-act="delProfile" data-id="' + p.id + '" aria-label="' + t('delete') + '">' + ic('trash') + '</button></div>').join('');
   return head(t('parent'), null, 'parentDone') +

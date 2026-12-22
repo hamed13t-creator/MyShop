@@ -1598,10 +1598,21 @@ R3.lgArrTurn = () => {
   if (!f.ok) { LED.lay = back; lgAll(); lgSay(); try { if (typeof lgArrNo === 'function') lgArrNo(f.why); } catch (err) { /* ignore */ } return false; }
   LED.undo.push(back); if (LED.undo.length > 30) LED.undo.shift(); lgSay(); arCh(); return true;
 };
+/* v44.1: a thing let go on a taken place: the nearest free spot (up to 2 m away and nearer than where it came from), else false */
+function lgSlide(D) {
+  const k = D.k, i = +k.slice(1), W = k[0] === 'w', q = lgTk(k) ? (k[0] === 'u' ? LED.lay.tt : LED.lay.tabs)[i] : W ? LED.lay.wl[i] : LED.lay.fl[i], c = [];
+  const s = lgTk(k) ? (k[0] === 'u' ? D.start.tt : D.start.tabs)[i] : W ? D.start.wl[i] : D.start.fl[i], pos = o => lgTk(k) ? [o[0], o[1]] : [o.x, o.z];
+  if (W) { const u = q.u; for (const [a, b] of lgWallZ(q.w)) for (let v = a + LG_WW / 2; v <= b - LG_WW / 2 + .001; v += .25) c.push([Math.abs(v - u), () => { q.u = +v.toFixed(2); }]); }
+  else { const [x, z] = pos(q); for (let a = -2; a <= 2; a += .25) for (let b = -2; b <= 2; b += .25) c.push([Math.hypot(a, b), () => { if (lgTk(k)) { q[0] = +(x + a).toFixed(2); q[1] = +(z + b).toFixed(2); } else { q.x = +(x + a).toFixed(2); q.z = +(z + b).toFixed(2); lgInside(q); } }]); }
+  const far = W ? (s.w === q.w ? Math.abs(s.u - q.u) : 2) : Math.hypot(pos(s)[0] - pos(q)[0], pos(s)[1] - pos(q)[1]), max = Math.min(2, far - .13);
+  for (const [d, go] of c.sort((a, b) => a[0] - b[0])) { if (d > max) break; go(); if (!lgFitOne(LED.lay, k, LGTERR) && lgFit(LED.lay, LGTERR).ok) { lgAll(); return true; } }
+  return false;
+}
 function lgArrUp(e) {
   const D = LED.drag; if (!D || D.id !== e.pointerId) return; LED.drag = null; const inBox = D.moved && overBox(e); boxHot(null);
   if (inBox && e.type !== 'pointercancel') { LED.lay = lgCopy(D.start); LED.sel = D.k; lgAll(); if (R3.lgArrAway()) { if (typeof sfx !== 'undefined') sfx.pop(); if (typeof arSync === 'function') arSync(); arCh(); } else { lgSay(); if (typeof lgArrNo === 'function') lgArrNo('keep2'); } return; }   // v42: dropped on the box
   if (!D.moved) { lgSay(); return; }
+  if (!LED.ok && e.type !== 'pointercancel' && lgSlide(D)) { try { toast(t('lay_moved'), '↪️'); } catch (err) { /* ignore */ } LED.undo.push(D.start); if (LED.undo.length > 30) LED.undo.shift(); lgSay(); arCh(); return; }   // v44.1: like in the shop, it slides to the nearest free spot
   if (!LED.ok) { const why = LED.why; LED.lay = D.start; lgAll(); lgSay(); try { if (typeof lgArrNo === 'function') lgArrNo(why); } catch (err) { /* ignore */ } return; }   // it did not fit: back where it was
   LED.undo.push(D.start); if (LED.undo.length > 30) LED.undo.shift(); lgSay(); arCh();
 }

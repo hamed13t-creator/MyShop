@@ -55,7 +55,7 @@ function arCards(p) {
   const shop = tod && cat === 'all' ? [] : arShop(p).filter(has).map(x => tod
     ? '<button class="tcard buy' + (T.stars >= x.stars ? '' : ' dear') + (w && w.k === x.k && w.id === x.id ? ' wish' : '') + '" data-act="arBuy" data-k="' + x.k + '" data-id="' + x.id + '" aria-label="' + esc(x.name) + '">' + arPic(x) + '<b class="tpr">⭐ ' + x.stars + '</b>' + (S.todBuy === x.k + ':' + x.id ? '<em class="tok2">✔️</em>' : '') + '</button>'
     : '<button class="tcard buy' + (p.cash >= x.price ? '' : ' dear') + '" data-act="arBuy" data-k="' + x.k + '" data-id="' + x.id + '" data-dr="2">' + arPic(x) + '<span>' + esc(x.name) + '</span><small>' + money(x.price) + '</small></button>');
-  if (!box.length && !shop.length) return '<span class="arempty">' + (tod ? '<i class="arhow">🗄️</i> ➜ 📦' : t('arBoxEmpty')) + '</span>';
+  if (!box.length && !shop.length) return '<span class="arempty">' + (tod ? '<i class="arhow">🗄️</i> <span class="flip">➜</span> 📦' : t('arBoxEmpty')) + '</span>';
   return (box.length ? '' : tod ? '' : '<span class="arempty sm">' + t('arBoxEmpty') + '</span>') + box.join('') + (shop.length && box.length ? '<i class="arsep"></i>' : '') + (shop.length && !tod ? '<i class="arlab">🛍️</i>' : '') + shop.join('');
 }
 function arStrip(p) {                              // the strip and, for little ones, the picture tabs beside it
@@ -172,15 +172,15 @@ function arMission(p) {
   const T = todNorm(p), day = arDay(), R = arLg() ? 'lg' : 'shop'; if (!isObj(T.miss)) T.miss = {}; if (!T.missD || T.missD.d !== day) T.missD = { d: day, n: 0 };
   if (T.missD.n >= AR_MISS) return null;
   const K = arMissKeys(p), box = arBox(p); let m = T.miss[R];
-  if (m && (m.t === 'near' ? K[m.a] && K[m.b] && K[m.a][1] === m.ai && K[m.b][1] === m.bi : true)) return m;                // "take it out" stays until arEval has seen it and paid the stars
+  if (m && (m.t === 'near' ? K[m.a] && K[m.b] && K[m.a][1] === m.ai && K[m.b][1] === m.bi && m.ai !== m.bi : true)) return m;                // "take it out" stays until arEval has seen it and paid the stars
   if (box.length && Math.random() < .45) { const x = box[Math.floor(Math.random() * box.length)]; return T.miss[R] = { t: 'out', k: x.k, id: x.id, s: x.snap, e: x.e, nm: x.name }; }
   const ks = Object.keys(K).sort(() => Math.random() - .5), small = k => /^(plant|nest)/.test(k) || /^f\d/.test(k) || ['basket', 'dogh', 'cattw', 'cage'].includes(k);
-  for (const a of ks.filter(small)) for (const b of ks) if (a !== b && arDist(p, a, b) > 1.9) return T.miss[R] = { t: 'near', a, b, ai: K[a][1], bi: K[b][1] };
+  for (const a of ks.filter(small)) for (const b of ks) if (a !== b && K[a][1] !== K[b][1] && arDist(p, a, b) > 1.9) return T.miss[R] = { t: 'near', a, b, ai: K[a][1], bi: K[b][1] };
   return T.miss[R] = null;
 }
 function arMissHtml(p) {
   const T = todNorm(p), m = arMission(p), K = arMissKeys(p), img = (s, id, e) => '<span class="arim"><i data-snap="' + s + '" data-sid="' + id + '">' + (e || '✨') + '</i></span>', gift = T.giftD !== arDay();
-  return '<div class="arst">⭐ <b>' + T.stars + '</b></div>' + (m ? '<button class="armiss" data-act="arMissSay" aria-label="' + t('arMissL') + '">🔊' + (m.t === 'near' ? img(K[m.a][0], K[m.a][1]) + '<b>➜</b>' + img(K[m.b][0], K[m.b][1]) : '<span class="arim">📦</span><b>➜</b>' + img(m.s, m.k === 'lgu' ? 'u' : m.k === 'lgt' ? 't' : m.id, m.e)) + '<em>⭐⭐</em></button>' : '') +
+  return '<div class="arst">⭐ <b>' + T.stars + '</b></div>' + (m ? '<button class="armiss" data-act="arMissSay" aria-label="' + t('arMissL') + '">🔊' + (m.t === 'near' ? img(K[m.a][0], K[m.a][1]) + '<b class="flip">➜</b>' + img(K[m.b][0], K[m.b][1]) : '<span class="arim">📦</span><b class="flip">➜</b>' + img(m.s, m.k === 'lgu' ? 'u' : m.k === 'lgt' ? 't' : m.id, m.e)) + '<em>⭐⭐</em></button>' : '') +
     (gift ? '<button class="argift" data-act="arGift" aria-label="' + t('arGiftL') + '">🎁<b>1</b></button>' : '');
 }
 function arMissTxt(p, m) { const K = arMissKeys(p); return m.t === 'near' ? t('arMissNear', { a: (K[m.a] || [])[2] || '', b: (K[m.b] || [])[2] || '' }) : t('arMissOut', { a: m.nm || '' }); }
@@ -302,4 +302,19 @@ render = function () {
   document.body.classList.toggle('aron', !!now);
   if (now) { const q = $('.arbox .trow'); if (q && was === now) q.scrollLeft = sc; arFill(); if (was !== now) { S.arS0 = null; S.arSeen = false; S.arNew = null; if (!isTod()) arChanged(); else { S.arCat = 'all'; const m = arMission(S.cur); if (m) setTimeout(() => { if (arOn()) todSay2t(arMissTxt(S.cur, m)); }, 2600); } } }
   return r;
+};
+/* v44.1: after an update a thing in the shop may find no room any more (it was neither in the room nor in the box). Now furniture goes into the box until everything has its place. */
+function shopMend(p) {
+  if (!p || !p.room || !feat(p, 'room')) return false; const r = p.room; let ch = false;
+  for (let n = 0; n <= FURN.length; n++) {
+    const F = layOf(p).fail; if (!F.length) break;
+    const on = furnOn(p).map(f => f[0]), k = F.find(x => on.includes(x)) || on[on.length - 1]; if (!k) break;
+    r.furn = Object.assign({}, r.furn, { [k]: false }); ch = true;
+  }
+  return ch;
+}
+const _arOpen = openProfile;
+openProfile = async function (id) {
+  await _arOpen(id); const p = S.cur; if (!p || p.id !== id || !shopMend(p)) return;
+  const L = normStock(); if (L.length) await saveStock(L, true); await saveP(); render();
 };
