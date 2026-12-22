@@ -39,7 +39,7 @@ function wsHtml(p) {
   if (st.tab === 'trace') {
     const L = WS_SETS[st.set], i = (W.tr[st.set] | 0) % L.length;
     main = '<div class="wstop">' + WS_SETTABS.map(([k, e]) => '<button class="ttab wsset' + (k === st.set ? ' sel' : '') + '" data-act="wsSet" data-v="' + k + '">' + e + '</button>').join('') +
-      '<span class="wsgap"></span><button class="ttab" data-act="wsStep" data-d="-1" aria-label="' + t('wsPrev') + '">⬅️</button><button class="ttab" data-act="wsSay" aria-label="' + t('wsSayL') + '">🔊</button><button class="ttab" data-act="wsStep" data-d="1" aria-label="' + t('wsNext') + '">➡️</button><button class="ttab" data-act="wsClear" aria-label="' + t('wsClearL') + '">🧽</button></div>' +
+      '<span class="wsgap"></span><button class="ttab" data-act="wsStep" data-d="-1" aria-label="' + t('wsPrev') + '"><span class="flip">⬅️</span></button><button class="ttab" data-act="wsSay" aria-label="' + t('wsSayL') + '">🔊</button><button class="ttab" data-act="wsStep" data-d="1" aria-label="' + t('wsNext') + '"><span class="flip">➡️</span></button><button class="ttab" data-act="wsClear" aria-label="' + t('wsClearL') + '">🧽</button></div>' +
       '<div class="wsbox"><canvas id="wscv" class="wscv" data-k="' + esc(st.set + ':' + i) + '"></canvas></div>';
   } else if (st.tab === 'draw') {
     const c = st.col || WS_COLS[4];

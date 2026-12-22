@@ -263,7 +263,7 @@ async function todPut(p, x) {                    // put it in, or take it out; r
 /* ---------- the wish jar ---------- */
 function todWishHtml(p) {
   const T = todNorm(p), w = todWishOf(p);
-  if (!w) return '<div class="todalb twish" data-k="todwish"><div class="tempty">💖<br>🛍️ ➜ 💖</div><button class="tbig tclose" style="--c:#94A3B8" data-act="closeSheet" aria-label="' + t('done') + '">✖️</button></div>';
+  if (!w) return '<div class="todalb twish" data-k="todwish"><div class="tempty">💖<br>🛍️ <span class="flip">➜</span> 💖</div><button class="tbig tclose" style="--c:#94A3B8" data-act="closeSheet" aria-label="' + t('done') + '">✖️</button></div>';
   const n = Math.min(T.stars, w.price), dots = Array.from({ length: w.price }, (_, i) => '<i class="' + (i < n ? 'on' : '') + '">' + (i < n ? '⭐' : '') + '</i>').join('');
   return '<div class="todalb twish" data-k="todwish"><div class="twjar">' + todJar(p, true) + '</div><div class="twr"><div class="twtop"><span class="twpic">' + w.e + '</span><b>' + bdi(n + '/' + w.price) + ' ⭐</b></div><div class="twdots">' + dots + '</div>' +
     '<div class="tbot"><button class="tbig" style="--c:#FF7AA2" data-act="todStore" aria-label="' + t('todWishL') + '">💖 🔁</button><button class="tbig" style="--c:#94A3B8" data-act="closeSheet" aria-label="' + t('done') + '">✖️</button></div></div></div>';
@@ -280,7 +280,7 @@ function todBookHtml(p) {
   else if (pg === 'art') { const L = (T.art || []).slice().reverse(); body = L.length ? '<div class="tpols">' + L.map((a, i) => '<button class="tpol wsart2' + (T.hang === a.id ? ' sel' : '') + '" style="--r:' + ([-4, 3, -2, 5, 2, -5][i % 6]) + 'deg" data-act="wsHangB" data-id="' + a.id + '"><img src="' + a.url + '" alt="">' + (T.hang === a.id ? '<span>🖼️</span>' : '') + '</button>').join('') + '</div>' : '<div class="tempty">🖍️ ➜ 🖼️</div>'; }
   else if (pg === 'jobs') { let i = 0; body = TOD_JOBS.map(([k, e, steps]) => steps.map(n => st(e + (n > 1 ? '<sub>' + n + '</sub>' : ''), todCount(p, k) >= n, i++)).join('')).join(''); }
   else body = A.length ? '<div class="tpols">' + A.slice().reverse().map((a, i) => { const u = PEOPLE.snap(a.look, { w: 220, h: 220, frame: 'full', ry: .25, bg: ['#DBEAFE', '#FCE7F3', '#DCFCE7', '#FEF3C7', '#EDE9FE', '#FFE4E6'][a.bg % 6] });
-    return '<button class="tpol" style="--r:' + ([-4, 3, -2, 5, 2, -5][i % 6]) + 'deg" data-act="todStk" data-id="' + a.id + '"><img src="' + (u || '') + '" alt=""><span>' + (TOD_STK[a.st] || '⭐') + '</span></button>'; }).join('') + '</div>' : '<div class="tempty">📷<br>👗 ➜ ⭐</div>';
+    return '<button class="tpol" style="--r:' + ([-4, 3, -2, 5, 2, -5][i % 6]) + 'deg" data-act="todStk" data-id="' + a.id + '"><img src="' + (u || '') + '" alt=""><span>' + (TOD_STK[a.st] || '⭐') + '</span></button>'; }).join('') + '</div>' : '<div class="tempty">📷<br>👗 <span class="flip">➜</span> ⭐</div>';
   const tabs = [['pets', '🐾'], ['things', '🎁'], ['friends', '👫'], ['jobs', '🌟'], ['photos', '📷'], ['art', '🖼️']];
   return '<div class="todalb todbook" data-k="todbook"><div class="tsttabs">' + tabs.map(([k, e]) => '<button class="ttab' + (k === pg ? ' sel' : '') + '" data-act="todPg" data-v="' + k + '">' + e + '</button>').join('') + '</div>' +
     '<div class="tbookp' + (pg === 'photos' || pg === 'art' ? ' ph' : '') + '">' + body + '</div><button class="tbig tclose" style="--c:#94A3B8" data-act="closeSheet" aria-label="' + t('done') + '">✖️</button></div>';
