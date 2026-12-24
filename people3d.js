@@ -322,8 +322,8 @@ export function snap(look, o) {
   const key = JSON.stringify([normLook(look), o.w, o.h, o.frame, o.ry, o.bg, !!o.crown, o.apron || '', !!o.badge].concat(o.fit ? [o.fit] : []));
   if (SNAP.has(key)) return SNAP.get(key);
   try {
-    if (!SR) { SR = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); SR.outputColorSpace = THREE.SRGBColorSpace; SR.toneMapping = THREE.ACESFilmicToneMapping; SR.setPixelRatio(Math.min(2, devicePixelRatio || 1)); }
-    const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight('#FFFFFF', '#B89A80', 2.1)); const d = new THREE.DirectionalLight('#FFE7C4', 2.2); d.position.set(-3, 5, 6); sc.add(d);
+    if (!SR) { SR = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); SR.outputColorSpace = THREE.SRGBColorSpace; SR.toneMapping = THREE.NeutralToneMapping; SR.setPixelRatio(Math.min(2, devicePixelRatio || 1)); }
+    const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight('#FFFFFF', '#C9AE98', 1.75)); const d = new THREE.DirectionalLight('#FFF1DE', 2.1); d.position.set(-3, 5, 6); sc.add(d);
     const p = buildPerson(look, o); p.rotation.y = o.ry; sc.add(p);
     if (o.frame === 'full') { const fl = new THREE.Mesh(geo('snapfl', () => new THREE.CircleGeometry(1, 40)), M('#E8C9A0')); fl.rotation.x = -Math.PI / 2; sc.add(fl); }
     const cam = new THREE.PerspectiveCamera(o.frame === 'full' ? 24 : 22, o.w / o.h, .1, 50);
@@ -341,8 +341,8 @@ export function snapObj(key, build, o) {
   o = Object.assign({ w: 96, h: 96, cam: [0, .8, 1.8], at: [0, .3, 0], fov: 26 }, o || {});
   const k = 'obj|' + key + '|' + o.w + 'x' + o.h; if (SNAP.has(k)) return SNAP.get(k);
   try {
-    if (!SR) { SR = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); SR.outputColorSpace = THREE.SRGBColorSpace; SR.toneMapping = THREE.ACESFilmicToneMapping; SR.setPixelRatio(Math.min(2, devicePixelRatio || 1)); }
-    const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight('#FFFFFF', '#B89A80', 2.1)); const d = new THREE.DirectionalLight('#FFE7C4', 2.2); d.position.set(-3, 5, 6); sc.add(d);
+    if (!SR) { SR = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); SR.outputColorSpace = THREE.SRGBColorSpace; SR.toneMapping = THREE.NeutralToneMapping; SR.setPixelRatio(Math.min(2, devicePixelRatio || 1)); }
+    const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight('#FFFFFF', '#C9AE98', 1.75)); const d = new THREE.DirectionalLight('#FFF1DE', 2.1); d.position.set(-3, 5, 6); sc.add(d);
     sc.add(build());
     const cam = new THREE.PerspectiveCamera(o.fov, o.w / o.h, .05, 50); cam.position.set(...o.cam); cam.lookAt(...o.at);
     SR.setSize(o.w, o.h, false); SR.setClearColor(0, 0); SR.render(sc, cam);

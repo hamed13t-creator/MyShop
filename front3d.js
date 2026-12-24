@@ -1,7 +1,7 @@
 /* MyShop v43: the glass front of the shop and the lounge, the street outside, the look from the street (sign, awning, window display) and the curtains and blinds.
    makeFront(K) gets room3d.js's drawing kit; front.js keeps the choices and the buttons. */
 export function makeFront(K) {
-  const { THREE, geo, grp, add, part, own, M, GLOW, RB, SPH, CYL, tex, plane, shade, signPlane, STAR, light } = K;
+  const { THREE, geo, grp, add, part, own, M, GLOW, RB, SPH, CYL, tex, plane, shade, signPlane, STAR, light, look } = K;
   const DS = THREE.DoubleSide, keep = m => { m.userData.keep = true; return own(m); };
   const pane = (w, h, mat, x, y, z, g) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.geometry.userData.own = true; m.position.set(x, y, z); g.add(m); return m; };
   const glassM = o => keep(new THREE.MeshStandardMaterial({ color: '#CFEFFF', roughness: .05, metalness: .1, transparent: true, opacity: o == null ? .16 : o, depthWrite: false, side: DS }));
@@ -15,7 +15,7 @@ export function makeFront(K) {
     pane(x1 - x0, y1 - y0 - .1, glassM(op), (x0 + x1) / 2, (y0 + y1) / 2, 0, g).renderOrder = 3;
     if (!light()) { const m = shineM(); m.map.wrapS = THREE.RepeatWrapping; m.map.repeat.set(n, 1); pane(x1 - x0, y1 - y0 - .1, m, (x0 + x1) / 2, (y0 + y1) / 2, .01, g).renderOrder = 4; }
   }
-  /* the houses over the road: one long picture */
+  /* the houses over the road on low graphics: one long picture (full graphics: look3d.js builds them) */
   const HOUSE = ['#E9A178', '#F3D9A4', '#9CC7B5', '#C6B3E0', '#F2B8C0', '#A9C9E8'], SHOPC = ['#C0392B', '#2A9D8F', '#E9A23B'];
   function houses(W, eve, k0) {
     const n = Math.max(2, Math.round(W / 2.7)), cw = 256, t = tex(cw * n, 300, (q, w, h) => {
@@ -26,8 +26,7 @@ export function makeFront(K) {
         for (let y = 0; y < 2; y++) for (let x = 0; x < 3; x++) { q.fillStyle = eve ? ((x + y + k) % 3 ? '#FFD98A' : '#2B3763') : '#EAF7FF'; q.fillRect(28 + x * 74, top + 18 + y * 72, 46, 50); q.strokeStyle = eve ? '#4B5170' : '#fff'; q.lineWidth = 6; q.strokeRect(28 + x * 74, top + 18 + y * 72, 46, 50); }
         q.fillStyle = eve ? shade(A, .4) : A; q.fillRect(14, 208, cw - 28, 22); q.fillStyle = eve ? '#FFE3A1' : '#CDEBFA'; q.fillRect(24, 232, 120, 60); q.fillStyle = eve ? '#3a3330' : '#7A4A2A'; q.fillRect(168, 232, 52, 68); q.restore();
       } });
-    const boxes = Array.from({ length: n }, (_, i) => { const k = i + k0; return [(i + .5) * W / n, W / n, 3.35 * (300 - 44 + (k % 3) * 20) / 300, eve ? shade(HOUSE[k % 6], .26) : shade(HOUSE[k % 6], .9), eve ? '#20253C' : shade(HOUSE[k % 6], .72)]; });
-    return { t, h: 3.35, boxes };
+    return { t, h: 3.35 };
   }
   const BX = (w, h, d) => geo('fbx' + [w, h, d].map(v => v.toFixed(3)).join(), () => new THREE.BoxGeometry(w, h, d));        // plain boxes: the street has many small parts, and nobody sees their edges
   /* the pavement, the road, the houses, trees, lamps and cars; local axes: x along the street, the shop side at z = z0, the road further back */
@@ -38,10 +37,10 @@ export function makeFront(K) {
     add(BX(W, .4, 3, .06), M(eve ? '#434A6E' : '#6B7280'), cx, -.34, z0 - 3.8, S);
     for (let x = x0 + .7; x < x1 - .5; x += 1.7) if (o.zebra == null || Math.abs(x - o.zebra) > 1.15) add(BX(.8, .02, .12, .01), M('#F8FAFC'), x, -.13, z0 - 3.8, S);
     add(BX(W, .5, .9, .05), M(eve ? '#7C7F92' : '#D9D2C5'), cx, -.27, z0 - 5.7, S);
-    { const H = houses(W, eve, o.k || 0), m = keep(new THREE.MeshBasicMaterial({ map: H.t, transparent: true, side: DS })); pane(W, H.h, m, cx, H.h / 2, z0 - 6.05, back);
-      if (!low) H.boxes.forEach(([x, w, h, c, c2]) => { add(BX(w - .06, h, 1.1, .03), M(c), x0 + x, h / 2, z0 - 6.62, back); add(BX(w + .04, .1, 1.25, .03), M(c2), x0 + x, h + .04, z0 - 6.6, back); }); }
+    if (!low) look.houses(grp(x0, -.02, z0 - 6.05, back), W, eve, o.k || 0);
+    else { const H = houses(W, eve, o.k || 0), m = keep(new THREE.MeshBasicMaterial({ map: H.t, transparent: true, side: DS })); pane(W, H.h, m, cx, H.h / 2, z0 - 6.05, back); }
     const inner = x => x > x0 + 1.1 && x < x1 - 1.1 ? back : S;             // the middle ones would hide the window from over the road
-    const tree = x => { const t = grp(x, 0, z0 - 2.0, inner(x)), c = M(eve ? '#2B7048' : '#4CB55C'); add(CYL(.08, .1, 1.1, 8), M('#7A4A2A'), 0, .55, 0, t); [[0, 1.6, 0, .55], [.3, 1.35, .1, .38], [-.3, 1.4, -.1, .4]].slice(0, low ? 1 : 3).forEach(([a, b, c2, r]) => add(SPH(r, low ? 8 : 12, low ? 6 : 8), c, a, b, c2, t)); add(CYL(.34, .3, .18, 14), M('#8A5527'), 0, .09, 0, t); };
+    const tree = x => { const t = grp(x, 0, z0 - 2.0, inner(x)), c = M(eve ? '#2B7048' : '#4CB55C'); add(CYL(.08, .1, 1.1, 8), M('#7A4A2A'), 0, .55, 0, t); (low ? [[0, 1.6, 0, .55]] : [[0, 1.62, 0, .5], [.34, 1.4, .08, .34], [-.33, 1.42, -.06, .36], [.05, 1.32, .32, .3], [-.05, 1.4, -.32, .32], [.18, 1.95, .05, .32], [-.2, 1.9, .08, .27]]).forEach(([a, b, c2, r], i) => add(SPH(r, low ? 8 : 12, low ? 6 : 8), i % 3 === 2 ? M(eve ? '#34845A' : '#6BCB6E') : c, a, b, c2, t)); add(CYL(.34, .3, .18, 14), M('#8A5527'), 0, .09, 0, t); };
     const lamp = x => { const t = grp(x, 0, z0 - 2.05, inner(x)); add(CYL(.04, .06, 2.6, 8), M('#334155'), 0, 1.3, 0, t); add(SPH(.17, 12, 10), eve ? GLOW('#FFD98A') : M('#FFF7E0'), 0, 2.7, 0, t); };
     const stripe = x => { for (let i = 0; i < 5; i++) add(BX(1.3, .02, .3, .01), M(eve ? '#C9CEDD' : '#F8FAFC'), x, -.128, z0 - 2.62 - i * .56, S); };   // a zebra crossing
     const bench = x => { const b = grp(x, 0, z0 - 1.95, S), c = M('#A9744A'), l = M('#334155'); [-.45, .45].forEach(a => add(BX(.07, .4, .36, .02), l, a, .2, 0, b)); add(BX(1.2, .07, .42, .02), c, 0, .42, 0, b); add(BX(1.2, .3, .06, .02), c, 0, .7, -.2, b); };
@@ -51,7 +50,7 @@ export function makeFront(K) {
     (o.cars || []).forEach(([x, c]) => { car(back, c, eve).position.set(x, 0, z0 - 3.4); });
     return back;
   }
-  const car = (g, c, eve) => { const k = grp(0, 0, 0, g); add(RB(2, .5, .9, .16), M(c), 0, .3, 0, k); add(RB(1.15, .45, .8, .16), M(c), -.05, .72, 0, k); add(RB(1.0, .3, .82, .06), M(eve ? '#FFE9B0' : '#BFE8FF'), -.05, .74, 0, k); [-.6, .6].forEach(a => { const w = add(CYL(.2, .2, .94, 16), M('#1F2433'), a, .05, 0, k); w.rotation.x = Math.PI / 2; }); [-.3, .3].forEach(a => add(SPH(.08, 8, 6), eve ? GLOW('#FFF3B0') : M('#FFF7E0'), .98, .3, a, k)); return k; };
+  const car = (g, c, eve) => { if (!light()) { const q = grp(0, 0, 0, g); look.car(q, c); return q; } const k = grp(0, 0, 0, g); add(RB(2, .5, .9, .16), M(c), 0, .3, 0, k); add(RB(1.15, .45, .8, .16), M(c), -.05, .72, 0, k); add(RB(1.0, .3, .82, .06), M(eve ? '#FFE9B0' : '#BFE8FF'), -.05, .74, 0, k); [-.6, .6].forEach(a => { const w = add(CYL(.2, .2, .94, 16), M('#1F2433'), a, .05, 0, k); w.rotation.x = Math.PI / 2; }); [-.3, .3].forEach(a => add(SPH(.08, 8, 6), eve ? GLOW('#FFF3B0') : M('#FFF7E0'), .98, .3, a, k)); return k; };
   const AR = 3.12;                                        // the glass ends here; the wall goes on above it (shelf sign, clock, posters)
 
   /* the shop: the back wall as one big window with the door in it (inside view) */
@@ -72,8 +71,9 @@ export function makeFront(K) {
   function outside(g, o) {                                // o: { x0, x1, z0, z1, wall, eve, name, sign, aw, goods: [draw(group)], block(x) }
     const { x0, x1, z0, z1, wall, eve } = o, W = x1 - x0, cx = (x0 + x1) / 2;
     add(RB(W + .5, 4.6, .2, .05), M(shade(wall, .97)), cx, 2.3, z1 + .3, g); add(RB(.2, 4.6, z1 - z0, .05), M(shade(wall, .92)), x1 + .3, 2.3, (z0 + z1) / 2, g);
+    if (!light()) look.facade(g, { W: W + .5, cx, y: AR, h: 4.6, z: -3.52, wall, trim: '#FFF7EA' });                                // v46.2: bricks, a cornice and corner stones
     if (o.aw) { const aw = grp(cx - .1, 3.1, -3.52, g), n = 16, w = (W + .3) / n; for (let i = 0; i < n; i++) { const c = M(i % 2 ? '#FFFFFF' : o.aw), x = (i - n / 2 + .5) * w, a = add(RB(w + .01, .04, 1.0, .01), c, x, -.14, -.42, aw); a.rotation.x = -.42; const f = add(CYL(w / 2, w / 2, .04, 28), c, x, -.335, -.875, aw); f.scale.z = .62; f.rotation.x = Math.PI / 2; } }
-    signPlane(g, 4.4, .8, '★ ' + o.name + ' ★', o.sign, '#FFFFFF', cx - .1, 3.95, -3.53).rotation.y = Math.PI;
+    signPlane(g, 4.4, .8, '★ ' + o.name + ' ★', o.sign, '#FFFFFF', cx - .1, 3.8, -3.6).rotation.y = Math.PI;
     if (eve) [-1, 1].forEach(s => { const q = new THREE.PointLight('#FFD8A0', 34, 11, 1.3); q.position.set(cx + s * W * .27, 3.0, -.5); g.add(q); const q2 = new THREE.PointLight('#FFE3B0', 16, 8, 1.3); q2.position.set(cx + s * W * .27, 2.4, -6.4); g.add(q2); });
     let i = 0; for (let x = -3.35; x < 2.3 && i < o.goods.length; x += .94) {              // little tables behind the glass, only where nothing else stands
       if (o.block(x)) continue; const b = grp(x, 0, -2.86, g); add(RB(.84, .1, .52, .04), M('#D69A5A'), 0, .78, 0, b); [-.3, .3].forEach(a => add(RB(.08, .74, .36, .02), M('#8A5527'), a, .38, 0, b));
