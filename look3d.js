@@ -2,13 +2,14 @@
    and the free models (models3d.js) of the products, dishes, plants, chairs, cars and houses, drawn with the game's own materials so they can be recoloured. */
 import { MODELS } from './models3d.js';
 
-/* a little room of light panels, seen by every material as a soft reflection (made once, no picture file) */
-export function studioEnv(THREE, RN) {
-  const sc = new THREE.Scene(), B = (c, k, w, h, x, y, z) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); sc.add(m); };
-  sc.background = new THREE.Color('#DDE3EE');
-  B('#FFFFFF', 3.2, 14, 14, 0, 9, .01); B('#FFF1DC', 4.2, 7, 6, -9, 5, 4); B('#CFE4FF', 1.8, 9, 7, 9, 3, -3); B('#FFFFFF', 1.2, 10, 5, 2, 2, 10); B('#C9AE94', .9, 16, 16, 0, -6, .01);
-  const pm = new THREE.PMREMGenerator(RN), t = pm.fromScene(sc, .05).texture; pm.dispose();
-  sc.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); return t;
+/* a soft studio light from all sides: bright from above, warm from the window side, cool from the other, a little wood colour from the floor.
+   It is worked out once into 9 numbers per colour (a light probe), so it costs the phone next to nothing (a real reflection picture made every frame half as slow again) */
+export function studioLight(THREE) {
+  const sh = new THREE.SphericalHarmonics3(), n = 1600, B = new Array(9), d = new THREE.Vector3(), c = new THREE.Color(), C = s => new THREE.Color(s), base = C('#DDE3EE');
+  const L = [[[0, 1, 0], C('#FFFFFF'), 1.5, 2], [[-.8, .45, .36], C('#FFF1DC'), 1.9, 4], [[.93, .3, -.3], C('#CFE4FF'), .8, 3], [[.2, .2, 1], C('#FFFFFF'), .5, 3], [[0, -1, 0], C('#C9A488'), .1, 2]].map(q => [new THREE.Vector3(...q[0]).normalize(), q[1], q[2], q[3]]);
+  for (let i = 0; i < n; i++) { const y = 1 - 2 * (i + .5) / n, r = Math.sqrt(1 - y * y), a = i * 2.39996; d.set(Math.cos(a) * r, y, Math.sin(a) * r); c.copy(base).multiplyScalar(y < 0 ? .75 + y * .2 : 1); L.forEach(([v, k, p, e]) => { const t = Math.max(0, d.dot(v)) ** e * p; c.r += k.r * t; c.g += k.g * t; c.b += k.b * t; });
+    THREE.SphericalHarmonics3.getBasisAt(d, B); for (let k = 0; k < 9; k++) { const w = B[k] * 4 * Math.PI / n, q = sh.coefficients[k]; q.x += c.r * w; q.y += c.g * w; q.z += c.b * w; } }
+  return new THREE.LightProbe(sh, 1);
 }
 const rnd = a => () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };          // the same picture every time
 

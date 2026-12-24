@@ -6,7 +6,7 @@
 import * as THREE from './three.module.min.js';
 import { buildPerson, buildPet, lookFor, keeperLook, randomLook } from './people3d.js';   // v17: people and pets
 import { makeFront } from './front3d.js';                                                // v43: glass fronts, the street, curtains
-import { studioEnv, makeLook, skyDraw, boards, brickDraw } from './look3d.js';                                             // v46.2: light, textures, the free models
+import { studioLight, makeLook, skyDraw, boards, brickDraw } from './look3d.js';                                             // v46.2: light, textures, the free models
 import { makeEvent } from './event3d.js';
 import { makeParty } from './party3d.js';                                                // v44: the live birthday party
 import { makeThemes } from './themes3d.js';                                              // v42: the Little one's magic themes
@@ -29,7 +29,7 @@ function rboxGeo(w, h, d, r, seg) {                     // a box with rounded ed
   return g;
 }
 const RB = (w, h, d, r) => geo('rb' + [w, h, d, r], () => rboxGeo(w, h, d, r == null ? Math.min(w, h, d) * .3 : r, R3.light ? 1 : 2));
-const finer = (r, s) => R3.light || r < .12 ? s : Math.max(s, r < .25 ? 20 : 30);                      // v46.2: bigger round shapes get more sides on full graphics
+const finer = (r, s) => R3.light || r < .12 ? s : s < 12 ? (r < .2 ? s : 14) : Math.max(s, r < .25 ? 20 : 30);                      // v46.2: bigger round shapes get more sides on full graphics
 const SPH = (r, a, b) => geo('sp' + [r, a, b], () => new THREE.SphereGeometry(r, finer(r, a || 16), Math.round(finer(r, (b || 12) * 1.5) / 1.5)));
 const CYL = (t, b, h, s, open) => geo('cy' + [t, b, h, s, open], () => new THREE.CylinderGeometry(t, b, h, (s || 18) < 10 ? s : finer(Math.max(t, b), s || 18), 1, !!open));
 const CONE = (r, h, s) => geo('co' + [r, h, s], () => new THREE.ConeGeometry(r, h, (s || 18) < 10 ? s : finer(r, s || 18)));
@@ -107,7 +107,7 @@ function drop(o) {                                       // free a baked group (
 const own = m => { m.userData.own = true; return m; };
 
 /* ---------- the engine: one renderer kept for the whole visit; the room element changes at every render() ---------- */
-let RN = null, scene, cam, sun, hemi, lampL, roomEl = null, ro = null, io = null, raf = 0, visible = true, lastT = 0, need = 2, built = {}, G = {};
+let RN = null, scene, cam, sun, hemi, probe = null, lampL, roomEl = null, ro = null, io = null, raf = 0, visible = true, lastT = 0, need = 2, built = {}, G = {};
 const anchors = [];                                     // [element, object3d, half size, offset]
 const clock = { t: 0, prev: performance.now() };
 const reduce = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -126,7 +126,7 @@ function init() {
   RN.domElement.addEventListener('webglcontextlost', e => { if (!RN || e.target !== RN.domElement) return; e.preventDefault(); R3.on = false; R3.fail = true; if (typeof render === 'function') render(); });
   scene = new THREE.Scene();
   cam = new THREE.PerspectiveCamera(30, 400 / 280, .1, 80);
-  if (!R3.light) { scene.environment = studioEnv(THREE, RN); scene.environmentIntensity = .42; }                       // v46.2: soft light from all sides, so round things look round
+  probe = null; if (!R3.light) { probe = studioLight(THREE); scene.add(probe); }                                   // v46.2: soft light from all sides, so round things look round
   hemi = new THREE.HemisphereLight('#FFFFFF', '#CDB8A6', 1.9); scene.add(hemi);
   sun = new THREE.DirectionalLight('#FFE7C4', 2.6); sun.position.set(-9, 7, 4); sun.castShadow = !R3.light;
   sun.shadow.mapSize.set(1536, 1536); Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: 1, far: 30 }); sun.shadow.radius = 9; sun.shadow.blurSamples = 16; sun.shadow.bias = -.002; scene.add(sun);
@@ -138,7 +138,7 @@ function init() {
 /* v46.2: the light of each time of day: [sky light, its colour, sun, its colour, studio light]; the light look has no studio light, so its sky light is stronger */
 const LIGHTS = { day: [.62, '#FFFFFF', 3.0, '#FFF3E2', .43, 1.7], night: [.5, '#C9C2FF', .55, '#AFC3FF', .16, .8], dinner: [.65, '#E9D8FF', .75, '#AFC3FF', .2, 1.0] };
 function lightUp(k, lamp, dist) {
-  const q = LIGHTS[k]; hemi.intensity = R3.light ? q[5] : q[0]; hemi.color.set(q[1]); sun.intensity = q[2]; sun.color.set(q[3]); scene.environmentIntensity = q[4]; lampL.intensity = lamp; lampL.distance = dist;
+  const q = LIGHTS[k]; hemi.intensity = R3.light ? q[5] : q[0]; hemi.color.set(q[1]); sun.intensity = q[2]; sun.color.set(q[3]); if (probe) probe.intensity = q[4]; lampL.intensity = lamp; lampL.distance = dist;
 }
 const kick = () => { need = Math.max(need, 2); if (!raf && R3.on) raf = requestAnimationFrame(loop); };
 R3.kick = kick;
@@ -1365,7 +1365,7 @@ function sync() {
   const opn = p.open !== false && !ROOM.edit;                 // v18: the shop is closed while the kid arranges it
   G.doorSign.material.map = G._dsOpen === opn && G.doorSign.material.map ? G.doorSign.material.map : (G._dsOpen = opn, doorSignTex(opn)); G.doorSign.material.needsUpdate = true;
   lightUp(eve ? 'night' : 'day', eve ? 12 : 3, eve ? 9 : 7);
-  if (p.open === false) { hemi.intensity *= .7; sun.intensity *= .6; scene.environmentIntensity *= .7; }
+  if (p.open === false) { hemi.intensity *= .7; sun.intensity *= .6; if (probe) probe.intensity *= .7; }
   syncKeeper(p, cs); place(keeper, keeperAt(L)); keeper.visible = true;
   if (changed) { makeGrid(p); RN.shadowMap.needsUpdate = true; }
   if (G._street) G._street.visible = ST.on; if (G.frBack) G.frBack.visible = !ST.on; if (G.lamps) G.lamps.forEach(l => { l.visible = !ST.on; });
