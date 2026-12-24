@@ -6,6 +6,7 @@
 import * as THREE from './three.module.min.js';
 import { buildPerson, buildPet, lookFor, keeperLook, randomLook } from './people3d.js';   // v17: people and pets
 import { makeFront } from './front3d.js';                                                // v43: glass fronts, the street, curtains
+import { studioLight, makeLook, skyDraw, boards, brickDraw } from './look3d.js';                                             // v46.2: light, textures, the free models
 import { makeEvent } from './event3d.js';
 import { makeParty } from './party3d.js';                                                // v44: the live birthday party
 import { makeThemes } from './themes3d.js';                                              // v42: the Little one's magic themes
@@ -28,9 +29,10 @@ function rboxGeo(w, h, d, r, seg) {                     // a box with rounded ed
   return g;
 }
 const RB = (w, h, d, r) => geo('rb' + [w, h, d, r], () => rboxGeo(w, h, d, r == null ? Math.min(w, h, d) * .3 : r, R3.light ? 1 : 2));
-const SPH = (r, a, b) => geo('sp' + [r, a, b], () => new THREE.SphereGeometry(r, a || 16, b || 12));
-const CYL = (t, b, h, s, open) => geo('cy' + [t, b, h, s, open], () => new THREE.CylinderGeometry(t, b, h, s || 18, 1, !!open));
-const CONE = (r, h, s) => geo('co' + [r, h, s], () => new THREE.ConeGeometry(r, h, s || 18));
+const finer = (r, s) => R3.light || r < .12 ? s : s < 12 ? (r < .2 ? s : 14) : Math.max(s, r < .25 ? 20 : 30);                      // v46.2: bigger round shapes get more sides on full graphics
+const SPH = (r, a, b) => geo('sp' + [r, a, b], () => new THREE.SphereGeometry(r, finer(r, a || 16), Math.round(finer(r, (b || 12) * 1.5) / 1.5)));
+const CYL = (t, b, h, s, open) => geo('cy' + [t, b, h, s, open], () => new THREE.CylinderGeometry(t, b, h, (s || 18) < 10 ? s : finer(Math.max(t, b), s || 18), 1, !!open));
+const CONE = (r, h, s) => geo('co' + [r, h, s], () => new THREE.ConeGeometry(r, h, (s || 18) < 10 ? s : finer(r, s || 18)));
 const TOR = (r, t, a, b, arc) => geo('to' + [r, t, a, b, arc], () => new THREE.TorusGeometry(r, t, a || 8, b || 24, arc || Math.PI * 2));
 const CAP = (r, l, a, b) => geo('ca' + [r, l, a, b], () => new THREE.CapsuleGeometry(r, l, a || 4, b || 12));
 const MC = new Map();
@@ -50,21 +52,22 @@ function fitText(g, txt, maxW, size, weight) { let s = size; g.font = (weight ||
 
 /* merge the meshes of a group (not its moving parts) into one mesh with vertex colours: few draw calls on phones */
 const VSTD = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8, metalness: 0 });
+let VBRICK = null;                                       // v46.2: the same, with bricks drawn on it (made when a wall asks for it)
 const VGLOW = new THREE.MeshBasicMaterial({ vertexColors: true });
 const VSTD2 = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8, metalness: 0, side: THREE.DoubleSide });   // hair and clothes that are open shells
 function bake(root, shadow) {
   root.updateMatrixWorld(true);
-  const inv = root.matrixWorld.clone().invert(), lists = { s: [], g: [], d: [] }, dead = [];
+  const inv = root.matrixWorld.clone().invert(), lists = { s: [], g: [], d: [], b: [] }, dead = [];
   const walk = o => o.children.slice().forEach(c => {
     if (c.isGroup && c.userData.part) { bake(c, shadow); return; }
     if (c.isMesh && !c.material.map && !c.material.transparent && !c.material.userData.keep && !c.material.wireframe && !c.material.vertexColors) {
-      lists[c.material.isMeshBasicMaterial ? 'g' : c.material.side === THREE.DoubleSide ? 'd' : 's'].push([c.geometry, c.material.color, inv.clone().multiply(c.matrixWorld)]); dead.push(c);
+      lists[c.material.userData.brick ? 'b' : c.material.isMeshBasicMaterial ? 'g' : c.material.side === THREE.DoubleSide ? 'd' : 's'].push([c.geometry, c.material.color, inv.clone().multiply(c.matrixWorld)]); dead.push(c);
     }
     walk(c);
   });
   walk(root);
   dead.forEach(c => c.parent.remove(c));
-  for (const k of ['s', 'd', 'g']) {
+  for (const k of ['s', 'd', 'g', 'b']) {
     const L = lists[k]; if (!L.length) continue;
     let n = 0; const parts = L.map(([g, c, m]) => { const q = g.index ? g.toNonIndexed() : g; n += q.attributes.position.count; return [q, c, m, q !== g]; });
     const P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3), v = new THREE.Vector3(), nm = new THREE.Matrix3();
@@ -80,7 +83,9 @@ function bake(root, shadow) {
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3));
     g.computeBoundingSphere(); g.userData.own = true;
-    const mesh = new THREE.Mesh(g, k === 's' ? VSTD : k === 'd' ? VSTD2 : VGLOW); mesh.castShadow = shadow !== false && k !== 'g'; mesh.receiveShadow = k !== 'g'; root.add(mesh);
+    if (k === 'b') { const U = new Float32Array(n * 2); for (let i = 0; i < n; i++) { const top = Math.abs(N[i * 3 + 1]) > .7; U[i * 2] = (!top && Math.abs(N[i * 3]) > .7 ? P[i * 3 + 2] : P[i * 3]) / 1.0; U[i * 2 + 1] = (top ? P[i * 3 + 2] : P[i * 3 + 1]) / .84; } g.setAttribute('uv', new THREE.BufferAttribute(U, 2));
+      if (!VBRICK) { const t = tex(256, 256, brickDraw); t.wrapS = t.wrapT = THREE.RepeatWrapping; VBRICK = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .92, map: t }); } }
+    const mesh = new THREE.Mesh(g, k === 's' ? VSTD : k === 'd' ? VSTD2 : k === 'b' ? VBRICK : VGLOW); mesh.castShadow = shadow !== false && k !== 'g'; mesh.receiveShadow = k !== 'g'; root.add(mesh);
   }
   return root;
 }
@@ -102,7 +107,7 @@ function drop(o) {                                       // free a baked group (
 const own = m => { m.userData.own = true; return m; };
 
 /* ---------- the engine: one renderer kept for the whole visit; the room element changes at every render() ---------- */
-let RN = null, scene, cam, sun, hemi, lampL, roomEl = null, ro = null, io = null, raf = 0, visible = true, lastT = 0, need = 2, built = {}, G = {};
+let RN = null, scene, cam, sun, hemi, probe = null, lampL, roomEl = null, ro = null, io = null, raf = 0, visible = true, lastT = 0, need = 2, built = {}, G = {};
 const anchors = [];                                     // [element, object3d, half size, offset]
 const clock = { t: 0, prev: performance.now() };
 const reduce = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -115,26 +120,33 @@ function init() {
     R3.light = pref() === 'light' || (pref() === 'auto' && !!(weak() || R3.autoLight));
     RN = new THREE.WebGLRenderer({ antialias: !R3.light, alpha: false, powerPreference: 'low-power', stencil: true });   // v34: the stencil shows the warehouse only through its doorway
   } catch (e) { R3.fail = true; return false; }
-  RN.outputColorSpace = THREE.SRGBColorSpace; RN.toneMapping = THREE.ACESFilmicToneMapping; RN.toneMappingExposure = 1;
+  RN.outputColorSpace = THREE.SRGBColorSpace; RN.toneMapping = THREE.NeutralToneMapping; RN.toneMappingExposure = 1.02;
   RN.shadowMap.enabled = !R3.light; RN.shadowMap.type = THREE.VSMShadowMap; RN.shadowMap.autoUpdate = false;
   RN.domElement.className = 'r3c';
   RN.domElement.addEventListener('webglcontextlost', e => { if (!RN || e.target !== RN.domElement) return; e.preventDefault(); R3.on = false; R3.fail = true; if (typeof render === 'function') render(); });
   scene = new THREE.Scene();
   cam = new THREE.PerspectiveCamera(30, 400 / 280, .1, 80);
-  hemi = new THREE.HemisphereLight('#FFFFFF', '#B89A80', 1.9); scene.add(hemi);
+  probe = null; if (!R3.light) { probe = studioLight(THREE); scene.add(probe); }                                   // v46.2: soft light from all sides, so round things look round
+  hemi = new THREE.HemisphereLight('#FFFFFF', '#CDB8A6', 1.9); scene.add(hemi);
   sun = new THREE.DirectionalLight('#FFE7C4', 2.6); sun.position.set(-9, 7, 4); sun.castShadow = !R3.light;
-  sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: 1, far: 30 }); sun.shadow.radius = 8; sun.shadow.blurSamples = 12; sun.shadow.bias = -.002; scene.add(sun);
+  sun.shadow.mapSize.set(1536, 1536); Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: 1, far: 30 }); sun.shadow.radius = 9; sun.shadow.blurSamples = 16; sun.shadow.bias = -.002; scene.add(sun);
   lampL = new THREE.PointLight('#FFD8A0', 4, 7, 1.5); lampL.position.set(-.8, 4.1, -1.3); scene.add(lampL);
   document.addEventListener('visibilitychange', () => { visible = !document.hidden; if (visible) kick(); });
   window.addEventListener('resize', () => setTimeout(() => { if (R3.on && R3.refit) R3.refit(); }, 60));     // the full view scales the room (--fs): draw it sharp
   return true;
 }
+/* v46.2: the light of each time of day: [sky light, its colour, sun, its colour, studio light]; the light look has no studio light, so its sky light is stronger */
+const LIGHTS = { day: [.62, '#FFFFFF', 3.0, '#FFF3E2', .43, 1.7], night: [.5, '#C9C2FF', .55, '#AFC3FF', .16, .8], dinner: [.65, '#E9D8FF', .75, '#AFC3FF', .2, 1.0] };
+function lightUp(k, lamp, dist) {
+  const q = LIGHTS[k]; hemi.intensity = R3.light ? q[5] : q[0]; hemi.color.set(q[1]); sun.intensity = q[2]; sun.color.set(q[3]); if (probe) probe.intensity = q[4]; lampL.intensity = lamp; lampL.distance = dist;
+}
 const kick = () => { need = Math.max(need, 2); if (!raf && R3.on) raf = requestAnimationFrame(loop); };
 R3.kick = kick;
 
 /* ---------- the room shell ---------- */
-const sky = () => tex(4, 256, (g, w, h) => { const e = isEve(), gr = g.createLinearGradient(0, 0, 0, h);
-  (e ? [[0, '#1E2A5A'], [.5, '#3B4A8C'], [.85, '#E9A67A'], [1, '#F6C99B']] : [[0, '#4FA3F7'], [.45, '#9FD4FF'], [.8, '#FFE3B8'], [1, '#FFF1DC']]).forEach(([o, c]) => gr.addColorStop(o, c)); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+const skyShape = () => { const w = roomEl ? roomEl.clientWidth || 4 : 4, h = roomEl ? roomEl.clientHeight || 3 : 3; return w > h * 1.25 ? 'w' : h > w * 1.25 ? 't' : 's'; };
+const sky = () => { const k = skyShape(), W = k === 't' ? 512 : 1024, H = k === 'w' ? 512 : 1024; const t = tex(W, H, (g, w, h) => skyDraw(g, w, h, isEve())); t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; G._bgk = k + isEve(); return t; };   // v46.2: with clouds
+const bgNow = () => { if (G._bg && G._bgk === skyShape() + isEve()) return G._bg; if (G._bg) G._bg.dispose(); return G._bg = sky(); };
 function pattern(kind, base, w, h, rep) {
   const t = tex(256, 256, (g, W, H) => { g.fillStyle = base; g.fillRect(0, 0, W, H); const d = shade(base, .9);
     if (kind === 'stripes') { g.fillStyle = d; for (let x = 0; x < W; x += 64) g.fillRect(x, 0, 32, H); }
@@ -145,8 +157,8 @@ function pattern(kind, base, w, h, rep) {
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]); return t;
 }
 function floorTex(kind, a, b) {
-  const t = tex(512, 512, (g, w, h) => { g.fillStyle = a; g.fillRect(0, 0, w, h);
-    if (kind === 'wood') for (let y = 0; y < h; y += 64) { g.fillStyle = (y / 64) % 2 ? shade(a, .94) : a; g.fillRect(0, y, w, 64); g.fillStyle = 'rgba(90,50,20,.22)'; g.fillRect(0, y, w, 3); g.fillRect(((y * 7) % 384) + 64, y, 3, 64); }
+  const t = tex(kind === 'wood' && !R3.light ? 1024 : 512, kind === 'wood' && !R3.light ? 1024 : 512, (g, w, h) => { g.fillStyle = a; g.fillRect(0, 0, w, h);
+    if (kind === 'wood' && !R3.light) boards(g, w, h, a, shade); else if (kind === 'wood') for (let y = 0; y < h; y += 64) { g.fillStyle = (y / 64) % 2 ? shade(a, .94) : a; g.fillRect(0, y, w, 64); g.fillStyle = 'rgba(90,50,20,.22)'; g.fillRect(0, y, w, 3); g.fillRect(((y * 7) % 384) + 64, y, 3, 64); }
     if (kind === 'checker') { g.fillStyle = b; for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) if ((x + y) % 2) g.fillRect(x * 64, y * 64, 64, 64); }
     if (kind === 'tiles' || kind === 'stone') { g.strokeStyle = b; g.lineWidth = 8; const s = kind === 'tiles' ? 128 : 96; for (let i = 0; i <= w; i += s) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, h); g.moveTo(0, i); g.lineTo(w, i); g.stroke(); } }
     if (kind === 'marble') { g.strokeStyle = b; g.lineWidth = 3; for (let i = 0; i < 14; i++) { g.beginPath(); g.moveTo(Math.sin(i * 7) * 256 + 256, 0); g.bezierCurveTo(i * 40, 200, 500 - i * 30, 300, Math.cos(i * 3) * 256 + 256, 512); g.stroke(); } g.lineWidth = 4; for (let i = 0; i <= w; i += 256) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, h); g.moveTo(0, i); g.lineTo(w, i); g.stroke(); } } });
@@ -170,7 +182,7 @@ function themeCorners(p) {                              // up to two free corner
 let FRONT3 = null;
 let PARTY3 = null;                                         // v44: the live birthday party (party3d.js)
 const party3 = () => PARTY3 = PARTY3 || makeParty({ THREE, scene, grp, add, own, M, GLOW, RB, SPH, CYL, CONE, person, drop, light: () => R3.light, reduce, blink });
-const front3 = () => FRONT3 = FRONT3 || makeFront({ THREE, geo, grp, add, part, own, M, GLOW, RB, SPH, CYL, tex, plane, shade, signPlane, STAR, light: () => R3.light });
+const front3 = () => FRONT3 = FRONT3 || makeFront({ THREE, geo, grp, add, part, own, M, GLOW, RB, SPH, CYL, tex, plane, shade, signPlane, STAR, light: () => R3.light, look: LOOK });
 const glassOn = p => typeof frontOf === 'function' && feat(p, 'room') && frontOf(p).on && !shopTheme(p) ? frontOf(p) : null;      // a magic theme paints the wall instead
 const lgGlass = p => typeof winOf === 'function' && p.lg && p.lg.own && winOf(p).on && !(isTod(p) && themeOf(lgDec(p).th)) ? winOf(p) : null;
 const ST = { on: false, t: 0, ps: [], key: '' };         // the look from the street, the people who walk by
@@ -178,7 +190,7 @@ function goodsOf(p) {                                    // what stands in the s
   return frontGoods(p).map(x => g => { if (x.img) { const c = '#' + new THREE.Color().setHSL((hash(x.id) % 360) / 360, .65, .62).getHexString(); add(RB(.6, .66, .34, .08), M(c), 0, .33, 0, g);
       const cv = document.createElement('canvas'); cv.width = cv.height = 128; const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; const q = new THREE.Mesh(geo('plfrg', () => new THREE.PlaneGeometry(.48, .48)), own(new THREE.MeshStandardMaterial({ map: tx, roughness: .7 }))); q.position.set(0, .35, .175); g.add(q);
       const im = new Image(); im.onload = () => { const m = Math.min(im.width, im.height); cv.getContext('2d').drawImage(im, (im.width - m) / 2, (im.height - m) / 2, m, m, 0, 0, 128, 128); tx.needsUpdate = true; kick(); }; im.src = photoUrl(x); }
-    else { const b = grp(0, 0, 0, g); b.scale.setScalar(x.fig != null ? 1.25 : 1.5); if (x.fig != null) FIG(b, x); else (TOY[x.cat] || TOY.other)(b, '#' + new THREE.Color().setHSL((hash(x.id) % 360) / 360, .65, .62).getHexString()); } });
+    else { const b = grp(0, 0, 0, g); b.scale.setScalar(x.fig != null ? 1.25 : 1.5); if (x.fig != null) FIG(b, x); else (TOY[x.cat] || TOY.other)(b, '#' + new THREE.Color().setHSL((hash(x.id) % 360) / 360, .65, .62).getHexString(), x); } });
 }
 function buildStreet(p, cs) {                            // only while the kid looks from the street
   const g = grp(), F = frontOf(p), L = layout(p), bx = Object.keys(L.lay).filter(k => !['wall', 'rug', 'shelf'].includes(L.items[k])).map(k => layBox(L.items[k], L.lay[k])).filter(Boolean);
@@ -243,6 +255,12 @@ function buildShell(p, cs) {
       a.forEach((w, i) => { fitText(q, w, W - 50, 84); q.fillText(w, W / 2, H / 2 + (i - (a.length - 1) / 2) * 92 + 4); }); }), hg); own(eo.material); eo.position.set(-.64, 1.72, .07);
     signPlane(sd, 1.4, .38, '🏬 ' + t('whT'), '#264653', '#FFFFFF', 0, 2.85, .08); G.whDoor = grp(0, 1.2, .1, sd); G.whDoor.userData.part = true;
   } else { G.whDoor = null; G.whLeaf = null; G.whPeek = null; }
+  if (!R3.light) {                                       // v46.2: soft shadows where the walls and the floor meet, a skirting board and a rail
+    const xa = -4.1, xb = LAY.x1 + .05, za = -3.08, zb = LAY.z1 - .1, y = .014, H = 4.45, e = .012, L = [[[xa, y, za], [xb, y, za], [0, 0, .75], GF ? .7 : 1], [[xa, y, za], [xa, y, gap ? gap[0] : zb], [.75, 0, 0]]]; if (gap) L.push([[xa, y, gap[1]], [xa, y, zb], [.75, 0, 0]]);
+    L.push([[xa + .06, .02, za + e], [xa + .06, H, za + e], [.8, 0, 0], .8], [[xa + e, .02, za + .06], [xa + e, H, za + .06], [0, 0, .8], .8]); LOOK.seams(g, L);
+    if (!TH) { const sk = M(shade(wall, 1.08)), sk2 = M(shade(wall2, 1.08)); if (!GF) add(RB(W + .1, .14, .1, .02), sk, cx + .1, .07, -3.04, g); zs(z0, z1).forEach(([a, b]) => add(RB(.1, .14, b - a, .02), sk2, -4.04, .07, (a + b) / 2, g));
+      if (!r.dado) { if (!GF) add(RB(W + .1, .07, .1, .02), sk, cx + .1, .92, -3.04, g); zs(z0, z1).forEach(([a, b]) => add(RB(.1, .07, b - a, .02), sk2, -4.04, .92, (a + b) / 2, g)); } }
+  }
   // floor with its pattern
   const ftx = floorTex(r.floor || 'wood', fl, fl2); ftx.repeat.set(ftx.repeat.x * kw, ftx.repeat.y * kd);
   const ft = own(new THREE.MeshStandardMaterial({ color: '#fff', roughness: .85, map: ftx }));
@@ -294,11 +312,13 @@ function buildFurniture(p, cs, L) {
     add(CYL(.22, .22, .06, 18), M('#FFC300'), 0, 2.45, 0, b).rotation.x = Math.PI / 2; const pc = plane(.3, .3, tex(64, 64, (q, w, h) => { q.fillStyle = '#C1121F'; q.font = '900 44px ' + FONT; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText('%', w / 2, h / 2 + 3); }), b); own(pc.material); pc.position.set(0, 2.45, .04); }
   const ct = P(grp(0, 0, 0, g)); G.counter = ct; place(ct, poseOf(L, 'counter')); ct.userData.lk = 'counter';
   add(RB(2.6, 1.1, 1.0, .2), W.body, 0, .55, .25, ct); add(RB(2.8, .14, 1.15, .07), W.light, 0, 1.16, .25, ct);
+  if (!R3.light) { [-.84, 0, .84].forEach(x => { add(RB(.74, .7, .05, .05), W.light, x, .56, .745, ct); add(RB(.6, .56, .05, .04), W.body, x, .56, .765, ct); }); add(RB(2.64, .12, 1.05, .03), W.frame, 0, .06, .25, ct); }   // v46.2: panels and a plinth
   const reg = grp(1.0, 1.23, .25, ct); G.reg = reg;
   add(RB(.6, .38, .5, .12), M('#334155'), 0, .19, 0, reg); add(geo('regscr', () => new THREE.BoxGeometry(.32, .12, .02)), GLOW('#9FF2D0'), 0, .27, .26, reg); add(RB(.5, .06, .2, .03), M('#FFC300'), 0, .02, .32, reg);
   add(RB(1.2, .35, .8, .08), W.frame, -.3, .175, -.8, ct);              // the step the keeper stands on
   [eqOf(p, 'counter'), eqOf(p, 'counter', 1)].filter(Boolean).forEach((d, i) => { const s = grp(-1.15 + i * .55, 1.23, .5, ct); (DESK[d.id] || DESK.counter_gift)(s); });   // desk things
   if (evt) garland3(ct, [-1.35, 1.12, .83], [1.25, 1.12, .83], th, 6);
+  if (!R3.light) { LOOK.under(side, .15, 0, .95, 2.9); LOOK.under(ct, 0, .25, 2.75, 1.15); LOOK.under(ct, -.3, -.8, 1.3, .9); if (!ROOM.edit) mergeMapped(g, LOOK.SOFT); }
   if (R3.light) [[sh, 0, .05, 2.6, .9], [side, .15, 0, .9, 2.8], [ct, 0, .25, 2.9, 1.3]].forEach(([o, x, z, w, d]) => { const b = new THREE.Mesh(BLOB, BLOBM); b.rotation.x = -Math.PI / 2; b.scale.set(w, d, 1); b.position.set(x, .011, z); o.add(b); });   // light look: soft shadows under the furniture
   // the door (fixed on the back wall) swings on its hinge
   const dc = col(cs.door || '#14B8A6');
@@ -364,6 +384,8 @@ function animKids(T) {
     else if (q.kind === 'pit') { o.position.y = .1 + Math.abs(Math.sin(t * 4)) * .18; o.rotation.y = Math.sin(t * .9) * .8; }
     else { o.position.y = Math.abs(Math.sin(t * 5)) * .12; o.rotation.y = t * .7; } });
 }
+/* v46.2: the free models (look3d.js) stand in for the simple shapes on full graphics */
+const LOOK = makeLook({ THREE, geo, M, GLOW, grp, add, shade, tex, light: () => R3.light });
 const TOY = {
   toys: (g, c) => { add(SPH(.2, 14, 12), M(c), 0, .18, 0, g); add(SPH(.15, 14, 12), M(c), 0, .45, 0, g); [-1, 1].forEach(s => add(SPH(.06, 8, 6), M(c), s * .11, .57, 0, g)); add(SPH(.06, 8, 6), M('#FFE7C7'), 0, .42, .13, g); },
   books: (g, c) => { [[c, .38], ['#FFD23F', .46], ['#3DDC84', .34], ['#FF4D6D', .42]].forEach(([k, h], i) => add(RB(.1, h, .32, .03), M(k), -.16 + i * .11, h / 2, 0, g)); },
@@ -405,6 +427,8 @@ const PLANT = {
     for (let i = 0; i < 7; i++) { const l = grp(0, 1.85, 0, g); l.rotation.y = i / 7 * Math.PI * 2; const c = add(CONE(.12, .9, 6), M('#2A9D8F'), 0, 0, .42, l); c.rotation.x = Math.PI / 2 + .45; c.scale.set(1, 1, .25); } },
   plant_blossom: g => { add(CYL(.3, .24, .35, 14), M('#C98B5E'), 0, .17, 0, g); add(CYL(.07, .1, 1.2, 8), M('#8B5A2B'), 0, .9, 0, g); [[0, 1.7, 0, .55], [-.35, 1.5, .1, .38], [.35, 1.55, -.05, .4], [0, 1.45, .35, .35]].forEach(([x, y, z, r]) => add(SPH(r, 14, 10), M('#F9A8D4'), x, y, z, g)); [[.2, 1.95, .2], [-.3, 1.75, .3], [.4, 1.6, .3]].forEach(([x, y, z]) => add(SPH(.07, 6, 4), M('#FFFFFF'), x, y, z, g)); },
 };
+for (const [set, by] of [[PLANT, LOOK.PLANTS], [DESK, LOOK.DESKS]]) for (const k in by) { const was = set[k]; set[k] = g => R3.light ? was(g) : by[k](g); }
+for (const [k, any] of [['food', LOOK.ANYF], ['cold', LOOK.ANYC]]) { const was = TOY[k]; TOY[k] = (g, c, x) => R3.light ? was(g, c) : LOOK.goods(g, x, any, hash); }
 const EV3 = makeEvent({ THREE, geo, M, GLOW, add, grp, RB, SPH, CYL, CONE, TOR, CAP, lantern }); Object.assign(PLANT, EV3.PLANT); Object.assign(DESK, EV3.DESK);   // v46: the prizes of the events
 /* the big pine dressed for the event (same choice as the 2D room: winter, ramadan, eid, spring, summer, autumn, party, none) */
 function pine(g, th) {
@@ -465,7 +489,7 @@ const STAND = ['clock', 'lamp', 'books', 'globe'].slice(1);   // the lamp, books
 
 /* ---------- people (v17): built by people3d.js from a saved look, then baked here like the rest of the room ---------- */
 const BLOB = new THREE.CircleGeometry(.5, 20), BLOBM = new THREE.MeshBasicMaterial({ color: '#5a3a20', transparent: true, opacity: .18, depthWrite: false });
-function blobOf(o, sx, sz) { const b = new THREE.Mesh(BLOB, BLOBM); b.rotation.x = -Math.PI / 2; b.scale.set(sx, sz, 1); b.position.y = .012; o.add(b); }
+function blobOf(o, sx, sz) { if (!R3.light) { LOOK.round(o, sx, sz); return; } const b = new THREE.Mesh(BLOB, BLOBM); b.rotation.x = -Math.PI / 2; b.scale.set(sx, sz, 1); b.position.y = .012; o.add(b); }
 function person(look, opt) {
   const k = buildPerson(look, opt);
   k.traverse(c => { if (c.isMesh && c.material.map && !c.material.userData.keep) own(c.material); });   // v22: pattern pictures are shared (kept)   // the keeper's badge picture is freed with the keeper
@@ -644,8 +668,9 @@ function buildExtra(p, cs, L) {
   const g = grp(), W = wood(cs), P = ROOM.edit ? part : (o => o);
   G.kp = [];
   furnOn(p).forEach(f => { const k = f[0]; if (!L.lay[k] || !FMODEL[k]) return; const o = P(grp(0, 0, 0, g)); o.userData.lk = k; place(o, poseOf(L, k)); FMODEL[k](o, W, p);
+    if (!R3.light) { const b = layBoxR(LFOOT[k].b, 0, 0, 0); LOOK.under(o, (b[0] + b[2]) / 2, (b[1] + b[3]) / 2, b[2] - b[0], b[3] - b[1]); }
     if (R3.light) { const b = layBoxR(LFOOT[k].b, 0, 0, 0), q = new THREE.Mesh(BLOB, BLOBM); q.rotation.x = -Math.PI / 2; q.scale.set(b[2] - b[0] + .2, b[3] - b[1] + .2, 1); q.position.set((b[0] + b[2]) / 2, .011, (b[1] + b[3]) / 2); o.add(q); } });
-  bake(g); return g;
+  if (!R3.light && !ROOM.edit) mergeMapped(g, LOOK.SOFT); bake(g); return g;
 }
 
 function buildProducts(p, LO) {
@@ -673,7 +698,7 @@ function buildProducts(p, LO) {
         const cu = [(k % 8) * .125, 1 - (Math.floor(k / 8) + 1) * .125, .125, .125], f = new THREE.Mesh(uvPlane(.4, .4, cu), phM); f.position.set(0, .3, .155); b.add(f);
         const img = new Image(); img.onload = () => { const q = atlas.getContext('2d'), X = (k % 8) * 128, Y = Math.floor(k / 8) * 128, m = Math.min(img.width, img.height);
           q.drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, X, Y, 128, 128); aTex.needsUpdate = true; kick(); }; img.src = photoUrl(x);
-      } else { const b = grp(0, 0, 0, s); b.scale.setScalar(o.s); if (x.fig != null) FIG(b, x); else (TOY[x.cat] || TOY.other)(b, c); }   // v37: a little one's figurines
+      } else { const b = grp(0, 0, 0, s); b.scale.setScalar(o.s); if (x.fig != null) FIG(b, x); else (TOY[x.cat] || TOY.other)(b, c, x); }   // v37: a little one's figurines
     }
     if (typeof isTod === 'function' && isTod(S.cur)) { slots.push([x.id, s, o.side]); return; }          // v37: no prices for little ones
     const lb = new THREE.Mesh(uvPlane(.5, .125, lab.cells[n]), labM); lb.position.set(o.lip[0], o.lip[1], o.lip[2]); lb.rotation.y = o.lip[3]; if (o.ls) lb.scale.setScalar(o.ls); o.g.add(lb);
@@ -709,7 +734,7 @@ function buildDecor(p, cs, L) {
   // floor things: plants, pets' homes (pets themselves walk)
   floorThings(p).forEach(f => { if (f.d.slot === 'pet' && !f.home) return; const lo = L.lay[f.k]; if (!lo) return; const x = lo.x, z = lo.z, o = { k: f.k, x, z, d: f.d, home: f.home, pine: f.d.id === 'plant_pine' }; fl.push(o);
     if (f.home) { const h = at(f.k, P(grp(0, 0, 0, g))); nestModel(f.d.id, h); anchorsOut['f:' + f.k] = h; }
-    else if (f.d.slot === 'plant') { const h = at(f.k, P(grp(0, 0, 0, g))); anchorsOut['f:' + f.k] = h; if (o.pine) { const tr = part(grp(0, 0, 0, h)); pine(tr, treeTheme(p)); G.tree = tr; } else (PLANT[f.d.id] || PLANT.plant_pot)(h); } });
+    else if (f.d.slot === 'plant') { const h = at(f.k, P(grp(0, 0, 0, g))); anchorsOut['f:' + f.k] = h; if (!R3.light) LOOK.round(h, .62, .62); if (o.pine) { const tr = part(grp(0, 0, 0, h)); pine(tr, treeTheme(p)); G.tree = tr; } else (PLANT[f.d.id] || PLANT.plant_pot)(h); } });
   // aquarium (front right) and the parrot's cage by the door
   if (p.eq.aqua && L.lay.aqua) { const a = at('aqua', P(grp(0, 0, 0, g))); anchorsOut.aqua = a; const dirty = aquaDirty(p);
     add(RB(1.5, .7, .8, .08), M(col(cs.w3 || '#14B8A6')), 0, .35, 0, a); add(geo('aqsand', () => new THREE.BoxGeometry(1.4, .1, .7)), M('#F4D58D'), 0, .75, 0, a);
@@ -746,6 +771,7 @@ function buildWh(p, cs) {
   const fl = floorTex('tiles', '#D9D4CC', '#C9C3BA'); fl.repeat.set(4, 3);
   add(RB(8.5, .6, 6.5, .3), M('#B8B0A4'), 0, -.3, 0, g);
   const f = new THREE.Mesh(geo('plwhf', () => new THREE.PlaneGeometry(8, 6)), own(new THREE.MeshStandardMaterial({ map: fl, roughness: .9 }))); f.rotation.x = -Math.PI / 2; f.position.y = .004; f.receiveShadow = true; g.add(f);
+  if (!R3.light) LOOK.seams(g, [[[-3.98, .012, -2.98], [4, .012, -2.98], [0, 0, .7]], [[-3.98, .012, -2.98], [-3.98, .012, 2.9], [.7, 0, 0]], [[-3.94, .02, -2.98], [-3.94, 4.1, -2.98], [.7, 0, 0], .8], [[-3.99, .02, -2.94], [-3.99, 4.1, -2.94], [0, 0, .7], .8]]);
   const wt = pattern('panels', '#E8E1D5', 9, 4.4, [5, 1]), wm = own(new THREE.MeshStandardMaterial({ color: '#fff', roughness: .9, map: wt }));
   // v27: the back wall has a real opening for the delivery door (x 1.45..4.05, up to 2.75 m), so the truck can be seen behind it
   add(RB(5.7, 4.2, .3, .15), M('#E8E1D5'), -1.4, 2.1, -3.15, g); add(RB(.2, 4.2, .3, .05), M('#E8E1D5'), 4.15, 2.1, -3.15, g); add(RB(2.6, 1.45, .3, .05), M('#E8E1D5'), 2.75, 3.475, -3.15, g);
@@ -862,12 +888,14 @@ function buildLounge(p) {
   (LF ? [] : [-2.9, -1.2]).forEach(z => { const w = grp(-4.03, 1.9, z + .9, g); w.rotation.y = Math.PI / 2;                                   // windows on the left wall
     add(geo('pllgw', () => new THREE.PlaneGeometry(1.3, 1.3)), own(new THREE.MeshBasicMaterial({ color: eve ? '#3B4A8C' : '#BDE6FF' })), 0, 0, .01, w);
     [[0, .69, 1.5, .1], [0, -.69, 1.6, .14], [-.7, 0, .1, 1.45], [.7, 0, .1, 1.45], [0, 0, .06, 1.3]].forEach(([x, y, ww, hh]) => add(RB(ww, hh, .1, .02), M('#FFFFFF'), x, y, .04, w)); });
+  if (!R3.light) { const y = .012, k = LF ? .6 : 1; LOOK.seams(g, [[[-4.04, y, -3.04], [X1, y, -3.04], [0, 0, .7]], [[-4.04, y, -3.04], [-4.04, y, 3], [.7, 0, 0], k], [[-3.98, .02, -3.03], [-3.98, 4.15, -3.03], [.7, 0, 0], .8], [[-4.03, .02, -2.98], [-4.03, 4.15, -2.98], [0, 0, .7], .8]]); LOOK.under(g, -2.3, -2.15, 2.9, .8); }
   // the counter with the pastry window and the drinks machine; shelves with cups behind it
   const c = grp(-2.3, 0, -2.15, g); G.lgCounter = c;
   add(RB(2.9, 1.0, .7, .06), M('#8B5A33'), 0, .5, 0, c); add(RB(3.0, .08, .8, .03), M('#F2E8CF'), 0, 1.04, 0, c); add(RB(2.7, .7, .04, .02), M('#A9744A'), 0, .5, .36, c);
   const pv = grp(.65, 1.08, 0, c); add(RB(1.3, .04, .62, .02), M('#FFFFFF'), 0, .02, 0, pv);
   const gw = add(RB(1.3, .55, .62, .04), own(new THREE.MeshStandardMaterial({ color: '#DFF6FF', transparent: true, opacity: .28, roughness: .05 })), 0, .3, 0, pv); gw.material.userData.keep = true;
-  [[-.4, '#E9B872', 'cr'], [-.05, '#F4A3B5', 'ck'], [.3, '#7B4B2A', 'ck'], [.45, '#E9B872', 'cr']].forEach(([x, cl, k], i) => { if (k === 'cr') { const o = add(CAP(.07, .16, 3, 8), M(cl), x, .12, i % 2 ? .12 : -.08, pv); o.rotation.z = Math.PI / 2; } else { add(CYL(.14, .14, .14, 14), M(cl), x, .1, -.05, pv); add(CYL(.145, .145, .03, 14), M('#FFFFFF'), x, .18, -.05, pv); add(SPH(.035, 8, 6), M('#E63946'), x, .21, -.05, pv); } });
+  if (!R3.light) LOOK.pastries(pv);
+  else [[-.4, '#E9B872', 'cr'], [-.05, '#F4A3B5', 'ck'], [.3, '#7B4B2A', 'ck'], [.45, '#E9B872', 'cr']].forEach(([x, cl, k], i) => { if (k === 'cr') { const o = add(CAP(.07, .16, 3, 8), M(cl), x, .12, i % 2 ? .12 : -.08, pv); o.rotation.z = Math.PI / 2; } else { add(CYL(.14, .14, .14, 14), M(cl), x, .1, -.05, pv); add(CYL(.145, .145, .03, 14), M('#FFFFFF'), x, .18, -.05, pv); add(SPH(.035, 8, 6), M('#E63946'), x, .21, -.05, pv); } });
   const mc = grp(-.75, 1.08, -.05, c); add(RB(.7, .62, .45, .06), M('#C1121F'), 0, .31, 0, mc); add(RB(.6, .1, .3, .03), M('#D1D5DB', { metalness: .6, roughness: .3 }), 0, .66, 0, mc);
   [-.15, .15].forEach(x => { add(CYL(.035, .035, .12, 8), M('#9CA3AF', { metalness: .7, roughness: .3 }), x, .2, .25, mc); add(CYL(.06, .05, .1, 12), M('#FFFFFF'), x, .07, .26, mc); });
   [[-1.25, '#F4A261'], [-1.05, '#2A9D8F']].forEach(([x, cl]) => { add(CYL(.09, .09, .3, 12), own(new THREE.MeshStandardMaterial({ color: cl, transparent: true, opacity: .75 })), x, 1.23, .05, c).material.userData.keep = true; add(CYL(.095, .095, .04, 12), M('#9CA3AF'), x, 1.4, .05, c); });
@@ -876,19 +904,23 @@ function buildLounge(p) {
   if (terr) front3().terrace(g, { x: X1 + .125, w: Q.tw - .25, k: dc.ter, eve });                      // v30 (v35: it moves and grows with the lounge; v46.1: closed to the street)
   const party = typeof lgPartyOn === 'function' && lgPartyOn(p), th = party ? 'birthday' : evtTheme(p);       // v36: the party day dresses the room (and the piano)
   G.lgTabs = LG_T3.map(([x, z], i) => { const tb = part(grp(x, 0, z, g)), cl = dc.cloth || ['#FFFFFF', '#FDE2E4', '#E0F2F1', '#FFF3C4', '#FFFFFF', '#FFF3C4'][i % 6];
+    if (!R3.light) LOOK.MD('Table_RoundSmall', tb, { h: .78, tint: { Wood: '#A06A3C' } }); else { add(CYL(.06, .08, .72, 10), M('#5B3A23'), 0, .38, 0, tb); add(CYL(.3, .32, .04, 16), M('#5B3A23'), 0, .02, 0, tb); }
     add(CYL(.56, .56, .06, 24), M('#B7794A'), 0, .76, 0, tb); { const K = (party && lgPartyTabs().includes(i)) ? 'party' : (dc.cov || [])[i]; if (K) { add(CYL(.64, .64, .02, 32), own(new THREE.MeshStandardMaterial({ map: coverTex(K, cl), roughness: .85 })), 0, .8, 0, tb); add(CYL(.645, .6, .14, 32, 1, true), own(new THREE.MeshStandardMaterial({ map: coverTex(K, cl, 1), roughness: .85, side: THREE.DoubleSide })), 0, .74, 0, tb); } else add(CYL(.6, .6, .02, 24), M(cl), 0, .8, 0, tb); }   // v36: table covers add(CYL(.06, .08, .72, 10), M('#5B3A23'), 0, .38, 0, tb); add(CYL(.3, .32, .04, 16), M('#5B3A23'), 0, .02, 0, tb);
     add(CYL(.05, .05, .1, 8), M('#FFFFFF'), .18, .86, -.18, tb); add(SPH(.06, 8, 6), M('#E63946'), .18, .95, -.18, tb);               // a little flower in a vase
     if (!(party && lgPartyTabs().includes(i) && !p.lg.tables[i])) [0, 1, 2, 3].forEach(s => { const [cx, cz, cr] = lgSeat(i, s), ch = grp(cx - x, 0, cz - z, tb); ch.rotation.y = cr - Math.PI / 2;
+      if (!R3.light) { LOOK.MD('Chair_2', ch, { h: 1.08, ry: Math.PI / 2, tint: { Wood_Dark: '#A06A3C', Cushin: dc.cloth || '#F4E3C8' } }); return; }
       add(RB(.46, .07, .46, .03), M('#C98B4F'), 0, .46, 0, ch); add(RB(.07, .55, .46, .03), M('#8B5A33'), -.22, .78, 0, ch);
       [[-.19, -.19], [.19, -.19], [-.19, .19], [.19, .19]].forEach(([a, b]) => add(CYL(.025, .025, .44, 6), M('#5B3A23'), a, .22, b, ch)); });
     if (i >= Q.nIn) { add(CYL(.03, .03, 1.6, 8), M('#F2E8CF'), 0, 1.6, 0, tb); const pc = (i - Q.nIn) % 2 ? '#2A9D8F' : '#E76F51';   // v30: a parasol over the terrace tables
       for (let k = 0; k < 8; k++) { const sg = add(geo('lgpar' + k, () => new THREE.ConeGeometry(1.15, .42, 3, 1, true, k * Math.PI / 4, Math.PI / 4)), M(k % 2 ? '#FFFFFF' : pc, { side: THREE.DoubleSide }), 0, 2.55, 0, tb); sg.castShadow = true; } add(SPH(.06, 8, 6), M(pc), 0, 2.78, 0, tb); }
+    else if (!R3.light) LOOK.MD('Light_Ceiling1', tb, { h: .95, y: 3.25, tint: { Grey: '#E9C46A', LightMetal: '#5B5F6B' }, glow: '#FFE8A8' });
     else { const lmp = grp(0, 3.95, 0, tb); add(CYL(.01, .01, .5, 4), M('#374151'), 0, .25, 0, lmp); add(CONE(.28, .25, 16), M('#E9C46A'), 0, -.05, 0, lmp); add(SPH(.08, 8, 6), GLOW('#FFE8A8'), 0, -.17, 0, lmp); }
+    if (!R3.light) LOOK.round(tb, 1.2, 1.2);
     tb.userData.plates = part(grp(0, 0, 0, tb)); tb.visible = !lgOff(LG_T3[i]); return tb; });
   // v33: the plants and the wall things the kid bought for the lounge (each moves on the Arrange screen)
   G.lgParty = party; G.lgPfin = dc.pfin; if (party) lgPartyDeco(g, p);
   G.kp = [];
-  G.lgFl = dc.fl.map(o => { const pl = part(grp(o.x, 0, o.z, g)); pl.rotation.y = isFun(o.id) ? lgFunRot(o) : (o.r | 0) * Math.PI / 2; if (isFun(o.id)) { pl.userData.fun = o.id; FUN3[o.id](grp(0, 0, 0, pl), dc, th); return pl; } if (o.id === 'plant_pot') lgPot(pl); else if (o.id === 'plant_pine') pine(pl, 'none'); else (PLANT[o.id] || PLANT.plant_pot)(pl); return pl; });
+  G.lgFl = dc.fl.map(o => { const pl = part(grp(o.x, 0, o.z, g)); if (!R3.light && !isFun(o.id)) LOOK.round(pl, .62, .62); pl.rotation.y = isFun(o.id) ? lgFunRot(o) : (o.r | 0) * Math.PI / 2; if (isFun(o.id)) { pl.userData.fun = o.id; FUN3[o.id](grp(0, 0, 0, pl), dc, th); return pl; } if (o.id === 'plant_pot') lgPot(pl); else if (o.id === 'plant_pine') pine(pl, 'none'); else (PLANT[o.id] || PLANT.plant_pot)(pl); return pl; });
   G.lgWl = dc.wl.map(o => { const w = part(grp(0, 0, 0, g)); lgWallPose(w, o); if (STAND.includes(o.id)) { add(RB(.6, .06, .3, .02), M('#A86A31'), 0, -.35, .15, w); WALLT[o.id](grp(0, -.32, .15, w)); } else WALLT[o.id](w); return w; });
   G.lgBoard = null; bake(g); return g;
 }
@@ -990,7 +1022,7 @@ function camNear(dt) {                                    // the same speed on f
   cam.view = null; cam.position.copy(c0.lerp(_cp, e)); cam.lookAt(l0.lerp(_cl, e)); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
 }
 const camMoving = () => LGM && ((PCF > 0 && PCF < 1) || (PNF > 0 && PNF < 1) || (!!S.ptShow !== PCF > 0) || (!!S.piano !== PNF > 0 && !!lgPiano3()));
-function lgPot(pl) { add(CYL(.24, .2, .4, 14), M('#E76F51'), 0, .2, 0, pl); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; add(SPH(.22, 10, 8), M(i % 2 ? '#2D6A4F' : '#40916C'), Math.cos(a) * .18, .62 + (i % 3) * .14, Math.sin(a) * .18, pl); } }
+function lgPot(pl) { if (!R3.light) { LOOK.MD('Houseplant_5', pl, { w: 1.1, tint: { Black: '#E76F51' } }); return; } add(CYL(.24, .2, .4, 14), M('#E76F51'), 0, .2, 0, pl); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; add(SPH(.22, 10, 8), M(i % 2 ? '#2D6A4F' : '#40916C'), Math.cos(a) * .18, .62 + (i % 3) * .14, Math.sin(a) * .18, pl); } }
 function lgWallPose(w, o) { if (o.w === 'l') { w.position.set(-4.02, LG_WY, o.u); w.rotation.y = Math.PI / 2; } else { w.position.set(o.u, LG_WY, -3.02); w.rotation.y = 0; } }
 /* the menu board above the counter: the meal time and its dishes with prices (drawn again when the meal time or a price changes) */
 function buildLgBoard(p) {
@@ -1011,6 +1043,7 @@ function lgPlates(tb, x) {
   if (!k) return;
   x.want.slice(0, 6).forEach((d, j) => { const a = (j / Math.max(1, Math.min(6, x.want.length))) * Math.PI * 2 + .6, px = Math.cos(a) * .33, pz = Math.sin(a) * .33;
     add(CYL(.15, .12, .03, 16), M('#FFFFFF'), px, .83, pz, P);
+    if (x.st === 'eat' && !R3.light && LOOK.dish(P, d, px, .845, pz, j)) return;
     if (x.st === 'eat') { const e = plane(.26, .26, tex(96, 96, (q, w, h) => { q.font = '76px ' + FONT; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText((lgDish(d) || ['', '🍽️'])[1], w / 2, h / 2 + 4); }), P); own(e.material); e.position.set(px, .98, pz); e.rotation.y = .5; } });
   if (x.st === 'bill') { add(RB(.16, .01, .24, .005), M('#FFFFFF'), .05, .83, .05, P); add(RB(.1, .012, .02, .005), M('#E63946'), .05, .84, .0, P); }
 }
@@ -1296,8 +1329,8 @@ function sync() {
     if (built.lg !== ls || !G._lg) { drop(G._lg); diners.forEach(d => d.ps.forEach(drop)); diners.clear(); G._lg = buildLounge(p); G._lg.userData.pk = 'lg'; scene.add(G._lg); built.lg = ls; RN.shadowMap.needsUpdate = true; R3.lastChanged = ['lg']; }
     const lm = p.lg && typeof lgMeal === 'function' ? lgMeal(Math.min(p.lg.t || 0, LG_DAY - 1)) : null, bs = sig([lm && lm.id, p.lg && p.lg.menu, S.lang, curCode(), document.dir]);
     if (built.lgb !== bs || !G._lgb) { drop(G._lgb); G._lgb = buildLgBoard(p); scene.add(G._lgb); built.lgb = bs; }
-    G._lg.visible = true; G._lgb.visible = true; scene.background = G._bg || (G._bg = sky());
-    const eve = isEve() || (lm && lm.id === 'dinner'); hemi.intensity = eve ? 1.0 : 1.9; hemi.color.set(eve ? '#E9D8FF' : '#FFFFFF'); sun.intensity = eve ? .7 : 2.4; sun.color.set(eve ? '#AFC3FF' : '#FFE7C4'); lampL.intensity = eve ? 10 : 4; lampL.distance = 9;   // v29: dinner is in the evening light
+    G._lg.visible = true; G._lgb.visible = true; scene.background = bgNow();
+    const eve = isEve() || (lm && lm.id === 'dinner'); lightUp(eve ? 'dinner' : 'day', eve ? 10 : 3, 9);   // v29: dinner is in the evening light
     syncKeeper(p, cs); keeper.position.set(-2.0, 0, -2.72); keeper.rotation.y = 0; keeper.visible = true;
     for (const [, q] of pets) q.o.visible = false; helpers.forEach(o => { o.visible = false; });
     syncDiners(p); syncWalkBy(p, true); syncParty(p);
@@ -1307,8 +1340,8 @@ function sync() {
   if (WHM) {                                            // v24: the warehouse room
     const ws = sig([p.wh, cs.door, isEve(), staffOn(p), whUsed(p), whCap(p), tierIx(p), (p.inbox || []).length, S.products.map(x => x.id), helperWorks(p, 'h1') && helperLook(p, 'h1'), S.lang, R3.light]);
     if (built.wh !== ws || !G._wh) { drop(G._wh); G._wh = buildWh(p, cs); G._wh.userData.pk = 'wh'; scene.add(G._wh); built.wh = ws; RN.shadowMap.needsUpdate = true; R3.lastChanged = ['wh']; }
-    G._wh.visible = true; scene.background = G._bg || (G._bg = sky()); if (keeper) keeper.visible = false;
-    hemi.intensity = 1.9; hemi.color.set('#FFFFFF'); sun.intensity = 2.6; sun.color.set('#FFE7C4'); lampL.intensity = 4;
+    G._wh.visible = true; scene.background = bgNow(); if (keeper) keeper.visible = false;
+    lightUp('day', 3, 7);
     for (const [, q] of pets) q.o.visible = false; helpers.forEach(o => { o.visible = false; });
     return true;
   }
@@ -1328,11 +1361,11 @@ function sync() {
   const B = { street: () => buildStreet(p, cs), shell: () => buildShell(p, cs), furn: () => buildFurniture(p, cs, L), extra: () => buildExtra(p, cs, L), banner: () => buildBanner(p, cs), prod: () => buildProducts(p, L), decor: () => buildDecor(p, cs, L), signs: () => buildSigns(p, L) };
   let changed = false; R3.lastChanged = [];
   for (const k in parts) if (built[k] !== parts[k]) { R3.lastChanged.push(k); drop(G['_' + k]); G['_' + k] = B[k](); G['_' + k].userData.pk = k; scene.add(G['_' + k]); built[k] = parts[k]; changed = true; }
-  scene.background = G._bg && built.bg === String(eve) ? G._bg : (G._bg = sky(), built.bg = String(eve), G._bg);
+  scene.background = bgNow();
   const opn = p.open !== false && !ROOM.edit;                 // v18: the shop is closed while the kid arranges it
   G.doorSign.material.map = G._dsOpen === opn && G.doorSign.material.map ? G.doorSign.material.map : (G._dsOpen = opn, doorSignTex(opn)); G.doorSign.material.needsUpdate = true;
-  hemi.intensity = eve ? .8 : 1.9; hemi.color.set(eve ? '#C9C2FF' : '#FFFFFF'); sun.intensity = eve ? .5 : 2.6; sun.color.set(eve ? '#AFC3FF' : '#FFE7C4'); lampL.intensity = eve ? 12 : 4; lampL.distance = eve ? 9 : 7;
-  if (p.open === false) { hemi.intensity *= .7; sun.intensity *= .6; }
+  lightUp(eve ? 'night' : 'day', eve ? 12 : 3, eve ? 9 : 7);
+  if (p.open === false) { hemi.intensity *= .7; sun.intensity *= .6; if (probe) probe.intensity *= .7; }
   syncKeeper(p, cs); place(keeper, keeperAt(L)); keeper.visible = true;
   if (changed) { makeGrid(p); RN.shadowMap.needsUpdate = true; }
   if (G._street) G._street.visible = ST.on; if (G.frBack) G.frBack.visible = !ST.on; if (G.lamps) G.lamps.forEach(l => { l.visible = !ST.on; });
