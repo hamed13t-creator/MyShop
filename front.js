@@ -72,6 +72,15 @@ function winHtml(p) {
         '<div class="chips wrap"><button class="chip' + (w.open ? ' sel' : '') + '" data-act="winPick" data-k="open" data-v="1">' + t('curOpenC') + '</button><button class="chip' + (w.open ? '' : ' sel') + '" data-act="winPick" data-k="open" data-v="0">' + t('curCloseC') + '</button></div>')) + '</div>';
 }
 
+/* v46.1: the terrace: a hedge in planters or glass screens, free to change */
+const TER_PIC = { hedge: '<rect x="3" y="19" width="34" height="6" rx="1.5" fill="#8A5527"/><rect x="4" y="10" width="32" height="10" rx="4" fill="#3E9E53"/><circle cx="9" cy="10" r="4" fill="#4CB55C"/><circle cx="17" cy="9.5" r="4" fill="#3E9E53"/><circle cx="25" cy="10" r="4" fill="#4CB55C"/><circle cx="32" cy="10" r="3.5" fill="#3E9E53"/><circle cx="13" cy="14" r="1.5" fill="#FFD166"/><circle cx="27" cy="14" r="1.5" fill="#F4A3B5"/>',
+  glass: '<rect x="4" y="6" width="32" height="13" fill="#E3F6FF"/><path d="M4 6v19M14.7 6v19M25.3 6v19M36 6v19M4 6h32" stroke="#A9744A" stroke-width="2" fill="none"/><rect x="3" y="18" width="34" height="7" rx="1.5" fill="#8A5527"/>' };
+const terPic = k => '<svg viewBox="0 0 40 28" class="rsw"><rect width="40" height="28" rx="6" fill="#BDE6FF"/>' + TER_PIC[k] + '</svg>';
+function terHtml(p) {
+  if (!G3D || !p.lg || !p.lg.terr) return ''; const d = lgDec(p);
+  return '<h3 class="sech" id="lgters">⛱️ ' + t('lgTerrT') + '</h3><div class="rcards">' + LG_TER.map(k => '<button class="rcard' + (d.ter === k ? ' sel' : '') + '" data-act="terPick" data-v="' + k + '" aria-pressed="' + (d.ter === k) + '">' + terPic(k) + '<b>' + t('ter_' + k) + '</b><small>' + (d.ter === k ? '✓' : t('equip')) + '</small></button>').join('') + '</div>';
+}
+
 /* ---------- graphics: kept on this device ---------- */
 const GFX_E = { auto: '✨', full: '🌟', light: '🍃', flat: '✏️' };
 function gfxHtml() {
@@ -99,6 +108,7 @@ Object.assign(ACT, {
     else if (d.k === 'k') { const q = CUR_K.find(x => x[0] === v); if (q && !w.own.includes(v)) { const c = lp(q[1]); if (p.cash < c) { sfx.err(); toast(t('notEnough'), '⚠️'); return; } pay(p, c, 'decor'); w.own.push(v); sfx.cha(); } w.k = v; }
     sfx.pop(); await saveP(); render(); sheet(lgDecorHtml(p));
   },
+  async terPick(d) { const p = S.cur; if (!LG_TER.includes(d.v)) return; lgDec(p).ter = d.v; sfx.pop(); await saveP(); render(); sheet(lgDecorHtml(p)); },
   async curtOpen() { const w = winOf(S.cur); w.open = !w.open; sfx.whoosh(); await saveP(); render(); },
   gfxSheet() { sheet(gfxHtml()); },
   gfxPick(d) { S.arQuiet = true; try { ACT.lookPick(d); } finally { S.arQuiet = false; } sheet(gfxHtml()); }

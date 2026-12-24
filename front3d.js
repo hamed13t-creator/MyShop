@@ -41,11 +41,11 @@ export function makeFront(K) {
     { const H = houses(W, eve, o.k || 0), m = keep(new THREE.MeshBasicMaterial({ map: H.t, transparent: true, side: DS })); pane(W, H.h, m, cx, H.h / 2, z0 - 6.05, back);
       if (!low) H.boxes.forEach(([x, w, h, c, c2]) => { add(BX(w - .06, h, 1.1, .03), M(c), x0 + x, h / 2, z0 - 6.62, back); add(BX(w + .04, .1, 1.25, .03), M(c2), x0 + x, h + .04, z0 - 6.6, back); }); }
     const inner = x => x > x0 + 1.1 && x < x1 - 1.1 ? back : S;             // the middle ones would hide the window from over the road
-    const tree = x => { const t = grp(x, 0, z0 - 2.0, inner(x)), c = M(eve ? '#1F5A3A' : '#4CB55C'); add(CYL(.08, .1, 1.1, 8), M('#7A4A2A'), 0, .55, 0, t); [[0, 1.6, 0, .55], [.3, 1.35, .1, .38], [-.3, 1.4, -.1, .4]].slice(0, low ? 1 : 3).forEach(([a, b, c2, r]) => add(SPH(r, low ? 8 : 12, low ? 6 : 8), c, a, b, c2, t)); add(CYL(.34, .3, .18, 14), M('#8A5527'), 0, .09, 0, t); };
+    const tree = x => { const t = grp(x, 0, z0 - 2.0, inner(x)), c = M(eve ? '#2B7048' : '#4CB55C'); add(CYL(.08, .1, 1.1, 8), M('#7A4A2A'), 0, .55, 0, t); [[0, 1.6, 0, .55], [.3, 1.35, .1, .38], [-.3, 1.4, -.1, .4]].slice(0, low ? 1 : 3).forEach(([a, b, c2, r]) => add(SPH(r, low ? 8 : 12, low ? 6 : 8), c, a, b, c2, t)); add(CYL(.34, .3, .18, 14), M('#8A5527'), 0, .09, 0, t); };
     const lamp = x => { const t = grp(x, 0, z0 - 2.05, inner(x)); add(CYL(.04, .06, 2.6, 8), M('#334155'), 0, 1.3, 0, t); add(SPH(.17, 12, 10), eve ? GLOW('#FFD98A') : M('#FFF7E0'), 0, 2.7, 0, t); };
     const stripe = x => { for (let i = 0; i < 5; i++) add(BX(1.3, .02, .3, .01), M(eve ? '#C9CEDD' : '#F8FAFC'), x, -.128, z0 - 2.62 - i * .56, S); };   // a zebra crossing
     const bench = x => { const b = grp(x, 0, z0 - 1.95, S), c = M('#A9744A'), l = M('#334155'); [-.45, .45].forEach(a => add(BX(.07, .4, .36, .02), l, a, .2, 0, b)); add(BX(1.2, .07, .42, .02), c, 0, .42, 0, b); add(BX(1.2, .3, .06, .02), c, 0, .7, -.2, b); };
-    const flowers = x => { const b = grp(x, 0, z0 - 5.55, S); add(BX(1.3, .26, .36, .05), M('#8A5527'), 0, .1, 0, b); for (let i = 0; i < (low ? 3 : 5); i++) { add(SPH(.13, 8, 6), M(eve ? '#1F5A3A' : '#40916C'), -.48 + i * .24, .28, 0, b); add(SPH(.07, 8, 6), M(['#FFD166', '#F4A3B5', '#FFFFFF'][i % 3]), -.48 + i * .24, .4, .04, b); } };
+    const flowers = x => { const b = grp(x, 0, z0 - 5.55, S); add(BX(1.3, .26, .36, .05), M('#8A5527'), 0, .1, 0, b); for (let i = 0; i < (low ? 3 : 5); i++) { add(SPH(.13, 8, 6), M(eve ? '#2B7048' : '#40916C'), -.48 + i * .24, .28, 0, b); add(SPH(.07, 8, 6), M(['#FFD166', '#F4A3B5', '#FFFFFF'][i % 3]), -.48 + i * .24, .4, .04, b); } };
     if (o.zebra != null) stripe(o.zebra); if (!low) { (o.benches || []).forEach(bench); (o.flowers || []).forEach(flowers); }
     (o.trees || []).forEach(tree); (o.lamps || []).forEach(lamp);
     (o.cars || []).forEach(([x, c]) => { car(back, c, eve).position.set(x, 0, z0 - 3.4); });
@@ -110,16 +110,51 @@ export function makeFront(K) {
     if (w > .3) { const a = grp(3.42 + w / 2, LH - .08, -2.98, g), n = Math.max(1, Math.round(w / (C.k === 'curtain' ? 2.9 : 1.45))); for (let i = 0; i < n; i++) curtain(grp((i + .5) * w / n - w / 2, 0, 0, a), w / n - .08, LH - .15, C); }
     const b = grp(-3.98, LH - .08, .75, g), w2 = 4.5, n2 = C.k === 'curtain' ? 2 : 3; b.rotation.y = Math.PI / 2; for (let i = 0; i < n2; i++) curtain(grp((i + .5) * w2 / n2 - w2 / 2, 0, 0, b), w2 / n2 - .08, LH - .15, C);
   }
-  /* v46: the lounge stands on a street corner: pavement, road and houses run along the whole front (door, glass and terrace) and a side pavement along the left wall */
-  const LGST = { x0: -7.0, z0: -3.4, over: 1.5 };
-  function loungeStreet(g, o) {                           // o: { xr: the right end of the building or terrace, eve }
+  /* a pavement along a side wall, with a green strip of bushes at its far edge (xs); d: the side the flowers look at */
+  function sidePave(g, xa, xb, xs, d, eve, low) {
+    const w = xb - xa, x = (xa + xb) / 2, ln = M(eve ? '#666A80' : '#BDB5A6'), dark = eve ? '#2B7048' : '#3E9E53';
+    add(BX(w, .5, 6.72, .1), M(eve ? '#7C7F92' : '#D9D2C5'), x, -.27, -.09, g); if (!low) for (let z = -2.6; z < 3.1; z += 1.1) add(BX(w - .1, .01, .03, .005), ln, x, -.012, z, g);
+    add(BX(.62, .16, 5.4, .06), M('#B9AE9C'), xs, .03, .2, g); add(BX(.5, .1, 5.28, .04), M(eve ? '#2B7048' : '#5DB56A'), xs, .09, .2, g);
+    for (let i = 0; i < (low ? 3 : 6); i++) { const z = -2 + i * (low ? 2 : .88); add(SPH(.24 + (i % 2) * .06, 8, 6), M(i % 2 && !eve ? '#4CB55C' : dark), xs, .28, z, g); if (!low) add(SPH(.06, 8, 6), M(FLOWER[i % 3]), xs + d * .12, .48, z + .08, g); }
+  }
+  /* v46.1: the terrace: a wooden deck, closed to the street by a hedge in planters or by glass screens (the kid chooses), posts with a string of lights,
+     and only a low fence on our side, so the tables stay easy to see and to tap */
+  const FLOWER = ['#FFD166', '#F4A3B5', '#FFFFFF'], TER_Z = -3.1;
+  function terrace(g, o) {                                // o: { x: where the deck begins, w: how wide it is, k: hedge | glass, eve }
+    const { w, eve } = o, h = w / 2, low = light(), dk = grp(o.x + h, 0, 0, g), wood = M('#8A5527'), wood2 = M('#A9744A'), white = M('#FFFFFF'), xr = h - .1;
+    add(RB(w, .6, 6.5, .1), M('#7A4A2A'), 0, -.3, 0, dk);
+    for (let i = 0; i < 12; i++) add(RB(w - .06, .03, .5, .01), M(i % 2 ? '#C98B4F' : '#B7794A'), 0, .012, -3 + .27 + i * .54, dk);
+    const side = (L, x, z, ry) => { const s = grp(x, 0, z, dk); s.rotation.y = ry; (o.k === 'glass' ? screens : hedge)(s, L, eve, low, wood, wood2); };
+    side(w - .1, 0, TER_Z, 0); side(5.95, xr, .12, -Math.PI / 2);
+    add(BX(w - .05, .06, .07), white, 0, .62, 3.18, dk); for (let x = -h + .1; x <= h - .05; x += .52) add(BX(.06, .62, .06), white, x, .31, 3.18, dk);
+    const P = [[-h + .15, TER_Z], ...(w > 3 ? [[0, TER_Z]] : []), [xr, TER_Z], [xr, .05], [xr, 3.08]];
+    P.forEach(([x, z]) => { add(CYL(.045, .055, 2.7, 8), wood, x, 1.35, z, dk); add(SPH(.08, 8, 6), M('#FFC300'), x, 2.74, z, dk); });
+    for (let i = 1; i < P.length; i++) lights(dk, P[i - 1], P[i], eve, low);
+  }
+  function hedge(s, L, eve, low, wood, wood2) {           // local x along the side, +z is the terrace
+    const n = Math.round(L / 1.5), q = L / n, G1 = M(eve ? '#2B7048' : '#3E9E53'), G2 = M(eve ? '#34845A' : '#4CB55C');
+    for (let i = 0; i < n; i++) { const b = grp(-L / 2 + (i + .5) * q, 0, 0, s), m = low ? 3 : Math.round(q / .3);
+      add(BX(q - .06, .42, .34), wood, 0, .21, 0, b); add(BX(q - .04, .06, .38), wood2, 0, .43, 0, b); add(low ? BX(q - .12, .66, .3) : RB(q - .12, .66, .3, .13), G1, 0, .78, 0, b);
+      for (let k = 0; k < m; k++) { const x = -q / 2 + (k + .5) * q / m; add(SPH(low ? .24 : .19, 8, 6), k % 2 ? G2 : G1, x, 1.06 + (k % 2) * .04, (k % 3 - 1) * .05, b); if (!low && k % 2) add(SPH(.06, 8, 6), M(FLOWER[(k + i) % 3]), x, .95, .19, b); } }
+  }
+  function screens(s, L, eve, low, wood, wood2) {
+    const n = Math.round(L / 1.6); add(BX(L, .5, .12), wood, 0, .25, 0, s); add(BX(L, .07, .16), wood2, 0, .52, 0, s); add(BX(L, .07, .1), wood2, 0, 1.62, 0, s);
+    for (let i = 0; i <= n; i++) add(BX(.09, 1.66, .12), wood2, -L / 2 + i * L / n, .83, 0, s);
+    pane(L, 1.04, glassM(.3), 0, 1.07, 0, s).renderOrder = 3;
+  }
+  function lights(g, a, b, eve, low) {                    // little lamps on a wire that hangs between two posts
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(2, Math.round(L / (low ? .75 : .42))), up = new THREE.Vector3(0, 1, 0); let was = null;
+    for (let k = 0; k <= n; k++) { const u = k / n, v = new THREE.Vector3(a[0] + (b[0] - a[0]) * u, 2.62 - Math.sin(u * Math.PI) * .34, a[1] + (b[1] - a[1]) * u);
+      if (was) { const c = add(CYL(.012, .012, 1, 4), M('#334155'), (was.x + v.x) / 2, (was.y + v.y) / 2, (was.z + v.z) / 2, g); c.scale.y = was.distanceTo(v); c.quaternion.setFromUnitVectors(up, v.clone().sub(was).normalize()); }
+      if (k && k < n) add(SPH(.065, 8, 6), eve ? GLOW('#FFD98A') : M(['#FFE08A', '#F4A3B5', '#BFE8FF'][k % 3]), v.x, v.y - .07, v.z, g); was = v; }
+  }
+  /* v46: the lounge stands on a street corner: pavement, road and houses run along the whole front (door, glass and terrace), and a side pavement at both ends */
+  const LGST = { x0: -7.0, z0: -3.4, over: 2.65 };
+  function loungeStreet(g, o) {                           // o: { xr: the right end of the building or terrace, terr, eve }
     const { xr, eve } = o, x0 = LGST.x0, x1 = xr + LGST.over, z0 = LGST.z0, low = light(), at = (a, b) => a > x1 - .8 ? [] : b;
     street(g, x0, x1, z0, eve, { k: 1, zebra: 2.7, trees: [-5.9, ...at(5.4, [5.4]), ...at(10.6, [10.6])], lamps: [-3.6, .9, ...at(7.6, [7.6]), ...at(12.6, [12.6])], benches: [-1.4, ...at(9.2, [9.2])], flowers: [-4.4, .2, ...at(6.2, [6.2]), ...at(11, [11])], cars: low ? [[-2.6, '#F4A261']] : [] });
-    const sx = (x0 - 4.35) / 2, sw = -4.35 - x0, pv = M(eve ? '#7C7F92' : '#D9D2C5'), ln = M(eve ? '#666A80' : '#BDB5A6');       // the side pavement
-    add(BX(sw, .5, 6.72, .1), pv, sx, -.27, -.09, g); if (!low) for (let z = -2.6; z < 3.1; z += 1.1) add(BX(sw - .1, .01, .03, .005), ln, sx, -.012, z, g);
-    const gr = M(eve ? '#1F5A3A' : '#5DB56A'); add(BX(.62, .16, 5.4, .06), M('#B9AE9C'), x0 + .5, .03, .2, g); add(BX(.5, .1, 5.28, .04), gr, x0 + .5, .09, .2, g);     // a green strip with bushes
-    for (let i = 0; i < (low ? 3 : 6); i++) { const z = -2 + i * (low ? 2 : .88); add(SPH(.24 + (i % 2) * .06, 8, 6), M(eve ? '#1F5A3A' : i % 2 ? '#4CB55C' : '#3E9E53'), x0 + .5, .28, z, g); if (!low) add(SPH(.06, 8, 6), M(['#FFD166', '#F4A3B5', '#FFFFFF'][i % 3]), x0 + .62, .48, z + .08, g); }
+    sidePave(g, x0, -4.35, x0 + .5, 1, eve, low); sidePave(g, o.terr ? xr - .1 : xr + .26, x1, x1 - .5, -1, eve, low);       // v46.1: the pavement goes round both corners (the right one used to stop in the air)
     add(BX(1.3, .06, .34, .02), M('#CFC6B8'), 2.7, -.005, -3.3, g);                                                              // the doorstep
   }
-  return { car, loungeStreet, LGST, shopWall, glassDoor, outside, loungeWall, street, curtain, H: AR };
+  return { car, loungeStreet, terrace, LGST, shopWall, glassDoor, outside, loungeWall, street, curtain, H: AR };
 }

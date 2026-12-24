@@ -815,6 +815,7 @@ let LGM = false;                                        // the lounge is on scre
 const LGB = { x0: -4, x1: 4, z0: -3, z1: 3 };
 let LG_T3 = [[-2.4, -.25], [.3, -.25], [-2.4, 2.0], [.3, 2.0], [5.3, -.25], [5.3, 2.0]];        // the 4 tables (centres); v30: 2 more on the terrace; v33: the kid moves them (lgdecor.js)
 let LGL = { tabs: LG_T3.slice(0, 4), fl: [], wl: [] }, LGTERR = false;                           // v33: the lounge layout now drawn (for the walking paths)
+const LG_OUT = [[1.9, -3.95], [2.65, -3.7]], LGD = { a: 0, on: false, t: 0 };       // v46.1: guests come along the pavement; the door: how far it is open (0 to 1), if somebody is at it
 const LG_IN = [2.7, -2.75], LG_LANE = [2.2, .85];                     // the door on the back wall, the walkway between the rows
 // v29: 4 seats a table: left, right, back, front (families)
 const lgSeat = (i, s) => { const [x, z] = LG_T3[i]; return s === 0 ? [x - .78, z, Math.PI / 2] : s === 1 ? [x + .78, z, -Math.PI / 2] : s === 2 ? [x, z - .78, 0] : [x, z + .78, Math.PI]; };
@@ -822,6 +823,14 @@ function lgBand(g, id, len, x, z, ry) {                 // the lower wall (zelli
   const d = DADO[id], t = tex(512, 128, (q, w, h) => d.p(q, w, h, {})); t.wrapS = THREE.RepeatWrapping; t.repeat.set(len / 3.6, 1);
   const b = new THREE.Mesh(new THREE.PlaneGeometry(len, .9), own(new THREE.MeshStandardMaterial({ color: '#fff', roughness: .6, map: t }))); b.geometry.userData.own = true; b.position.set(x, .45, z); b.rotation.y = ry; b.receiveShadow = true; g.add(b);
   const r = add(RB(ry ? .08 : len, .07, ry ? len : .08, .02), M(d.trim || '#8A5527'), x, .92, z, g); return r;
+}
+function lgSignSync(p) {                                // the little sign on the door: open, or closed for now
+  const s = G.lgSign, o = (typeof isTod === 'function' && isTod(p)) || !!(p.lg.open && !p.lg.done), k = o + S.lang; if (!s || s.userData.k === k) return; s.userData.k = k;
+  const old = s.material.map; s.material.map = doorSignTex(o); s.material.needsUpdate = true; if (old) old.dispose();
+}
+function lgDoorTurn(T) {                                // it swings open when somebody comes or goes, and closes behind them
+  const dt = Math.max(0, Math.min(.1, T - LGD.t)); LGD.t = T; LGD.a += ((LGD.on ? 1 : 0) - LGD.a) * (1 - Math.exp(-dt * (LGD.on ? 9 : 4))); if (!LGD.on && LGD.a < .004) LGD.a = 0;
+  if (G.lgDoor) G.lgDoor.rotation.y = -LGD.a * 1.25;
 }
 function buildLounge(p) {
   const g = grp(), eve = isEve(), own0 = p.lg && p.lg.own, terr = !!(own0 && p.lg.terr), dc = lgDec(p);       // v33: the lounge's own decor
@@ -843,10 +852,10 @@ function buildLounge(p) {
     themePlane(g, LT, 'floor', FW, 6, (X1 - 4) / 2, .008, 0); LT.hang(g, Array.from({ length: Math.floor(FW / .75) }, (_, i) => -3.6 + i * .75), -2.95, 4.1); }
   if (dc.dado && !LT) { lgBand(g, dc.dado, 6.1, -.95, -3.03, 0); if (!LF) { lgBand(g, dc.dado, RW, 3.25 + RW / 2, -3.03, 0); lgBand(g, dc.dado, 6, -4.03, 0, Math.PI / 2); } }
   // outside the door: the street
-  front3().loungeStreet(g, { xr: terr ? Q.tx1 : X1, eve });                                            // v46: the real street all along the front (there was a painted lawn behind the door)
+  front3().loungeStreet(g, { xr: terr ? Q.tx1 : X1, terr, eve });                                            // v46: the real street all along the front (there was a painted lawn behind the door)
   [[2.1, 1.3, .1, 2.6], [3.3, 1.3, .1, 2.6], [2.7, 2.55, 1.3, .12]].forEach(([x, y, w, h]) => add(RB(w, h, .2, .03), M('#2A9D8F'), x, y, -3.05, g));
-  const lf = grp(2.15, 0, -3.02, g); lf.rotation.y = -1.1; add(RB(1.05, 2.4, .05, .02), M('#2A9D8F'), .53, 1.2, 0, lf);       // the glass door, open
-  const gl = add(geo('pllgg', () => new THREE.PlaneGeometry(.85, 2.0)), own(new THREE.MeshStandardMaterial({ color: '#BFE9FF', transparent: true, opacity: .35, roughness: .1 })), .53, 1.25, .03, lf); gl.material.userData.keep = true;
+  const lf = part(grp(2.15, 0, -3.05, g)), leaf = grp(.55, 0, 0, lf); leaf.scale.set(.82, .93, 1); front3().glassDoor(leaf, '#2A9D8F'); add(SPH(.06, 10, 8), M('#FFC300'), .95, 1.2, .1, lf);       // v46.1: a glass door that opens for the guests (it always stood open)
+  G.lgDoor = lf; lf.rotation.y = -LGD.a * 1.25; G.lgSign = own0 ? plane(.66, .26, null, lf) : null; if (G.lgSign) { G.lgSign.position.set(.55, 1.72, .09); lgSignSync(p); }
   add(RB(1.1, .02, .7, .01), M('#7A4A2A'), 2.7, .015, -2.55, g);                                     // the doormat
   signPlane(g, 1.6, .42, '🍽️ ' + t('lgT'), '#E76F51', '#FFFFFF', 2.7, 2.95, -3.02);
   if (!own0) { const s = signPlane(g, 1.5, .5, t('lgSaleSign'), '#E63946', '#FFFFFF', 2.7, 1.55, -2.9); s.rotation.z = -.08; }
@@ -864,7 +873,7 @@ function buildLounge(p) {
   [[-1.25, '#F4A261'], [-1.05, '#2A9D8F']].forEach(([x, cl]) => { add(CYL(.09, .09, .3, 12), own(new THREE.MeshStandardMaterial({ color: cl, transparent: true, opacity: .75 })), x, 1.23, .05, c).material.userData.keep = true; add(CYL(.095, .095, .04, 12), M('#9CA3AF'), x, 1.4, .05, c); });
   [1.75, 2.35].forEach(y => { add(RB(2.6, .06, .32, .02), M('#8B5A33'), -2.3, y, -2.85, g); for (let i = 0; i < 7; i++) { const x = -3.4 + i * .37, k = (i + y * 10) % 3 | 0; if (k === 0) { add(CYL(.08, .065, .14, 12), M(['#FFFFFF', '#E9C46A', '#2A9D8F'][i % 3]), x, y + .1, -2.85, g); } else if (k === 1) add(CYL(.07, .07, .22, 10), M(['#F4A261', '#E76F51', '#90BE6D'][i % 3]), x, y + .14, -2.85, g); else add(RB(.22, .2, .16, .03), M('#C8A06A'), x, y + .13, -2.85, g); } });
   // the tables with two chairs each, a lamp above each
-  if (terr) buildTerrace(g, X1, Q.tw);                                                                 // v30 (v35: it moves and grows with the lounge)
+  if (terr) front3().terrace(g, { x: X1 + .125, w: Q.tw - .25, k: dc.ter, eve });                      // v30 (v35: it moves and grows with the lounge; v46.1: closed to the street)
   const party = typeof lgPartyOn === 'function' && lgPartyOn(p), th = party ? 'birthday' : evtTheme(p);       // v36: the party day dresses the room (and the piano)
   G.lgTabs = LG_T3.map(([x, z], i) => { const tb = part(grp(x, 0, z, g)), cl = dc.cloth || ['#FFFFFF', '#FDE2E4', '#E0F2F1', '#FFF3C4', '#FFFFFF', '#FFF3C4'][i % 6];
     add(CYL(.56, .56, .06, 24), M('#B7794A'), 0, .76, 0, tb); { const K = (party && lgPartyTabs().includes(i)) ? 'party' : (dc.cov || [])[i]; if (K) { add(CYL(.64, .64, .02, 32), own(new THREE.MeshStandardMaterial({ map: coverTex(K, cl), roughness: .85 })), 0, .8, 0, tb); add(CYL(.645, .6, .14, 32, 1, true), own(new THREE.MeshStandardMaterial({ map: coverTex(K, cl, 1), roughness: .85, side: THREE.DoubleSide })), 0, .74, 0, tb); } else add(CYL(.6, .6, .02, 24), M(cl), 0, .8, 0, tb); }   // v36: table covers add(CYL(.06, .08, .72, 10), M('#5B3A23'), 0, .38, 0, tb); add(CYL(.3, .32, .04, 16), M('#5B3A23'), 0, .02, 0, tb);
@@ -983,17 +992,6 @@ function camNear(dt) {                                    // the same speed on f
 const camMoving = () => LGM && ((PCF > 0 && PCF < 1) || (PNF > 0 && PNF < 1) || (!!S.ptShow !== PCF > 0) || (!!S.piano !== PNF > 0 && !!lgPiano3()));
 function lgPot(pl) { add(CYL(.24, .2, .4, 14), M('#E76F51'), 0, .2, 0, pl); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; add(SPH(.22, 10, 8), M(i % 2 ? '#2D6A4F' : '#40916C'), Math.cos(a) * .18, .62 + (i % 3) * .14, Math.sin(a) * .18, pl); } }
 function lgWallPose(w, o) { if (o.w === 'l') { w.position.set(-4.02, LG_WY, o.u); w.rotation.y = Math.PI / 2; } else { w.position.set(o.u, LG_WY, -3.02); w.rotation.y = 0; } }
-/* v30: the terrace on the open side: a wooden deck, a low white fence with flower boxes */
-function buildTerrace(g, X1, TW) {
-  X1 = X1 || 4; TW = TW || 2.75; const w = TW - .25, h = w / 2, dk = grp(X1 + .125 + h, 0, 0, g);
-  add(RB(w, .6, 6.5, .1), M('#7A4A2A'), 0, -.3, 0, dk);
-  for (let i = 0; i < 12; i++) add(RB(w - .06, .03, .5, .01), M(i % 2 ? '#C98B4F' : '#B7794A'), 0, .012, -3 + .27 + i * .54, dk);
-  const fc = M('#FFFFFF'); add(RB(.07, .06, 6.4, .02), fc, h - .05, .62, 0, dk); add(RB(w - .05, .06, .07, .02), fc, 0, .62, -3.18, dk); add(RB(w - .05, .06, .07, .02), fc, 0, .62, 3.18, dk);
-  for (let z = -3.1; z <= 3.15; z += .52) add(RB(.06, .62, .06, .01), fc, h - .05, .31, z, dk);
-  for (let x = -h + .1; x <= h - .05; x += .52) { add(RB(.06, .62, .06, .01), fc, x, .31, -3.18, dk); add(RB(.06, .62, .06, .01), fc, x, .31, 3.18, dk); }
-  [-2.2, .9].forEach(z => { const b = grp(h - .25, 0, z, dk); add(RB(.3, .3, 1.2, .04), M('#E76F51'), 0, .15, 0, b);
-    for (let k = 0; k < 5; k++) { add(SPH(.13, 8, 6), M('#40916C'), 0, .36, -.45 + k * .22, b); add(SPH(.06, 8, 6), M(['#FFD166', '#F4A3B5', '#FFFFFF'][k % 3]), .05, .48, -.45 + k * .22, b); } });
-}
 /* the menu board above the counter: the meal time and its dishes with prices (drawn again when the meal time or a price changes) */
 function buildLgBoard(p) {
   const g = grp(-2.3, 3.05, -3.0), lg = p.lg || {}, m = typeof lgMeal === 'function' ? lgMeal(Math.min(lg.t || 0, LG_DAY - 1)) : null, mid = m ? m.id : 'bk';
@@ -1026,14 +1024,15 @@ function dinerLook(x, k) {
 const lgPaths = new Map();                              // v33: the ways from the door to each chair (found on the grid in lgdecor.js; kept until the layout changes)
 function lgPath(i, s, out) {
   const k = i + ':' + s; let P = lgPaths.get(k);
-  if (!P) { const [sx, sz] = lgSeat(i, s); P = lgRoute(LGL, LGTERR, LG_IN, i, [sx, sz]); lgPaths.set(k, P); }
+  if (!P) { const [sx, sz] = lgSeat(i, s); P = LG_OUT.concat(lgRoute(LGL, LGTERR, LG_IN, i, [sx, sz])); lgPaths.set(k, P); }
   return out ? P.slice().reverse() : P;
 }
 function syncDiners(p) {
   const T = (p.lg && p.lg.tables) || [], want = new Map(); T.forEach((x, i) => { if (x) want.set(x.id, [x, i]); });
-  for (const [id, d] of diners) if (!want.has(id)) { d.ps.forEach(drop); diners.delete(id); }
+  for (const [id, d] of diners) if (!want.has(id)) { if (d.ph === 'leave' && LGM && !reduce()) { d.gone = true; continue; } d.ps.forEach(drop); diners.delete(id); }      // v46.1: their table is free already, but they walk on to the door (they used to vanish on the way)
   const now = performance.now();
   for (const [id, [x, i]] of want) {
+    if (!LG_T3[i] || !(G.lgTabs && G.lgTabs[i])) continue;       // v46.1: a table that is not drawn yet (the lounge has just grown): the next drawing brings them
     let d = diners.get(id);
     if (!d) { d = { ps: [], ti: i, ph: x.st === 'in' ? 'walk' : 'sit', t0: now }; for (let k = 0; k < x.n; k++) { const o = person(dinerLook(x, k)); scene.add(o); d.ps.push(o); } diners.set(id, d);
       if (d.ph === 'sit') d.ps.forEach((o, k) => lgSit(o, i, k)); }
@@ -1074,7 +1073,7 @@ function animLgStaff(now, T) {
 }
 function animDiners(now, T) {
   if (!LGM) return;
-  animLgStaff(now, T);
+  animLgStaff(now, T); LGD.on = false; if (S.cur && S.cur.lg) lgSignSync(S.cur);
   for (const [id, d] of diners) {
     const x = d.x;
     d.ps.forEach((o, k) => { const U = o.userData, delay = k * 700, el = (now - d.t0 - delay) / 1000;
@@ -1082,15 +1081,17 @@ function animDiners(now, T) {
         if (x && x.st === 'eat') { U.arms[k % 2 ? 1 : 0].rotation.x = -1.2 + Math.sin(T * 5 + k) * .35; }
         if (U.head) U.head.rotation.y = Math.sin(T * .7 + k * 2) * .3; blink(U, T, k + 5); return; }
       const P = lgPath(d.ti, k % LG_SEATS, d.ph === 'leave'), len = plen(P), kk = Math.max(0, el) * WALK / len;
-      if (el < 0) { o.visible = d.ph === 'leave'; if (d.ph === 'leave') lgSit(o, d.ti, k); else o.position.set(LG_IN[0], 0, LG_IN[1]); return; }
+      if (el < 0) { o.visible = d.ph === 'leave'; if (d.ph === 'leave') lgSit(o, d.ti, k); else o.position.set(LG_OUT[0][0], 0, LG_OUT[0][1]); return; }
       o.visible = true;
-      if (kk >= 1) { if (d.ph === 'walk') { (d.done = d.done || {})[k] = 1; lgSit(o, d.ti, k); } else o.visible = false; return; }
-      const [px, pz, ry] = along(P, kk); o.position.set(px, 0, pz); o.rotation.y = ry; const ph = T * 9;
+      if (kk >= 1) { if (d.ph === 'walk') { (d.done = d.done || {})[k] = 1; lgSit(o, d.ti, k); } else { o.visible = false; (d.off = d.off || {})[k] = 1; } return; }
+      const [px, pz, ry] = along(P, kk); o.position.set(px, 0, pz); o.rotation.y = ry; const ph = T * 9; if (pz < -1.9 && Math.abs(px - LG_IN[0]) < .95) LGD.on = true;
       U.legs.forEach((l, n) => l.rotation.x = Math.sin(ph + n * Math.PI) * .55); U.arms.forEach((a, n) => { a.rotation.x = Math.sin(ph + n * Math.PI + Math.PI) * .5; a.rotation.z = (n ? 1 : -1) * .12; });
       U.body.position.y = Math.abs(Math.sin(ph)) * .05; if (U.head) U.head.rotation.y = d.mad ? Math.sin(T * 12) * .2 : 0; blink(U, T, k);
     });
+    if (d.gone && d.off && Object.keys(d.off).length >= d.ps.length) { d.ps.forEach(drop); diners.delete(id); continue; }
     if (d.ph === 'walk' && d.done && Object.keys(d.done).length >= d.ps.length) d.ph = 'sit';
   }
+  lgDoorTurn(T);
 }
 R3.lgBind = () => { if (!roomEl || !LGM) return; for (let i = anchors.length - 1; i >= 0; i--) if (!anchors[i].el.isConnected) anchors.splice(i, 1);
   roomEl.querySelectorAll('.lgtab').forEach(el => { const tb = G.lgTabs && G.lgTabs[+el.dataset.t]; if (tb) { el.classList.add('a3'); anchors.push({ el, o: tb, hw: 1.05, hh: .55, oy: .55, big: true }); } });
@@ -1761,7 +1762,7 @@ document.addEventListener('click', () => R3.hold(250), true);   // after a tap t
 function loop(now) {
   raf = 0; if (!R3.on || !roomEl || !roomEl.isConnected || !visible) return;
   if (now < holdT) { setTimeout(kick, holdT - now + 5); return; }
-  const busy = !reduce() && ((G.kp && G.kp.length) || people.size || pets.size || G.coins || roomEl.classList.contains('dopen') || Math.abs((G.doorA || 0) - .5) < .49 || SARA.cur || SARA.q.length || SARA.door > 0 || WT.cur || (WHM && WT.q.length) || (LGM && (diners.size || LGW || (PARTY3 && PARTY3.X.on) || camMoving())) || yawMoving() || (ST.on && !R3.light));
+  const busy = !reduce() && ((G.kp && G.kp.length) || people.size || pets.size || G.coins || roomEl.classList.contains('dopen') || Math.abs((G.doorA || 0) - .5) < .49 || SARA.cur || SARA.q.length || SARA.door > 0 || WT.cur || (WHM && WT.q.length) || (LGM && (diners.size || LGD.a > 0 || LGW || (PARTY3 && PARTY3.X.on) || camMoving())) || yawMoving() || (ST.on && !R3.light));
   const moving = busy || (!reduce() && !ED.on && !!(keeper || G.fish || G.tree || ST.ps.length));      // idle life: the keeper blinks, the fish swim (fewer pictures a second)
   const gap = busy ? (R3.light ? 40 : 31) : 66;
   if (moving && now - fpsT < gap && need <= 0) { raf = requestAnimationFrame(loop); return; }
@@ -2034,6 +2035,7 @@ R3.restart = () => {                                    // a new look was chosen
   GC.forEach(g => g.dispose()); GC.clear(); MC.forEach(m => m.dispose()); MC.clear(); R3.on = false; R3.fail = false;
 };
 R3.petsOk = () => [...pets.values()].every(q => { const [i, j] = cell(q.o.position.x, q.o.position.z); return q.path || q.nap || !BLOCK[j * NX + i]; });   // for the tests: a resting pet stands on open floor
+R3.lgDoorState = () => ({ n: diners.size, a: +LGD.a.toFixed(2), on: LGD.on, ry: G.lgDoor ? +G.lgDoor.rotation.y.toFixed(2) : null, sign: G.lgSign ? G.lgSign.userData.k : '' });
 R3.doorState = () => G.door ? { ry: +G.door.rotation.y.toFixed(3), x: +G.door.position.x.toFixed(2) } : null;   // for the tests
 R3.sigs = () => Object.assign({}, built);
 R3.party = () => { const X = PARTY3 ? PARTY3.X : { ppl: [], fl: [], bl: [] }, bad = [];      // v44: for the tests: the party now on screen

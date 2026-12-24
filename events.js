@@ -38,8 +38,8 @@ function evJobs(p) {
 }
 let evBusy = false;
 async function evTick() {                               // gives the tokens of the jobs that are done
-  const p = S.cur, n = evOn(p); if (!n || evBusy || S.busy || S.ordering) return; const q = evOf(p, n), won = evJobs(p).filter(x => x.v >= x.g && !q.got.includes(x.k));
-  if (!q.hi) { if (S.view !== 'shop' || celHold() || $('#ov')) { if (!won.length) return; } else { q.hi = 1; if (!isTod(p)) celebrate({ e: n.ev.e, title: t('ev_' + n.ev.id), sub: t('evStart') }); await saveP(); evBtnSync(); } }
+  const p = S.cur, n = evOn(p); if (!n || evBusy || S.busy || S.ordering) return; const q = evOf(p, n), done = () => evJobs(p).filter(x => x.v >= x.g && !q.got.includes(x.k)); let won = done();
+  if (!q.hi) { if (S.view !== 'shop' || celHold() || $('#ov')) { if (!won.length) return; } else { q.hi = 1; if (!isTod(p)) celebrate({ e: n.ev.e, title: t('ev_' + n.ev.id), sub: t('evStart') }); await saveP(); evBtnSync(); if (evBusy || S.cur !== p || p.ev !== q) return; won = done(); } }       // another look may have paid these jobs while this one was saving
   if (!won.length) return; evBusy = true;
   try {
     const had = EV_COST.filter(c => q.n >= c).length, add = won.reduce((s, x) => s + x.n, 0); won.forEach(x => q.got.push(x.k)); q.n += add; const now = EV_COST.filter(c => q.n >= c).length; await saveP();
