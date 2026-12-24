@@ -191,7 +191,7 @@ const TOD_PAT = { stripes: 'repeating-linear-gradient(90deg,#FBCFE8 0 7px,#fff 7
   wood: 'repeating-linear-gradient(90deg,#D9A066 0 10px,#C68A4E 10px 12px)', checker: 'repeating-conic-gradient(#fff 0 25%,#F59E0B 0 50%) 0 0/16px 16px', stone: 'radial-gradient(#CBD5E1 30%,#E2E8F0 31%) 0 0/14px 14px', marble: 'linear-gradient(135deg,#F8FAFC,#E2E8F0 40%,#F8FAFC 60%,#CBD5E1)' };
 function todDecOf(p) { return S.view === 'lounge' ? lgDec(p) : p.room; }
 /* v42: as many choices as the grown-ups have: furniture colours, the lower wall, carpets; table covers and the piano in the lounge */
-const TOD_PALS = p => S.view === 'lounge' ? [['wall', '🧱'], ['floor', '🟫'], ['dado', '🧩'], ['cov', '🍽️'], ['win', '🪟']].concat(lgDec(p).fl.some(o => o.id === 'fun_piano') ? [['pfin', '🎹']] : []) : [['wall', '🧱'], ['floor', '🟫'], ['dado', '🧩'], ['mat', '🪵'], ['rug', '🟥'], ['win', '🪟']];
+const TOD_PALS = p => S.view === 'lounge' ? [['wall', '🧱'], ['floor', '🟫'], ['dado', '🧩'], ['cov', '🍽️'], ['win', '🪟']].concat(p.lg && p.lg.terr ? [['ter', '⛱️']] : [], lgDec(p).fl.some(o => o.id === 'fun_piano') ? [['pfin', '🎹']] : []) : [['wall', '🧱'], ['floor', '🟫'], ['dado', '🧩'], ['mat', '🪵'], ['rug', '🟥'], ['win', '🪟']];
 const TOD_COVBG = { check: 'repeating-conic-gradient(#fff 0 25%,#F87171 0 50%) 0 0/16px 16px', stripe: 'repeating-linear-gradient(90deg,#FFF3C4 0 7px,#F59E0B 7px 12px)', lace: 'radial-gradient(#fff 3px,#E2E8F0 4px) 0 0/11px 11px', flower: 'radial-gradient(#F472B6 4px,transparent 5px) 0 0/16px 16px,#E0F2F1', party: 'radial-gradient(#7C3AED 3px,transparent 4px) 0 0/13px 13px,radial-gradient(#FFD23F 3px,transparent 4px) 6px 6px/13px 13px,#fff' };
 const TOD_WINS = [['curtain', '#C1121F', '', 1], ['curtain', '#2546C9', 'star', 1], ['curtain', '#EC4899', 'dots', 0], ['roller', '#F59E0B', 'dots', 1], ['roller', '#0F9D8A', 'stripe', 1], ['slats', '#F1EEE8', '', 0]];      // v43: curtains to pick by picture
 function todWinHtml(p, sw) {
@@ -206,6 +206,7 @@ function todPalHtml(p) {
     : k0 === 'mat' ? WOODS.filter(w => w[1]).map(([id, c1, c2]) => sw('mat', id, 'linear-gradient(135deg,' + c1 + ' 50%,' + c2 + ' 50%)', (r.wood || 'oak') === id)).join('')
     : k0 === 'rug' ? none('rug', !r.rug) + ROOM_RUGS.map(c => sw('rug', c, c, r.rug === c)).join('') + '<i class="tpsep"></i>' + RUGK.map(k => sw('rugk', k[0], '#fff', !!r.rug && (r.rugk || 'oval') === k[0], rugSw(k, r.rug || ROOM_RUGS[0]))).join('')
     : k0 === 'win' ? todWinHtml(p, sw)
+    : k0 === 'ter' ? LG_TER.map(k => sw('ter', k, '#BDE6FF', r.ter === k, terPic(k))).join('')
     : k0 === 'cov' ? LG_CLOTH.map(c => sw('cloth', c, c, r.cloth === c)).join('') + '<i class="tpsep"></i>' + none('cov', !r.cov.some(Boolean)) + LG_COV.filter(c => c[0]).map(([id]) => sw('cov', id, TOD_COVBG[id] || '#eee', r.cov[0] === id)).join('')
     : LG_PFIN.map(([id, c]) => sw('pfin', id, c, r.pfin === id)).join('');
   return '<div class="tpal">' + P.map(([k, e]) => '<button class="ttab' + (k === k0 ? ' sel' : '') + '" data-act="todPalK" data-v="' + k + '" aria-label="' + t('todPal_' + k) + '">' + e + '</button>').join('') + '<i class="tpsep"></i>' + body + '<button class="ttab tpx" data-act="todPaint">✔️</button></div>';
@@ -490,7 +491,7 @@ Object.assign(ACT, {
     if ((['paint', 'wall', 'floor', 'dado'].includes(d.k) || (d.k === 'glass' && d.v === '1') || d.k === 'curt') && r.th) await arSetTheme(p, S.view === 'lounge', '');      // v42: a new wall or floor takes the magic theme away
     if (d.k === 'glass') { if (S.view === 'lounge') Object.assign(winOf(p), { on: d.v === '1', k: '' }); else frontOf(p).on = d.v === '1'; }
     else if (d.k === 'curt') { const q = TOD_WINS[+d.v] || TOD_WINS[0]; Object.assign(winOf(p), { on: true, k: q[0], c: q[1], pat: q[2], open: !!q[3] }); }
-    else if (d.k === 'paint') { r.wc = d.v; r.wall = 'paint'; } else if (d.k === 'wall') r.wall = d.v; else if (d.k === 'floor') r.floor = d.v; else if (d.k === 'dado') r.dado = d.v; else if (d.k === 'mat') r.wood = d.v; else if (d.k === 'cloth') r.cloth = d.v; else if (d.k === 'pfin') r.pfin = d.v;
+    else if (d.k === 'paint') { r.wc = d.v; r.wall = 'paint'; } else if (d.k === 'wall') r.wall = d.v; else if (d.k === 'floor') r.floor = d.v; else if (d.k === 'dado') r.dado = d.v; else if (d.k === 'mat') r.wood = d.v; else if (d.k === 'cloth') r.cloth = d.v; else if (d.k === 'pfin') r.pfin = d.v; else if (d.k === 'ter') r.ter = d.v;
     else if (d.k === 'cov') r.cov = d.v ? Array.from({ length: LG_SZ.length * 2 + 8 }, () => d.v) : [];
     else if (d.k === 'rug' || d.k === 'rugk') { const old = [r.rug, r.rugk], own = r.own = r.own || []; if (!own.includes('rug')) own.push('rug'); todNorm(p).own['r:rug'] = 1;
       if (d.k === 'rug') { if (!d.v) r.rug0 = r.rug; r.rug = d.v; } else { r.rugk = d.v === 'oval' ? '' : d.v; if (!r.rug) r.rug = r.rug0 || ROOM_RUGS[0]; }

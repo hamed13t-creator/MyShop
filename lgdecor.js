@@ -31,6 +31,7 @@ const lgPlants = p => DECOR.filter(d => d.slot === 'plant' && (!d.season || type
 const lgWallThings = () => ROOM_ITEMS.filter(x => !SIGN_K(x[0]));
 const lgThing = id => { if (isFun(id)) { const f = lgFunDef(id); return f ? { id, kind: 'f', e: f[1], usd: f[2], lv: f[3], fun: true } : null; } const d = DECOR.find(x => x.id === id && x.slot === 'plant'); if (d) return { id, kind: 'f', e: d.e, usd: d.p, lv: 1 }; const w = ROOM_ITEMS.find(x => x[0] === id && !SIGN_K(x[0])); return w ? { id, kind: 'w', e: w[1], usd: w[2], lv: w[3] } : null; };
 const lgThingName = id => isFun(id) ? t('lgf_' + id.slice(4)) : lgThing(id) && lgThing(id).kind === 'f' ? t('d_' + id) : t('ri_' + id);
+const LG_TER = ['hedge', 'glass'];
 function lgDec(p) {
   const g = p.lg, d = g.dec = isObj(g.dec) ? g.dec : {};
   if (typeof d.wc !== 'string') d.wc = '';
@@ -38,6 +39,7 @@ function lgDec(p) {
   if (!ROOM_FLOORS.some(f => f[0] === d.floor)) d.floor = 'checker';
   if (d.dado !== '' && !DADO_IDS().includes(d.dado)) d.dado = 'zel_g';
   if (typeof d.cloth !== 'string') d.cloth = '';
+  if (!LG_TER.includes(d.ter)) d.ter = LG_TER[0];                                  // v46.1: what closes the terrace to the street
   if (!isObj(d.own)) d.own = { plant_pot: 2 };
   if (!LG_PFIN.some(f => f[0] === d.pfin)) d.pfin = 'black';                       // v36: the piano's finish, the finishes and table covers bought, a cover per table
   if (!Array.isArray(d.pown)) d.pown = []; if (!Array.isArray(d.covOwn)) d.covOwn = [];
@@ -215,12 +217,12 @@ function lgDecorHtml(p) {
   const nf = d.fl.filter(o => !isFun(o.id)).length, nw = d.wl.length;
   return '<div data-lgp="1"><div class="oh"><h2 style="margin:0">🎨 ' + t('lgDecT') + '</h2><span class="pill gold">' + ic('coin', 14) + ' ' + money(p.cash) + '</span></div>' +
     '<p class="muted small">' + t('lgDecH') + '</p><button class="btn ghost avkb" data-act="lgArr">🔀 ' + t('lgArrB') + '</button>' +
-    '<div class="chips wrap" style="margin:8px 0"><button class="chip" data-act="lgJump" data-v="lgfun">✨ ' + t('lgFunT') + '</button><button class="chip" data-act="lgJump" data-v="lgwins">🪟 ' + t('winT') + '</button><button class="chip" data-act="lgJump" data-v="lgcovs">🍽️ ' + t('lgCovT') + '</button></div>' +   // v36: straight to the new parts
+    '<div class="chips wrap" style="margin:8px 0"><button class="chip" data-act="lgJump" data-v="lgfun">✨ ' + t('lgFunT') + '</button><button class="chip" data-act="lgJump" data-v="lgwins">🪟 ' + t('winT') + '</button>' + (G3D && p.lg.terr ? '<button class="chip" data-act="lgJump" data-v="lgters">⛱️ ' + t('lgTerrT') + '</button>' : '') + '<button class="chip" data-act="lgJump" data-v="lgcovs">🍽️ ' + t('lgCovT') + '</button></div>' +   // v36: straight to the new parts
     '<div class="muted small" style="margin-top:10px">' + t('roomPaint') + '</div><div class="swr"><button class="auto ' + (d.wc ? '' : 'sel') + '" data-act="lgDecPick" data-k="paint" data-v="">' + t('auto') + '</button>' + ROOM_PAINT.map(c => '<button class="' + (d.wc === c ? 'sel' : '') + '" style="background:' + c + '" data-act="lgDecPick" data-k="paint" data-v="' + c + '" aria-label="' + c + '"></button>').join('') + '</div>' +
     '<div class="muted small" style="margin-top:10px">' + t('roomWall') + '</div><div class="rcards">' + ROOM_WALLS.map(([id, pr, nd]) => card('wall', id, sw('w', id), pr, nd, d.wall === id, lgOwnsLook(p, 'w_' + id), t('rw_' + id))).join('') + '</div>' +
     '<div class="muted small" style="margin-top:10px">' + t('roomFloor') + '</div><div class="rcards">' + ROOM_FLOORS.map(([id, pr, nd]) => card('floor', id, sw('f', id), pr, nd, d.floor === id, lgOwnsLook(p, 'f_' + id), t('rf_' + id))).join('') + '</div>' +
     '<div class="muted small" style="margin-top:10px">🧱 ' + t('dadoT') + '</div><div class="rcards">' + card('dado', '', '<svg viewBox="0 0 40 28" class="rsw"><rect width="40" height="28" rx="6" fill="#F6E9D6"/></svg>', 0, 1, !d.dado, true, t('none')) + DADOS.map(([id, pr, nd]) => card('dado', id, dadoSw(id), pr, nd, d.dado === id, lgOwnsLook(p, 'd_' + id), t('rd_' + id))).join('') + '</div>' +
-    (typeof winHtml === 'function' ? winHtml(p) : '') +                                              // v43: glass walls, curtains and blinds
+    (typeof winHtml === 'function' ? winHtml(p) + terHtml(p) : '') +                                              // v43: glass walls, curtains and blinds
     '<div class="muted small" style="margin-top:10px">🍽️ ' + t('lgClothT') + '</div><div class="swr"><button class="auto ' + (d.cloth ? '' : 'sel') + '" data-act="lgDecPick" data-k="cloth" data-v="">' + t('auto') + '</button>' + LG_CLOTH.map(c => '<button class="' + (d.cloth === c ? 'sel' : '') + '" style="background:' + c + '" data-act="lgDecPick" data-k="cloth" data-v="' + c + '" aria-label="' + c + '"></button>').join('') + '</div>' +
     '<h3 class="sech">🪴 ' + t('lgPlantsT') + ' <small class="muted">' + bdi(nf + '/' + LG_MAXP) + '</small></h3><div class="dgrid">' + lgPlants(p).map(x => thing(lgThing(x.id), 'f')).join('') + '</div>' +
     '<h3 class="sech">🖼️ ' + t('roomItems') + ' <small class="muted">' + bdi(nw + '/' + LG_MAXW) + '</small></h3><div class="dgrid">' + lgWallThings().map(x => thing(lgThing(x[0]), 'w')).join('') + '</div>' + lgFunHtml(p) +
