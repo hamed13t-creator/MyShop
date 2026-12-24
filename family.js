@@ -2,7 +2,7 @@
 /* v45: for the parents: safe copies of the game (kept on this device by themselves), one child's save as a file for
    another phone, "I already have a save" on a new phone, and the page that shows what a child played and practised.
    Everything stays on this device; the files go only where the parent sends them. */
-const APP_VER = 'v46.2';
+const APP_VER = 'v47';
 
 /* ==================== 1. copies ==================== */
 /* A copy is one meta record 'copy:<id>'; the list 'copies' says what there is: { k, ts, why, ver, names }.

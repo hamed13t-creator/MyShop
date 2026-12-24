@@ -43,10 +43,13 @@ async function todEnsure(p) {
       for (const f of FURN) if (!FURN_PET.includes(f[0])) { T.own['f:' + f[0]] = 1; if (r.furn[f[0]] == null) r.furn[f[0]] = false; }
     }
     { const L = normStock(); if (L.length) await saveStock(L, true); }          // v42: toys that got lost with a shelf come back
+    if (T.figv !== 47) {                                                       // v47: the old toys (3 animals and little people that look alike) become things from the library, all different
+      T.figv = 47; ch = true; const L = S.products.filter(x => x.fig != null); L.forEach((x, i) => { x.fig = i % LIB_TOD.length; }); if (L.length) await DB.putMany('products', L);
+    }
     const cap = placesOf(p).reduce((a, [, n]) => a + n, 0), figs = S.products.filter(x => x.fig != null);
     if (figs.length < cap) {                                                   // a figurine for every place on the shelves
       const t0 = Date.now(), list = [];
-      for (let i = figs.length; i < cap; i++) list.push({ id: uid(), pid: p.id, name: '🧸', price: 0, cur: curCode(), pr: 0, cost: 0, qty: 1, wh: 0, img: '', created: t0 + i, cat: 'toys', disc: 0, fav: false, war: false, fig: i % 12 });
+      for (let i = figs.length; i < cap; i++) list.push({ id: uid(), pid: p.id, name: '🧸', price: 0, cur: curCode(), pr: 0, cost: 0, qty: 1, wh: 0, img: '', created: t0 + i, cat: 'toys', disc: 0, fav: false, war: false, fig: i % LIB_TOD.length });
       await DB.putMany('products', list); S.products = S.products.concat(list).sort((a, b) => a.created - b.created); ch = true;
     }
     if (S.customers.length < TOD_VISIT) {
@@ -71,7 +74,7 @@ async function todEnsure(p) {
   } finally { S.todSeed = false; }
 }
 const _todOpen = openProfile;
-openProfile = async function (id) { S.todFree = false; window.TOD_ART = null; S.ws = null; await _todOpen(id); if (typeof wsArtLoad === 'function') wsArtLoad(S.cur); if (isTod()) { S.todSay0 = 0; S.todNextW = Date.now() + 6000; await (S.todWait = todEnsure(S.cur)); setTimeout(() => todSay('todHello'), 700); } };
+openProfile = async function (id) { S.todFree = false; window.TOD_ART = null; S.ws = null; await _todOpen(id); if (typeof wsArtLoad === 'function') wsArtLoad(S.cur); if (typeof TOD_JOB !== 'undefined') TOD_JOB.clear(); if (isTod()) { S.todSay0 = 0; S.todNextW = Date.now() + 6000; await (S.todWait = todEnsure(S.cur)); setTimeout(() => todSay('todHello'), 700); } };
 
 /* ---------- the voice: what each button does is said out loud (the words are for grown-ups) ---------- */
 function todVoice(txt, lang, keep) {
@@ -86,7 +89,7 @@ function todBubble(txt) { const b = $('#todsay'); if (b) { b.innerHTML = '<b>�
 function todSay(k, o) { const txt = t(k, o); if (!txt) return; todVoice(txt, S.lang); todBubble(txt); }
 const tIn = (lang, k, o) => { const L = S.lang; S.lang = lang; try { return t(k, o); } finally { S.lang = L; } };
 function todSay2(k, f) {                         // the asked toy: in the app's language, then in the other one (two languages)
-  const other = S.lang === 'ar' ? 'en' : 'ar', o = L => ({ x: tIn(L, 'todF' + (f.n > 1 ? '2_' : '_') + (f.f % 12)) });
+  const other = S.lang === 'ar' ? 'en' : 'ar', o = L => ({ x: libName(figLib(f.f), L, f.n > 1) });
   const a = t(k, o(S.lang)), b = tIn(other, k, o(other)); todVoice(a, S.lang); todVoice(b, other, true); todBubble(a);
 }
 
@@ -326,26 +329,36 @@ spawnWalker = function () {
   const n0 = ROOM.walkers.length; _todSpawn.apply(this, arguments); if (ROOM.walkers.length === n0) return;
   const w = ROOM.walkers[ROOM.walkers.length - 1], shown = todShown();
   if (!(window.ROOM3D && ROOM3D.on) || !shown.length) return;                 // the classic room: visitors only walk by
-  const x = shown[Math.floor(Math.random() * shown.length)], f = x.fig % 12, same = shown.filter(y => y.fig % 12 === f).length;
-  const n = todCount(p, 'served') >= 15 && same >= 2 && Math.random() < .5 ? 2 : 1;
+  const n = todCount(p, 'served') >= 15 && todTwins(shown).length && Math.random() < .5 ? 2 : 1, f = todPickWish(shown, n);
   w.tod = { f, n, got: 0, st: 'in', pic: todFigPic(f) }; todWant(w);
   w.dur = 12000; doorOpen(true);
 };
+const todKind = x => x.fig % LIB_TOD.length, todTwins = L => L.filter(x => L.some(y => y !== x && todKind(y) === todKind(x)));
+const todReach = x => { const e = gdVis('.rprod[data-id="' + x.id + '"]'); return !!e && gdFree(e); };                 // the child can tap it now: on the screen, nothing in front
+function todPickWish(shown, n) {                 // v47: nearly every toy is there only once, so visitors ask for one within reach
+  const all = n > 1 ? todTwins(shown) : shown, near = all.filter(todReach), L = near.length ? near : all;
+  return todKind(L[Math.floor(Math.random() * L.length)]);
+}
 function todWant(w) { const T = w.tod; w.want = Array.from({ length: T.n }, (_, i) => i < T.got ? T.pic.replace('class="tfig"', 'class="tfig got"') : T.pic).join(''); }
 function todWalkerEl(w) { return document.querySelector('.walker[data-id="' + w.c.id + '"]'); }
+function todRewish(w) {                          // they stand in front of the very toy they want: they ask for another one
+  const T = w.tod, shown = todShown(); if (T.got || shown.some(x => todKind(x) === T.f && todReach(x)) || !shown.some(todReach)) return;
+  const f = todPickWish(shown, T.n); if (!shown.some(x => todKind(x) === f && todReach(x))) return;
+  T.f = f; T.pic = todFigPic(f); todWant(w); const el = todWalkerEl(w), q = el && el.querySelector('.bub'); if (q) q.innerHTML = w.want;
+}
 function todTick() {
   const p = S.cur; if (!isTod(p) || S.view !== 'shop') { clearInterval(S.todT); S.todT = 0; return; }
   const now = performance.now(); let serve = false;
   for (const w of ROOM.walkers.slice()) {
     if (!w.tod) continue; const T = w.tod, k = (now - w.t0) / w.dur;
-    const hold = T.st !== 'got' && T.st !== 'paid' ? TOD_HOLD1 : T.st === 'got' ? TOD_HOLD2 : 2;
+    const hold = T.st === 'got' || T.st === 'fetch' ? TOD_HOLD2 : T.st === 'paid' ? 2 : TOD_HOLD1;
     if (k >= hold) w.t0 = now - hold * w.dur;                                  // they wait there until the child does their part
-    if (T.st === 'in' && k >= .27) { T.st = 'shelf'; if (!S.todAsk || now - S.todAsk > 2500) { S.todAsk = now; todSay2('todWant', T); } }
+    if (T.st === 'in' && k >= .27) { T.st = 'shelf'; todRewish(w); if (!S.todAsk || now - S.todAsk > 2500) { S.todAsk = now; todSay2('todWant', T); } }
     if (T.st === 'got' && k >= TOD_HOLD2 - .01) serve = true;
     if (T.st === 'paid' && k >= .9 && !T.door) { T.door = 1; doorOpen(false); }
     if (k >= 1) { const el = todWalkerEl(w); if (el) el.remove(); ROOM.walkers = ROOM.walkers.filter(q => q !== w); S.todNextW = Date.now() + TOD_GAP[0] + Math.random() * TOD_GAP[1]; }
   }
-  S.todServe = serve; todServeSync();
+  S.todServe = serve; todServeSync(); todHelpTick(p, now);
   if (now - (S.todCareT || 0) > 2000) { S.todCareT = now; const sp = todSpotTick(p), sig = todCareSig(p); if (sp || (S.todSig && S.todSig !== sig && !$('#ov'))) { S.todSig = sig; if (sp) saveP(); render(); } else S.todSig = sig; }
 }
 function todServeSync() { const b = $('#tserve'); if (b) b.classList.toggle('on', !!S.todServe && S.view === 'shop'); }
@@ -353,15 +366,15 @@ function todFigTap(p, x) {                       // a toy on the shelf was tappe
   const w = ROOM.walkers.find(q => q.tod && (q.tod.st === 'in' || q.tod.st === 'shelf'));
   const el = document.querySelector('.rprod[data-id="' + x.id + '"]'); if (el) { el.classList.remove('hop'); void el.offsetWidth; el.classList.add('hop'); }
   if (!w) { sfx.pop(); return; }
-  if (x.fig % 12 !== w.tod.f) { sfx.tick(); todSay2('todNotThis', w.tod); return; }
+  if (x.fig % LIB_TOD.length !== w.tod.f) { sfx.tick(); todSay2('todNotThis', w.tod); return; }
   w.tod.got++; todWant(w); sfx.pop(); todRubFx(el, '✨');
   const b = todWalkerEl(w); if (b) { const q = b.querySelector('.bub'); if (q) { const imgs = q.querySelectorAll('.tfig'); if (imgs[w.tod.got - 1]) imgs[w.tod.got - 1].classList.add('got'); } }
-  if (w.tod.got >= w.tod.n) { w.tod.st = 'got'; todSay('todToCash'); }
+  if (w.tod.got >= w.tod.n) todFetch(p, w, x);                                  // v47: the helper brings it (todhelp.js)
 }
 
 /* ---------- the lounge for a little one: easy diners show food pictures; tap the food on the tray; wipe the table after ---------- */
 function todTrayHtml(p) {
-  const g = p.lg, want = g && g.tables.some(x => x && x.tod && x.st === 'wait');
+  const g = p.lg, want = g && g.tables.some(x => x && x.tod && x.st === 'wait' && !x.brg);
   return '<div class="ttray' + (want ? ' on' : '') + '" id="ttray">' + TOD_FOOD.map(([id, e]) => '<button data-act="todFood" data-v="' + id + '" aria-label="' + t('lgd_' + id) + '">' + e + '</button>').join('') + '</div>';
 }
 function todLgTick() {
@@ -384,7 +397,8 @@ function todLgTick() {
     g.tables[free[Math.floor(Math.random() * free.length)]] = { id: uid(), tod: 1, kind, n, st: 'in', ts: now, t0: g.t | 0, want, made: want.map(() => false), pat: 1e9 }; ch = true;
     if (!S.lgQuiet) sfx.door();
   }
-  if (ch) { lgRefresh(); const tr = $('#ttray'); if (tr) tr.classList.toggle('on', g.tables.some(x => x && x.tod && x.st === 'wait')); saveP(); }
+  if (ch) { lgRefresh(); todTrayOn(p); saveP(); }
+  todLgHelpTick(p, now);
 }
 const _todTabs = lgTablesHtml;
 lgTablesHtml = function (p) {
@@ -392,7 +406,7 @@ lgTablesHtml = function (p) {
   const g = p.lg, T = todNorm(p), off = lgOffs(p);
   return '<div class="lgtabs' + (G3D ? '' : ' lg2d') + (g.tables.length > 4 ? ' t6' : '') + '">' + g.tables.map((x, i) => {
     if (off[i] && !x) return '<button class="lgtab lgoff" data-act="lgTable" data-t="' + i + '" hidden></button>';
-    const b = T.dirty[i] && !x ? '🧽' : !x ? '' : x.st === 'wait' ? x.want.map((d, j) => x.made[j] ? '' : (TOD_FOOD.find(q => q[0] === d) || [0, '🍽️'])[1]).join('') : x.st === 'eat' ? '😋' : x.st === 'out' ? '👋' : '';
+    const b = T.dirty[i] && !x ? '🧽' : !x ? '' : x.st === 'wait' ? x.brg ? '🏃' : x.want.map((d, j) => x.made[j] ? '' : (TOD_FOOD.find(q => q[0] === d) || [0, '🍽️'])[1]).join('') : x.st === 'eat' ? '😋' : x.st === 'out' ? '👋' : '';
     return '<button class="lgtab' + (x ? ' busy st-' + x.st : '') + (T.dirty[i] && !x ? ' tdirty' : '') + '" data-act="lgTable" data-t="' + i + '" aria-label="' + t('lgTable', { n: i + 1 }) + '">' + (G3D ? '' : '<i class="lgt2">🪑' + (x ? LG_KINDS[x.kind].e : '') + '🪑</i>') +
       (b ? '<b class="lgbub tbub">' + b + '</b>' : '') + '</button>';
   }).join('') + (G3D ? lgFunBtns(p) : '') + '</div>';
@@ -443,13 +457,13 @@ Object.assign(ACT, {
   async aquaTap(d, el) {
     if (!isTod()) return _todAqua.call(ACT, d, el);
     if (ROOM.edit) return; const p = S.cur;
-    if (todAquaDirty(p)) { if (todRub('aqua', el, '🫧')) { todNorm(p).aq = Date.now(); await todStar(p, 2, 'tank'); todSay('todClean'); render(); } return; }
+    if (todAquaDirty(p)) { if (todRub('aqua', el, '🫧')) { todSelf('aqua'); await todTankDone(p); } else todTankSend(p); return; }
     fishFx(el); sfx.bubble();
   },
   async todWipe(d, el) {
     const p = S.cur, T = todNorm(p), i = +d.i; if (!T.spots[i]) return;
-    if (!todRub('spot:' + T.spots[i].join(), el, '✨')) return;
-    T.spots.splice(i, 1); await todStar(p, 1, 'wiped'); render();
+    const k = T.spots[i].join(); if (!todRub('spot:' + k, el, '✨')) { todSpotSend(p, T.spots[i]); return; }
+    todSelf('spot:' + k); await todSpotDone(p, k);
   },
   async todServe() {
     const p = S.cur, now = performance.now(), w = ROOM.walkers.find(q => q.tod && q.tod.st === 'got' && (now - q.t0) / q.dur >= TOD_HOLD2 - .01); if (!w) return;
@@ -461,14 +475,14 @@ Object.assign(ACT, {
     const p = S.cur, g = p.lg, i = g.tables.findIndex(x => x && x.tod && x.st === 'wait' && x.want.some((f, j) => f === d.v && !x.made[j]));
     if (i < 0) { sfx.tick(); todSay('todNotFood'); return; }
     const x = g.tables[i], j = x.want.findIndex((f, k) => f === d.v && !x.made[k]); x.made[j] = true; sfx.pop();
-    if (x.made.every(Boolean)) { x.st = 'eat'; x.ts = Date.now(); await todStar(p, 1, 'diner'); todSay('todYum'); }
-    lgRefresh(); const tr = $('#ttray'); if (tr) tr.classList.toggle('on', g.tables.some(y => y && y.tod && y.st === 'wait')); saveP();
+    if (x.made.every(Boolean)) todBring(p, i, x, d.v);                                                   // v47: the waiter carries it
+    lgRefresh(); todTrayOn(p); saveP();
   },
   async lgTable(d, el) {
     if (!isTod()) return _todLgTable.call(ACT, d, el);
     const p = S.cur, T = todNorm(p), i = +d.t, x = p.lg.tables[i];
-    if (!x && T.dirty[i]) { if (todRub('table:' + i, el, '✨')) { delete T.dirty[i]; await todStar(p, 1, 'table'); lgRefresh(); } return; }
-    if (x && x.st === 'wait') { todSay('todTrayHint'); return; }
+    if (!x && T.dirty[i]) { if (todRub('table:' + i, el, '✨')) { todSelf('table:' + i, true); await todTableDone(p, i); } else todTableSend(p, i); return; }
+    if (x && x.st === 'wait') { if (!x.brg) todSay('todTrayHint'); return; }
     sfx.tick();
   },
   todDress() { const w = ROOM.walkers.find(x => S.customers.includes(x.c)) || null; S.todPal = false; S.todMove = false; todDressOpen(w ? w.c : S.customers[Math.floor(Math.random() * S.customers.length)]); },

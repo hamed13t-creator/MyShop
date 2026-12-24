@@ -55,5 +55,5 @@ function photoUrl(x) {
   PHOTO.set(x.id, { src: x.img, url });
   return url;
 }
-const imgOrPh = (x, s) => x.img ? '<img src="' + esc(photoUrl(x)) + '" alt="">' : '<div class="ph" style="--h:' + hue(x.id) + '">' + ic('box', s || 34) + '</div>';
+const imgOrPh = (x, s) => x.img ? '<img src="' + esc(photoUrl(x)) + '" alt="">' : x.lib && libOf(x.lib) ? libPic(x.lib) : '<div class="ph" style="--h:' + hue(x.id) + '">' + ic('box', s || 34) + '</div>';
 const stars = n => '<span class="stars">' + '★'.repeat(n) + '<i>' + '★'.repeat(5 - n) + '</i></span>';

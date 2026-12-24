@@ -146,9 +146,7 @@ function updItemLive() {         // refresh the meter and the stock line while t
 function itemView() {
   const d = S.idraft, cur = d.cur || S.cur.currency, edit = !!d.id;
   return head(edit ? t('editItem') : t('addItem'), null, 'cancelItem') +
-    '<div class="photo">' + (d.img ? '<img src="' + esc(d.img) + '" alt="">' : ic('camera', 44)) + '</div>' +
-    '<div class="row two"><label class="btn" style="margin:0;color:#fff;font-size:16px"><input type="file" id="fcam" accept="image/*" capture="environment" hidden>' + ic('camera') + ' ' + t('takePhoto') + '</label>' +
-    '<label class="btn blue" style="margin:0;color:#fff;font-size:16px"><input type="file" id="fup" accept="image/*" hidden>' + ic('upload') + ' ' + t('upload') + '</label></div>' +
+    itemPicHtml(d) +
     '<label>' + t('itemName') + '<input id="i_name" class="inp" maxlength="40" value="' + esc(d.name) + '"></label>' +
     '<div class="row two"><label>' + t('price') + '<input id="i_price" class="inp" inputmode="decimal" autocomplete="off" value="' + esc(d.price == null ? '' : d.price) + '"></label>' +
     '<label>' + t('currency') + '<select id="i_cur" class="inp">' + CURRENCIES.map(c => '<option ' + (cur === c ? 'selected' : '') + '>' + c + '</option>').join('') + '</select></label></div>' +

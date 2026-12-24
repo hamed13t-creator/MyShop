@@ -1,6 +1,8 @@
 /* MyShop v46.2: the polished look: a soft studio light, brick and wood textures, soft shadows in the corners, clouds,
    and the free models (models3d.js) of the products, dishes, plants, chairs, cars and houses, drawn with the game's own materials so they can be recoloured. */
 import { MODELS } from './models3d.js';
+import { MODELS2 } from './toys3d.js';
+Object.assign(MODELS, MODELS2);                         // v47: the item library's models
 
 /* a soft studio light from all sides: bright from above, warm from the window side, cool from the other, a little wood colour from the floor.
    It is worked out once into 9 numbers per colour (a light probe), so it costs the phone next to nothing (a real reflection picture made every frame half as slow again) */
@@ -43,7 +45,7 @@ const TINT = { Plant_Green: '#4DAE4B', DarkGreen: '#2F9E58', PaleGreen: '#8CCB63
 
 /* K: room3d.js's drawing kit */
 export function makeLook(K) {
-  const { THREE, geo, M, GLOW, grp, add, shade, tex, light } = K;
+  const { THREE, geo, RB, M, GLOW, grp, add, shade, tex, light } = K;
   const b64 = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; };
   function geoOf(name, i) {                               // flat triangles with soft normals where the angle between them is small
     return geo('md' + name + i, () => { const m = MODELS[name].m[i], V = new Int16Array(b64(m[2])), T = new Uint16Array(b64(m[3])), n = T.length, P = new Float32Array(n * 3), N = new Float32Array(n * 3), F = [], at = new Map();
@@ -55,7 +57,8 @@ export function makeLook(K) {
   }
   const matOf = (m, o) => { const t = o.tint && (typeof o.tint === 'function' ? o.tint(m[0], m[1]) : o.tint[m[0]]); return t && t.isMaterial ? t : /^Light$/.test(m[0]) && o.glow ? GLOW(o.glow) : M(t || TINT[m[0]] || m[1]); };
   /* one model: h = its height or w = its longest side (metres), tint = { material: colour }, ry; it stands on y = 0, centred */
-  const MD = (name, par, o) => { o = o || {}; const D = MODELS[name], g = grp(o.x || 0, o.y || 0, o.z || 0, par); g.scale.setScalar(o.h ? o.h / D.d[1] : (o.w || 1)); g.rotation.y = o.ry || 0; D.m.forEach((m, i) => add(geoOf(name, i), matOf(m, o), 0, 0, 0, g)); return g; };
+  const FRIES = g => { add(RB(.32, .26, .18, .03), M('#E63946'), 0, .13, 0, g); [-.1, 0, .1].forEach(x => add(RB(.035, .2, .185, .005), M('#FFFFFF'), x, .12, 0, g)); for (let i = 0; i < 14; i++) { const m = add(RB(.036, .3, .036, .006), M(i % 3 ? '#FFD23F' : '#F5B921'), (i % 7 - 3) * .043, .27 + (i * 5 % 7) * .013, i < 7 ? -.04 : .035, g); m.rotation.set((i < 7 ? -1 : 1) * .07, 0, -(i % 7 - 3) * .055); } return g; };      // v47: the pack's box is empty, so ours is full
+  const MD = (name, par, o) => { o = o || {}; const D = MODELS[name], g = grp(o.x || 0, o.y || 0, o.z || 0, par); if (name === 'Fries') { g.scale.setScalar((o.h || (o.w || .4) * 1.2) / .5); g.rotation.y = o.ry || 0; return FRIES(g); } g.scale.setScalar(o.h ? o.h / D.d[1] : (o.w || 1)); g.rotation.y = o.ry || 0; D.m.forEach((m, i) => add(geoOf(name, i), matOf(m, o), 0, 0, 0, g)); return g; };
   /* one city piece on its own grid (x = its middle, y = its foot, front to +z): sx, sy, sz = how much smaller than real */
   const CP = (name, par, o) => { const [a, b] = MODELS[name].o, k = Math.max(b[0] - a[0], b[1] - a[1], b[2] - a[2]), g = grp(o.x || 0, o.y || 0, o.z || 0, par), q = grp((a[0] + b[0]) / 2, a[1], (a[2] + b[2]) / 2, g); q.scale.setScalar(k); g.scale.set(o.sx || .6, o.sy || o.sx || .6, o.sz || .6); g.rotation.y = o.ry || 0; MODELS[name].m.forEach((m, i) => add(geoOf(name, i), matOf(m, o), 0, 0, 0, q)); return g; };
   const BRICK = c => { const m = M(c, { roughness: .92 }); m.userData.brick = true; return m; };
@@ -117,5 +120,5 @@ export function makeLook(K) {
   const round = (par, sx, sz) => { const b = under(par, 0, 0, sx, sz); b.material = ROUND; return b; };
   const under = (par, x, z, w, d) => { const b = new THREE.Mesh(geo('plsoft', () => new THREE.PlaneGeometry(1, 1)), SOFT); b.rotation.x = -Math.PI / 2; b.scale.set(w * 1.3, d * 1.3, 1); b.position.set(x, .012, z); par.add(b); return b; };
 
-  return { MD, CP, BRICK, goods, ANYF, ANYC, dish, pastries, PLANTS, DESKS, houses, facade, car, seams, under, round, SOFT, on: () => !light() };
+  return { MD, FRIES, CP, BRICK, goods, ANYF, ANYC, dish, pastries, PLANTS, DESKS, houses, facade, car, seams, under, round, SOFT, on: () => !light() };
 }

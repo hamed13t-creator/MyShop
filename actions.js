@@ -210,7 +210,7 @@ const ACT = {
   editItem(d) {
     closeSheet();
     const x = S.products.find(p => p.id === d.id);
-    S.idraft = { id: x.id, name: x.name, price: x.pr, cur: curCode(), qty: x.qty, img: x.img, created: x.created, cat: x.cat || 'other', disc: x.disc || 0, fav: x.fav, war: !!x.war };
+    S.idraft = { id: x.id, name: x.name, price: x.pr, cur: curCode(), qty: x.qty, img: x.img, lib: x.lib || '', created: x.created, cat: x.cat || 'other', disc: x.disc || 0, fav: x.fav, war: !!x.war };
     setView('item');
   },
   delItem(d) {
@@ -232,6 +232,7 @@ const ACT = {
       toast(n > 0 ? t('stockLower', { n }) : t('notEnough'), '📦'); sfx.err(); return;
     }
     const rec = { id: d.id || uid(), pid: p.id, name, price: pr, cur: curCode(), pr, cost, qty, img: d.img || '', created: d.created || Date.now(), cat: d.cat || 'other', disc: d.disc || 0, fav: !!d.fav, war: d.cat === 'elec' && !!d.war };
+    if (d.lib && !rec.img) rec.lib = d.lib;                                                          // v47: from the item library
     if (old) ['shelf', 'deal', 'dd', 'wh'].forEach(k => { if (old[k] != null) rec[k] = old[k]; });   // editing keeps the item's shelf, deal and warehouse stock
     else { rec.wh = Math.max(0, qty - SHELF_MAX); rec.qty = Math.min(qty, SHELF_MAX); }              // v13: at most 10 on the shelf, the rest in the warehouse
     if (!old) { pay(p, due, 'stock'); track('add', 1); }

@@ -7,6 +7,7 @@ import * as THREE from './three.module.min.js';
 import { buildPerson, buildPet, lookFor, keeperLook, randomLook } from './people3d.js';   // v17: people and pets
 import { makeFront } from './front3d.js';                                                // v43: glass fronts, the street, curtains
 import { studioLight, makeLook, skyDraw, boards, brickDraw } from './look3d.js';                                             // v46.2: light, textures, the free models
+import { makeItems } from './items3d.js';
 import { makeEvent } from './event3d.js';
 import { makeParty } from './party3d.js';                                                // v44: the live birthday party
 import { makeThemes } from './themes3d.js';                                              // v42: the Little one's magic themes
@@ -190,7 +191,7 @@ function goodsOf(p) {                                    // what stands in the s
   return frontGoods(p).map(x => g => { if (x.img) { const c = '#' + new THREE.Color().setHSL((hash(x.id) % 360) / 360, .65, .62).getHexString(); add(RB(.6, .66, .34, .08), M(c), 0, .33, 0, g);
       const cv = document.createElement('canvas'); cv.width = cv.height = 128; const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; const q = new THREE.Mesh(geo('plfrg', () => new THREE.PlaneGeometry(.48, .48)), own(new THREE.MeshStandardMaterial({ map: tx, roughness: .7 }))); q.position.set(0, .35, .175); g.add(q);
       const im = new Image(); im.onload = () => { const m = Math.min(im.width, im.height); cv.getContext('2d').drawImage(im, (im.width - m) / 2, (im.height - m) / 2, m, m, 0, 0, 128, 128); tx.needsUpdate = true; kick(); }; im.src = photoUrl(x); }
-    else { const b = grp(0, 0, 0, g); b.scale.setScalar(x.fig != null ? 1.25 : 1.5); if (x.fig != null) FIG(b, x); else (TOY[x.cat] || TOY.other)(b, '#' + new THREE.Color().setHSL((hash(x.id) % 360) / 360, .65, .62).getHexString(), x); } });
+    else { const b = grp(0, 0, 0, g); b.scale.setScalar(x.fig != null ? 1.25 : 1.5); plainGood(b, '#' + new THREE.Color().setHSL((hash(x.id) % 360) / 360, .65, .62).getHexString(), x); } });
 }
 function buildStreet(p, cs) {                            // only while the kid looks from the street
   const g = grp(), F = frontOf(p), L = layout(p), bx = Object.keys(L.lay).filter(k => !['wall', 'rug', 'shelf'].includes(L.items[k])).map(k => layBox(L.items[k], L.lay[k])).filter(Boolean);
@@ -363,14 +364,12 @@ function wallSignTex(k) {
 }
 
 /* ---------- toys: small 3D models for categories, desk things, plants, wall things and pets ---------- */
-/* v37: the toy figurines on a little one's shelves: pets and little people on a coloured stand */
-const FIGC = ['#FFD23F', '#4D9BFF', '#FF7AA2', '#3DDC84', '#9B5DE5', '#FF9F1C'];
-function FIG(b, x) {
-  const f = x.fig | 0;
-  if (f % 2 === 0) { const k = (f / 2) % 3, pt = buildPet(['pet_cat', 'pet_dog', 'pet_bunny'][k], { c: [['#FF9F45', '#9CA3AF', '#2B2B33'], ['#C08552', '#F5F5F4', '#3B2A20'], ['#F5F5F5', '#C9A27E', '#E5C4A8']][k][Math.floor(f / 6) % 3] }); pt.scale.setScalar(.62); pt.rotation.y = .3; b.add(pt); }
-  else { const pp = buildPerson(Object.assign(randomLook(f * 7919 + 13, true), { pose: ['stand', 'wave', 'cheer'][f % 3] })); pp.scale.setScalar(.3); b.add(pp); }
-  add(CYL(.22, .24, .05, 20), M(FIGC[f % 6]), 0, .025, 0, b);
-}
+/* v47: the item library (library.js): one painter for each id; a little one's figurine is the thing with its number in LIB_TOD */
+let ITEMS = null;
+const items3 = () => ITEMS = ITEMS || makeItems({ MD: LOOK.MD, FRIES: LOOK.FRIES, THREE, geo, RB, SPH, CYL, CONE, TOR, M, add, grp });
+function LIBI(b, id) { const f = items3()[id]; if (!f) return false; const q = grp(0, 0, 0, b); q.scale.setScalar(1.18); f(q); return true; }
+const FIG = (b, x) => LIBI(b, figLib(x.fig));
+const plainGood = (b, c, x) => x.fig != null ? FIG(b, x) : (x.lib && LIBI(b, x.lib)) || (TOY[x.cat] || TOY.other)(b, c, x);      // a thing without a photo on a shelf
 /* v37: in a Little one's shop and lounge, little kids play on the playground and in the kids corner */
 function kidPlay(par, n, at) {
   if (!(typeof isTod === 'function' && isTod(S.cur))) return;
@@ -385,7 +384,7 @@ function animKids(T) {
     else { o.position.y = Math.abs(Math.sin(t * 5)) * .12; o.rotation.y = t * .7; } });
 }
 /* v46.2: the free models (look3d.js) stand in for the simple shapes on full graphics */
-const LOOK = makeLook({ THREE, geo, M, GLOW, grp, add, shade, tex, light: () => R3.light });
+const LOOK = makeLook({ THREE, geo, RB, M, GLOW, grp, add, shade, tex, light: () => R3.light });
 const TOY = {
   toys: (g, c) => { add(SPH(.2, 14, 12), M(c), 0, .18, 0, g); add(SPH(.15, 14, 12), M(c), 0, .45, 0, g); [-1, 1].forEach(s => add(SPH(.06, 8, 6), M(c), s * .11, .57, 0, g)); add(SPH(.06, 8, 6), M('#FFE7C7'), 0, .42, .13, g); },
   books: (g, c) => { [[c, .38], ['#FFD23F', .46], ['#3DDC84', .34], ['#FF4D6D', .42]].forEach(([k, h], i) => add(RB(.1, h, .32, .03), M(k), -.16 + i * .11, h / 2, 0, g)); },
@@ -698,7 +697,7 @@ function buildProducts(p, LO) {
         const cu = [(k % 8) * .125, 1 - (Math.floor(k / 8) + 1) * .125, .125, .125], f = new THREE.Mesh(uvPlane(.4, .4, cu), phM); f.position.set(0, .3, .155); b.add(f);
         const img = new Image(); img.onload = () => { const q = atlas.getContext('2d'), X = (k % 8) * 128, Y = Math.floor(k / 8) * 128, m = Math.min(img.width, img.height);
           q.drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, X, Y, 128, 128); aTex.needsUpdate = true; kick(); }; img.src = photoUrl(x);
-      } else { const b = grp(0, 0, 0, s); b.scale.setScalar(o.s); if (x.fig != null) FIG(b, x); else (TOY[x.cat] || TOY.other)(b, c, x); }   // v37: a little one's figurines
+      } else { const b = grp(0, 0, 0, s); b.scale.setScalar(o.s); plainGood(b, c, x); }   // v37: a little one's figurines
     }
     if (typeof isTod === 'function' && isTod(S.cur)) { slots.push([x.id, s, o.side]); return; }          // v37: no prices for little ones
     const lb = new THREE.Mesh(uvPlane(.5, .125, lab.cells[n]), labM); lb.position.set(o.lip[0], o.lip[1], o.lip[2]); lb.rotation.y = o.lip[3]; if (o.ls) lb.scale.setScalar(o.ls); o.g.add(lb);
@@ -821,17 +820,20 @@ function buildWh(p, cs) {
 }
 function helperModel(p, id) {                         // a helper in the shop cap and apron (the shop colour)
   const L = helperLook(p, id); if (!L) return null;
-  const a = col(getComputedStyle(roomEl).getPropertyValue('--a1') || '#F08A7A'), o = person(Object.assign({}, L, { hat: 'cap', hatc: '#' + new THREE.Color(a).getHexString(), pose: 'stand' }), { apron: '#' + new THREE.Color(a).getHexString() });
+  const own = id === 'tm' && L.hat !== 'none' ? { hat: L.hat, hatc: L.hatc } : null;                                    // v47: a little one dresses the helper: that hat stays on
+  const a = col(getComputedStyle(roomEl).getPropertyValue('--a1') || '#F08A7A'), o = person(Object.assign({}, L, own ? { pose: 'stand' } : { hat: 'cap', hatc: '#' + new THREE.Color(a).getHexString(), pose: 'stand' }), { apron: '#' + new THREE.Color(a).getHexString() });
   o.scale.setScalar(.95); o.userData.helper = id; return o;
 }
 const helpers = new Map();                             // id -> person (in the shop)
 function syncHelpers(p, L) {
   const want = {}; if (staffOn(p) && !ROOM.edit) HELPERS.forEach(([id]) => { if (helperWorks(p, id)) want[id] = JSON.stringify([helperLook(p, id), getComputedStyle(roomEl).getPropertyValue('--a1')]); });
+  if (typeof todMateOn === 'function' && todMateOn(p) && !ROOM.edit) want.tm = JSON.stringify([helperLook(p, 'tm'), getComputedStyle(roomEl).getPropertyValue('--a1')]);      // v47: the little one's helper
   for (const [id, o] of helpers) if (want[id] !== o.userData.key) { drop(o); helpers.delete(id); }
   for (const id in want) { if (helpers.has(id)) continue; const o = helperModel(p, id); if (!o) continue; o.userData.key = want[id]; scene.add(o); helpers.set(id, o); }
   const h1 = helpers.get('h1'); if (h1) { const [x, z] = LP(L, 'shelf', 1.9, .85), [i, j] = nearFree(...cell(x, z)); h1.userData.home = [GX0 + (i + .5) * GS, GZ0 + (j + .5) * GS, poseOf(L, 'shelf').ry + Math.PI - .5];   // by the shelf, looking at it
     if (!SARA.cur) { h1.position.set(h1.userData.home[0], 0, h1.userData.home[1]); h1.rotation.y = h1.userData.home[2]; } }   // v27: not while she is busy
   const h2 = helpers.get('h2'); if (h2 && L.lay.counter2) { const [x, z] = LP(L, 'counter2', 0, -.75), P = poseOf(L, 'counter2'); h2.position.set(x, .0, z); h2.rotation.y = P.ry; }
+  const tm = helpers.get('tm'); if (tm) { tm.userData.home = mateHome(L); if (!MATE.cur) matePark(tm); }
   helpers.forEach(o => { o.visible = !WHM && !LGM; });
   if (ROOM.edit) { SARA.cur = null; SARA.q.length = 0; }
 }
@@ -1084,18 +1086,33 @@ const lgStaff3 = new Map(), LG_HOME = { w1: [1.45, -1.65, 0], c1: [-3.3, -2.72, 
 let LGW = null;
 function syncLgStaff(p) {
   const want = new Set(); if (p.lg && p.lg.own && typeof LG_STAFF !== 'undefined') LG_STAFF.forEach(([id]) => { if (lgWorks(p, id)) want.add(id); });
-  for (const [id, o] of lgStaff3) if (!want.has(id)) { drop(o); lgStaff3.delete(id); if (id === 'w1') LGW = null; }
+  const tod = typeof todMateOn === 'function' && todMateOn(p), tk = tod ? JSON.stringify(lgStaffLook(p, 'w1')) : ''; if (tod) want.add('w1');      // v47: the little one's waiter
+  for (const [id, o] of lgStaff3) if (!want.has(id) || (tod && o.userData.tk !== tk)) { drop(o); lgStaff3.delete(id); if (id === 'w1') LGW = null; }
   want.forEach(id => { let o = lgStaff3.get(id);
-    if (!o) { const L = lgStaffLook(p, id); if (!L) return; o = person(L, { apron: id === 'c1' ? '#FFFFFF' : '#1F2937' }); scene.add(o); lgStaff3.set(id, o); const H = LG_HOME[id]; o.position.set(H[0], 0, H[1]); o.rotation.y = H[2]; }
+    if (!o) { const L = lgStaffLook(p, id); if (!L) return; o = person(L, { apron: id === 'c1' ? '#FFFFFF' : tod ? '#9B5DE5' : '#1F2937' }); o.userData.tk = tk; scene.add(o); lgStaff3.set(id, o); const H = LG_HOME[id]; o.position.set(H[0], 0, H[1]); o.rotation.y = H[2]; }
     o.visible = LGM; });
 }
 R3.lgW = i => { const tb = LG_T3[i], H = LG_HOME.w1; if (!tb || !lgStaff3.has('w1')) return;     // v33: the waiter finds the way round the tables too
   const d = Math.hypot(H[0] - tb[0], H[1] - tb[1]) || 1, P = lgRoute(LGL, LGTERR, [H[0], H[1]], i, [tb[0] + (H[0] - tb[0]) / d * .95, tb[1] + (H[1] - tb[1]) / d * .95]); P.pop();
   LGW = { i, t0: performance.now(), P }; kick(); };
+/* v47: a little one's waiter brings the dish the child tapped (J.dish), or wipes a table (J.wipe); J.cb is called at the table */
+const LGQ = [];
+R3.lgMate = J => {
+  if (reduce() || !R3.on || !LGM || !lgStaff3.has('w1') || !LG_T3[J.i] || S.lgArr || LGQ.length >= 6) return false;
+  LGQ.push(J); kick(); return true;
+};
+R3.lgMateStop = key => { for (let i = LGQ.length - 1; i >= 0; i--) if (LGQ[i].key === key) LGQ.splice(i, 1); if (LGW && LGW.J && LGW.J.key === key) LGW.J.done = 1; };
+R3.lgMateState = () => { const o = lgStaff3.get('w1'); return { on: !!o, vis: !!o && o.visible, q: LGQ.length, i: LGW ? LGW.i : -1, dish: !!(o && o.userData.tray && o.userData.tray.visible), x: o ? +o.position.x.toFixed(2) : null, z: o ? +o.position.z.toFixed(2) : null }; };
+function lgTray(o, id) {                                  // the plate with the dish in the waiter's hands
+  const U = o.userData; if ((U.trayK || '') !== id) { U.trayK = id; if (U.tray) { drop(U.tray); U.tray = null; } if (id) { const g = U.tray = part(grp(0, .82, .46, U.body)); add(CYL(.24, .19, .03, 20), M('#FFFFFF'), 0, 0, 0, g); const q = grp(0, .02, 0, g); q.scale.setScalar(1.35); if (!LOOK.dish(q, id, 0, 0, 0, .4)) { const e = plane(.26, .26, tex(96, 96, (c, w, h) => { c.font = '76px ' + FONT; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText((lgDish(id) || ['', '🍽️'])[1], w / 2, h / 2 + 4); }), q); own(e.material); e.position.y = .16; } } }
+  if (id) U.arms.forEach((a, i) => { a.rotation.x = -1.2; a.rotation.z = (i ? 1 : -1) * .04; });
+}
 function walkPose(o, T, mad) { const U = o.userData, ph = T * 9; U.legs.forEach((l, n) => l.rotation.x = Math.sin(ph + n * Math.PI) * .55); U.arms.forEach((a, n) => { a.rotation.x = Math.sin(ph + n * Math.PI + Math.PI) * .5; a.rotation.z = (n ? 1 : -1) * .12; }); U.body.position.y = Math.abs(Math.sin(ph)) * .05; }
 function animLgStaff(now, T) {
   const C = lgStaff3.get('c1'); if (C) { const U = C.userData, on = S.cur && S.cur.lg && S.cur.lg.ck; U.arms.forEach((a, n) => { a.rotation.x = on ? -1.1 + Math.sin(T * 6 + n * Math.PI) * .3 : 0; a.rotation.z = (n ? 1 : -1) * .08; }); blink(U, T, 11); }
   const W = lgStaff3.get('w1'); if (!W) return; const U = W.userData, H = LG_HOME.w1;
+  if (LGQ.length && (!LGW || (LGW.J && LGW.J.done))) { const J = LGQ.shift(), tb = LG_T3[J.i], at = [W.position.x, W.position.z], d = Math.hypot(at[0] - tb[0], at[1] - tb[1]) || 1, P = d > 1.3 ? lgRoute(LGL, LGTERR, at, J.i, [tb[0] + (at[0] - tb[0]) / d * .95, tb[1] + (at[1] - tb[1]) / d * .95]) : [at, at]; if (P.length > 2) P.pop(); LGW = { i: J.i, t0: now, P, J }; }
+  if (LGW && LGW.J && animLgMate(W, now, T)) return;
   if (!LGW) { W.position.set(H[0], 0, H[1]); W.rotation.y = H[2]; rest(W); blink(U, T, 13); return; }
   const len = plen(LGW.P), go = len / WALK, el = (now - LGW.t0) / 1000;
   if (el < go) { const [x, z, ry] = along(LGW.P, el / go); W.position.set(x, 0, z); W.rotation.y = ry; walkPose(W, T); }
@@ -1103,6 +1120,22 @@ function animLgStaff(now, T) {
   else if (el < go * 2 + 1.3) { const [x, z, ry] = along(LGW.P.slice().reverse(), (el - go - 1.3) / go); W.position.set(x, 0, z); W.rotation.y = ry; walkPose(W, T); }
   else { LGW = null; rest(W); W.position.set(H[0], 0, H[1]); W.rotation.y = H[2]; }
   blink(U, T, 13);
+}
+function animLgMate(W, now, T) {                          // false: the work is over and the waiter is home
+  const J = LGW.J, U = W.userData, H = LG_HOME.w1, tb = LG_T3[LGW.i], sp = WALK * 1.5, go = Math.max(.2, plen(LGW.P) / sp), at = J.wipe ? 2.0 : .9, el = (now - LGW.t0) / 1000, dish = J.dish && !J.done ? J.dish : '';
+  const fire = () => { if (!J.done) { J.done = 1; try { J.cb && J.cb(); } catch (e) { console.error(e); } } };
+  if (!tb || S.lgArr) { fire(); LGW = null; lgTray(W, ''); return false; }
+  if (J.done && !LGW.B) { const Q = lgRoute(LGL, LGTERR, [H[0], H[1]], LGW.i, [W.position.x, W.position.z]); Q.pop(); LGW.B = [now, [[W.position.x, W.position.z]].concat(Q.reverse())]; }
+  if (!J.done) {
+    if (el < go) { const [x, z, ry] = along(LGW.P, el / go); W.position.set(x, 0, z); if (plen(LGW.P) > .1) W.rotation.y = ry; walkPose(W, T); lgTray(W, dish); }
+    else { const e = LGW.P[LGW.P.length - 1], k = (el - go) / at; W.position.set(e[0], 0, e[1]); W.rotation.y = Math.atan2(tb[0] - e[0], tb[1] - e[1]); rest(W); lgTray(W, dish); if (J.wipe) matePose(W, { act: 'scrub', low: 1 }, Math.min(1, k), T); if (k >= (J.wipe ? .9 : .6)) { fire(); lgTray(W, ''); } }
+    blink(U, T, 13); return true;
+  }
+  const b = (now - LGW.B[0]) / 1000, back = Math.max(.2, plen(LGW.B[1]) / sp);
+  if (U.sponge) U.sponge.visible = false; lgTray(W, '');
+  if (b < 1.1) { matePose(W, { act: 'cheer' }, b / 1.1, T); return true; }
+  if (b < 1.1 + back) { const [x, z, ry] = along(LGW.B[1], (b - 1.1) / back); W.position.set(x, 0, z); W.rotation.y = ry; U.arms.forEach((a, i) => { a.rotation.z = (i ? 1 : -1) * .12; }); walkPose(W, T); blink(U, T, 13); return true; }
+  LGW = null; return false;
 }
 function animDiners(now, T) {
   if (!LGM) return;
@@ -1129,7 +1162,9 @@ function animDiners(now, T) {
 R3.lgBind = () => { if (!roomEl || !LGM) return; for (let i = anchors.length - 1; i >= 0; i--) if (!anchors[i].el.isConnected) anchors.splice(i, 1);
   roomEl.querySelectorAll('.lgtab').forEach(el => { const tb = G.lgTabs && G.lgTabs[+el.dataset.t]; if (tb) { el.classList.add('a3'); anchors.push({ el, o: tb, hw: 1.05, hh: .55, oy: .55, big: true }); } });
   roomEl.querySelectorAll('.lgfunb').forEach(el => { const o = (G.lgFl || []).find(q => q.userData.fun === 'fun_' + el.dataset.v && q.visible); if (o) { el.classList.add('a3'); anchors.push({ el, o, hw: .75, hh: .65, oy: .75 }); } });   // v36.3: tap the piano or the jukebox
-  if (S.cur) syncDiners(S.cur); need = 2; kick(); };
+  if (S.cur) syncDiners(S.cur);
+  if (typeof window.todLgBind === 'function') window.todLgBind(roomEl, el => { const o = lgStaff3.get('w1'); if (o) { el.classList.add('a3'); anchors.push({ el, o, hw: .4, hh: .9, oy: 1.0 }); } });      // v47: tap the waiter
+  need = 2; kick(); };
 
 /* ---------- v27: the running ads on a chalk sign by the door, the stars on a little board on the counter ---------- */
 function buildSigns(p, L) {
@@ -1169,7 +1204,8 @@ function legsB(start) {                                  // a little plan of wal
 }
 const legSum = L => L.reduce((a, l) => a + l.d, 0);
 function carryBox(o, kind) {                             // the box in her arms (made once; red tape = a parcel for a customer)
-  const U = o.userData; if (!U.box) { U.box = part(grp(0, .84, .42, U.body)); add(RB(.5, .34, .36, .04), M('#C8A06A'), 0, 0, 0, U.box); add(RB(.51, .05, .1, .01), M('#E9D8A6'), 0, .17, 0, U.box); U.tag = add(RB(.16, .11, .01, .01), M('#4D9BFF'), 0, 0, .185, U.box); }
+  const U = o.userData; carryToy(o, kind && kind[0] === '#' ? kind : ''); if (kind && kind[0] === '#') kind = ''; if (!kind && !U.box) return;
+  if (!U.box) { U.box = part(grp(0, .84, .42, U.body)); add(RB(.5, .34, .36, .04), M('#C8A06A'), 0, 0, 0, U.box); add(RB(.51, .05, .1, .01), M('#E9D8A6'), 0, .17, 0, U.box); U.tag = add(RB(.16, .11, .01, .01), M('#4D9BFF'), 0, 0, .185, U.box); }
   U.box.visible = !!kind; if (kind) U.tag.material = M(kind === 'ship' ? '#E63946' : '#4D9BFF');
 }
 function playLeg(o, leg, k, T) {
@@ -1178,6 +1214,7 @@ function playLeg(o, leg, k, T) {
   else { o.position.set(leg.s[0], 0, leg.s[1]); if (!leg.hide) o.rotation.y = leg.s[2]; }
   let box = leg.c; if (leg.act === 'pick') box = k > .45 ? leg.box : ''; else if (leg.act === 'put') box = k < .55 ? leg.box : '';
   carryBox(o, box);
+  if (leg.act === 'cheer' || leg.act === 'scrub') { matePose(o, leg, k, T); return; }
   const reach = leg.act ? Math.sin(Math.min(1, k) * Math.PI) : 0;
   U.legs.forEach((l, i) => l.rotation.x = walking ? Math.sin(ph + i * Math.PI) * .55 : 0);
   U.arms.forEach((a, i) => { a.rotation.z = (i ? 1 : -1) * (box ? .04 : .12); a.rotation.x = box ? -1.15 - reach * .35 : walking ? Math.sin(ph + i * Math.PI + Math.PI) * .5 : -reach * 1.1; });
@@ -1188,6 +1225,62 @@ function playLeg(o, leg, k, T) {
 function rest(o) {                                       // back to standing still
   const U = o.userData; carryBox(o, ''); U.legs.forEach(l => l.rotation.x = 0); U.arms.forEach((a, i) => { a.rotation.x = 0; a.rotation.z = (i ? 1 : -1) * .12; }); if (U.head) U.head.rotation.x = 0;
 }
+/* ---------- v47: the little one's helper in the shop (todhelp.js says what to do): fetches the toy the child pointed at and gives it to the
+   visitor, scrubs the fish tank, wipes paw prints; then a little cheer, and back behind the second till ---------- */
+const MATE = { q: [], cur: null }, MWALK = 1.5;            // MWALK: how much faster than the others (little ones do not like to wait)
+function carryToy(o, kind) {                              // '#3x2' = two of figurine 3 in the arms
+  const U = o.userData; if ((U.toyK || '') === kind) return; U.toyK = kind; if (U.toy) { drop(U.toy); U.toy = null; } if (!kind) return;
+  const [f, n] = kind.slice(1).split('x').map(Number), g = U.toy = part(grp(0, .8, .5, U.body)); for (let i = 0; i < n; i++) { const b = grp((i - (n - 1) / 2) * .34, 0, 0, g); b.scale.setScalar(n > 1 ? .7 : .95); FIG(b, { fig: f }); } bake(g);
+}
+function matePose(o, leg, k, T) {
+  const U = o.userData, up = Math.min(1, k * 6, (1 - k) * 6); U.legs.forEach(l => l.rotation.x = 0); carryBox(o, '');
+  if (leg.act === 'cheer') { U.arms.forEach((a, i) => { a.rotation.x = 0; a.rotation.z = (i ? 1 : -1) * (.12 + up * (2.35 + Math.sin(T * 12) * .15)); }); U.body.position.y = Math.abs(Math.sin(k * Math.PI * 3)) * .12 * up; if (U.head) U.head.rotation.x = 0; }
+  else { U.arms.forEach((a, i) => { a.rotation.x = -(leg.low ? .75 : 1.35) * up + Math.sin(T * 11 + i * 2) * .22 * up; a.rotation.z = Math.cos(T * 11 + i) * .22 * up; }); U.body.position.y = 0; if (U.head) U.head.rotation.x = (leg.low ? .4 : .12) * up;
+    if (!U.sponge) { U.sponge = part(grp(0, -.52, .06, U.arms[1])); add(RB(.2, .11, .15, .03), M('#FFD23F'), 0, 0, 0, U.sponge); add(RB(.2, .04, .15, .015), M('#3DDC84'), 0, .07, 0, U.sponge); } }
+  if (U.sponge) U.sponge.visible = leg.act === 'scrub';
+  blink(U, T, 3);
+}
+function mateHome(L) {
+  if (L.lay.counter2) { const [x, z] = LP(L, 'counter2', 0, -.75); return { x, z, ry: poseOf(L, 'counter2').ry, q: freeAt(...LP(L, 'counter2', 0, -.95)) }; }
+  const [x, z] = freeAt(...LP(L, 'shelf', 1.9, .85)); return { x, z, ry: poseOf(L, 'shelf').ry + .4, q: [x, z] };
+}
+function matePark(o) { const H = o.userData.home; if (!H) return; o.position.set(H.x, 0, H.z); o.rotation.y = H.ry; rest(o); if (o.userData.sponge) o.userData.sponge.visible = false; }
+const cutPath = (P, d) => { P = P.slice(); while (P.length > 1 && d > 0) { const a = P[P.length - 2], b = P[P.length - 1], s = Math.hypot(b[0] - a[0], b[1] - a[1]); if (s <= d) { P.pop(); d -= s; } else { P[P.length - 1] = [b[0] + (a[0] - b[0]) * d / s, b[1] + (a[1] - b[1]) * d / s]; d = 0; } } return P; };
+function matePlan(J, o) {
+  const H = o.userData.home, L = layout(S.cur), far = Math.hypot(o.position.x - H.x, o.position.z - H.z) > .3, B = legsB([o.position.x, o.position.z]); if (!far) B.go([H.q]);
+  const walk = (to, cut) => { const P = cutPath(route(B.at, to).slice(1), cut || 0); if (P.length) B.go(P); }, look = (x, z) => Math.atan2(x - B.at[0], z - B.at[1]);
+  if (J.kind === 'give') {
+    const s = ((G._prod && G._prod.userData.slots) || []).find(q => q[0] === J.pid), w = [...people.keys()].find(q => q.c.id === J.cid); if (!s || !w) return null;
+    const v = new THREE.Vector3(); s[1].getWorldPosition(v); walk(freeAt(v.x, v.z)); const it = '#' + J.fig + 'x' + (J.n || 1);
+    B.stay(.7, look(v.x, v.z), 'pick', it); B.carry(it); const [qp] = queueSpot(w.k); walk(qp, .85); B.carry(''); B.stay(.9, look(qp[0], qp[1]), 'put', it); B.L[B.L.length - 1].fire = .5;
+  } else {
+    const at = J.kind === 'aqua' ? L.lay.aqua && [poseOf(L, 'aqua').x, poseOf(L, 'aqua').z] : [J.x, J.z]; if (!at) return null;
+    walk(freeAt(...(J.kind === 'aqua' ? LP(L, 'aqua', 0, 1.0) : at)), J.kind === 'aqua' ? 0 : .5); B.stay(J.kind === 'aqua' ? 2.6 : 1.9, look(at[0], at[1]), 'scrub'); const l = B.L[B.L.length - 1]; l.fire = .9; l.low = J.kind !== 'aqua';
+  }
+  B.stay(1.1, 0, 'cheer'); walk(H.q); if (Math.hypot(H.q[0] - H.x, H.q[1] - H.z) > .05) B.go([[H.x, H.z]]); B.stay(.01, H.ry);
+  B.L.forEach(l => { if (l.P) l.d /= MWALK; }); return B.L;
+}
+const mateFire = J => { if (J && !J.done) { J.done = 1; try { J.cb && J.cb(); } catch (e) { console.error(e); } } };
+R3.mate = J => {                                          // true: the helper goes; J.cb is called once when the work is done
+  if (reduce() || !R3.on || !helpers.has('tm') || WHM || LGM || ROOM.edit || ED.on || MATE.q.length >= 4) return false;
+  MATE.q.push(J); kick(); return true;
+};
+R3.mateStop = key => { MATE.q = MATE.q.filter(J => J.key !== key); const C = MATE.cur; if (C && C.J.key === key && !C.J.done) { C.J.done = 1; C.back = 1; } };      // the child was faster: the helper walks home
+R3.mateState = () => { const o = helpers.get('tm'); return { on: !!o, vis: !!o && o.visible, q: MATE.q.length, cur: MATE.cur && MATE.cur.J.kind, toy: (o && o.userData.toyK) || '', x: o ? +o.position.x.toFixed(2) : null, z: o ? +o.position.z.toFixed(2) : null, home: o && o.userData.home ? [o.userData.home.x, o.userData.home.z] : null }; };
+function animMate(now, T) {
+  const o = helpers.get('tm');
+  if (!o || WHM || LGM || ROOM.edit || ED.on) { if (MATE.cur) { mateFire(MATE.cur.J); MATE.cur = null; if (o) matePark(o); } MATE.q.splice(0).forEach(mateFire); return; }      // the shop is not on the screen: the work is simply done
+  if (MATE.cur && MATE.cur.back) { MATE.cur = null; rest(o); const J = { kind: 'home', done: 1 }, H = o.userData.home, B = legsB([o.position.x, o.position.z]), P = route(B.at, H.q).slice(1); if (P.length) B.go(P); B.go([[H.x, H.z]]); B.stay(.01, H.ry); B.L.forEach(l => { if (l.P) l.d /= MWALK; }); if (!MATE.q.length) MATE.cur = { J, L: B.L, t0: now }; if (o.userData.sponge) o.userData.sponge.visible = false; }
+  if (MATE.q.length && (!MATE.cur || MATE.cur.J.done)) {      // a new wish does not wait until the helper is home again
+    const J = MATE.q.shift(), L = matePlan(J, o); if (!L) mateFire(J); else MATE.cur = { J, L, t0: now }; if (o.userData.sponge) o.userData.sponge.visible = false;
+  }
+  const C = MATE.cur; if (!C) return; let t = (now - C.t0) / 1000, a = 0;
+  for (const l of C.L) { if (l.fire && t >= a + l.d * l.fire) mateFire(C.J); a += l.d; }
+  const r = runLegs(C, t); if (!r) { mateFire(C.J); MATE.cur = null; matePark(o); return; }
+  playLeg(o, r[0], r[1], T); o.visible = true;
+  if (r[0].act === 'scrub' && C.J.fx && now > (C.fxT || 0)) { C.fxT = now + 420; C.J.fx(); }
+}
+R3.mateBusy = () => !!MATE.cur;
 const runLegs = (C, t) => { let a = 0; for (const l of C.L) { if (t < a + l.d) return [l, (t - a) / l.d]; a += l.d; } return null; };
 const freeAt = (x, z) => { const [i, j] = nearFree(...cell(x, z)); return [GX0 + (i + .5) * GS, GZ0 + (j + .5) * GS]; };
 function saraPlan(kind, o) {
@@ -1352,12 +1445,12 @@ function sync() {
     furn: sig([!!glassOn(p), cs.w1, cs.w2, cs.w3, cs.w4, cs.door, eve, R3.light, L.lay.shelf, L.lay.side, L.lay.counter, evtTheme(p), feat(p, 'room'), dealCorner(p), p.eq.counter, p.eq2.counter, S.lang, ROOM.edit]),
     banner: sig([p.shopName, p.eq.sign, tierOf(p).id, tierIx(p), cs.a1]),
     extra: sig([furnOn(p).map(f => [f[0], L.lay[f[0]]]), cs.w1, cs.w2, cs.w3, cs.w4, R3.light, ROOM.edit, S.lang, p.eq.pet, p.eq2.pet]),
-    prod: sig([[].concat(...Object.keys(SH).filter(k => k !== 's').map(k => SH[k].map(x => k))), furnOn(p).map(f => L.lay[f[0]]), [].concat(...Object.keys(SH).filter(k => k !== 's').map(k => SH[k])).map(x => [x.id, x.qty > 0, !!x.img, x.img && photoUrl(x), x.price, x.cat, typeof dealBadge === 'function' && dealBadge(x), money(x.price)]), R3.light, L.lay.shelf, L.lay.side, ROOM.edit]),
+    prod: sig([[].concat(...Object.keys(SH).filter(k => k !== 's').map(k => SH[k].map(x => k))), furnOn(p).map(f => L.lay[f[0]]), [].concat(...Object.keys(SH).filter(k => k !== 's').map(k => SH[k])).map(x => [x.id, x.qty > 0, x.lib, x.fig, !!x.img, x.img && photoUrl(x), x.price, x.cat, typeof dealBadge === 'function' && dealBadge(x), money(x.price)]), R3.light, L.lay.shelf, L.lay.side, ROOM.edit]),
     signs: sig([adsOn(p) && adsActive(p, gameDay(p)).map(a => a.id), adsOn(p) && rvCount(p) > 0 && round1(p.rr || 4), S.lang, L.lay.counter, LAY.x1, R3.light, ROOM.edit]),
     decor: sig([window.TOD_ART && TOD_ART.id, wallLayout(p), p.eq, p.eq2, p.homes, r.items, r.rug, r.rugk, treeTheme(p), aquaDirty(p), cs.w3, feat(p, 'room'), R3.light, document.dir, Object.keys(L.lay).filter(k => !['shelf', 'side', 'counter'].includes(k)).map(k => [k, L.lay[k]]), ROOM.edit]),
   };
   if (ST.on && !glassOn(p)) ST.on = false;
-  if (ST.on) parts.street = sig([frontOf(p), frontGoods(p).map(x => [x.id, x.cat, !!x.img, x.img && photoUrl(x)]), p.awn, cs.a1, cs.wall, p.shopName, eve, LAY.size, R3.light, Object.keys(L.lay).map(k => L.lay[k])]);
+  if (ST.on) parts.street = sig([frontOf(p), frontGoods(p).map(x => [x.id, x.cat, x.lib, x.fig, !!x.img, x.img && photoUrl(x)]), p.awn, cs.a1, cs.wall, p.shopName, eve, LAY.size, R3.light, Object.keys(L.lay).map(k => L.lay[k])]);
   const B = { street: () => buildStreet(p, cs), shell: () => buildShell(p, cs), furn: () => buildFurniture(p, cs, L), extra: () => buildExtra(p, cs, L), banner: () => buildBanner(p, cs), prod: () => buildProducts(p, L), decor: () => buildDecor(p, cs, L), signs: () => buildSigns(p, L) };
   let changed = false; R3.lastChanged = [];
   for (const k in parts) if (built[k] !== parts[k]) { R3.lastChanged.push(k); drop(G['_' + k]); G['_' + k] = B[k](); G['_' + k].userData.pk = k; scene.add(G['_' + k]); built[k] = parts[k]; changed = true; }
@@ -1401,7 +1494,7 @@ function bindAnchors() {
     if (G.vip && G.vipId !== vid) { drop(G.vip); G.vip = null; }
     if (!G.vip) { G.vipId = vid; G.vip = person(lookFor({ id: 'vip_' + vid }), { crown: true }); scene.add(G.vip); } { const L = layout(S.cur), [x, z] = LP(L, 'counter', 2.0, 1.6); G.vip.position.set(x, 0, z); G.vip.rotation.y = poseOf(L, 'counter').ry - 2.6; } G.vip.visible = !ROOM.edit; A(vip, G.vip, .45, .9, 1.0); } else if (G.vip) G.vip.visible = false;
   roomEl.querySelectorAll('.ledge,.nail').forEach(el => el.classList.add('a3h'));
-  if (typeof window.todBind === 'function') window.todBind(roomEl, (el, x, z, hw, hh) => A(el, spotObj(x, z), hw, hh, 0));   // v38: a little one's paw prints and spots
+  if (typeof window.todBind === 'function') window.todBind(roomEl, (el, x, z, hw, hh) => A(el, spotObj(x, z), hw, hh, 0), el => A(el, helpers.get('tm'), .4, .9, 1.0));   // v38: a little one's paw prints and spots
 }
 /* v38: an empty point on the floor for a tap area (kept in the scene, one per place) */
 const SPOT = new Map();
@@ -1413,7 +1506,8 @@ R3.freeSpots = (n, seed) => {                         // free floor places in th
   return out;
 };
 /* v38: pictures of the toy figurines (a visitor shows one in a bubble; the toy basket) */
-R3.figSnap = f => window.PEOPLE && PEOPLE.snapObj ? PEOPLE.snapObj('fig' + (f % 12), () => { const b = new THREE.Group(); FIG(b, { fig: f % 12 }); return b; }, { w: 112, h: 112, cam: [0, .62, 1.55], at: [0, .26, 0], fov: 27 }) : null;
+R3.libSnap = id => window.PEOPLE && PEOPLE.snapObj && items3()[id] ? PEOPLE.snapObj('lib' + id, () => { const b = new THREE.Group(), g = new THREE.Group(); b.add(g); LIBI(g, id); g.updateMatrixWorld(true); const q = new THREE.Box3().setFromObject(g, true), w = q.max.x - q.min.x + (q.max.z - q.min.z) * .12, h = q.max.y - q.min.y, k = Math.min(1.5, .74 / Math.max(w, h, .01)); g.scale.setScalar(k); g.position.set(-(q.min.x + q.max.x) / 2 * k, .325 - (q.min.y + q.max.y) / 2 * k, -(q.min.z + q.max.z) / 2 * k); return b; }, { w: 132, h: 132, cam: [0, .85, 2.05], at: [0, .325, 0], fov: 24 }) : null;
+R3.figSnap = f => R3.libSnap(figLib(f));
 const _v = new THREE.Vector3(), _b = new THREE.Box2();
 function placeAnchors() {
   const w = roomEl.clientWidth, h = roomEl.clientHeight;
@@ -1438,7 +1532,7 @@ function shelfSpot(k) {                                // v18: in front of the s
   const i = k % 4; return [LP(L, 'shelf', -1.65 + i * 1.1, .75), poseOf(L, 'shelf').ry + Math.PI];
 }
 const queueSpot = k => { const L = layout(S.cur);
-  if (k % 2 && L.lay.counter2 && staffOn(S.cur) && helperWorks(S.cur, 'h2')) return [LP(L, 'counter2', -.1, 1.05), poseOf(L, 'counter2').ry + Math.PI];   // v27: Adam's till takes every second customer
+  if (k % 2 && L.lay.counter2 && ((staffOn(S.cur) && helperWorks(S.cur, 'h2')) || (typeof todMateOn === 'function' && todMateOn(S.cur)))) return [LP(L, 'counter2', -.1, 1.05), poseOf(L, 'counter2').ry + Math.PI];   // v27: Adam's till takes every second customer
   return [LP(L, 'counter', ...[[.35, 1.35], [1.3, 1.55]][k % 2]), poseOf(L, 'counter').ry + Math.PI]; };
 R3.kids = () => (G.kp || []).filter(q => { let o = q.o; while (o.parent) o = o.parent; return o === scene; }).length;
 R3.relook = cid => {                                   // v37: a visitor was dressed up: draw them again with the new look, where they stand
@@ -1795,14 +1889,14 @@ document.addEventListener('click', () => R3.hold(250), true);   // after a tap t
 function loop(now) {
   raf = 0; if (!R3.on || !roomEl || !roomEl.isConnected || !visible) return;
   if (now < holdT) { setTimeout(kick, holdT - now + 5); return; }
-  const busy = !reduce() && ((G.kp && G.kp.length) || people.size || pets.size || G.coins || roomEl.classList.contains('dopen') || Math.abs((G.doorA || 0) - .5) < .49 || SARA.cur || SARA.q.length || SARA.door > 0 || WT.cur || (WHM && WT.q.length) || (LGM && (diners.size || LGD.a > 0 || LGW || (PARTY3 && PARTY3.X.on) || camMoving())) || yawMoving() || (ST.on && !R3.light));
+  const busy = !reduce() && ((G.kp && G.kp.length) || people.size || pets.size || G.coins || roomEl.classList.contains('dopen') || Math.abs((G.doorA || 0) - .5) < .49 || SARA.cur || SARA.q.length || MATE.cur || MATE.q.length || SARA.door > 0 || WT.cur || (WHM && WT.q.length) || (LGM && (diners.size || LGD.a > 0 || LGW || (PARTY3 && PARTY3.X.on) || camMoving())) || yawMoving() || (ST.on && !R3.light));
   const moving = busy || (!reduce() && !ED.on && !!(keeper || G.fish || G.tree || ST.ps.length));      // idle life: the keeper blinks, the fish swim (fewer pictures a second)
   const gap = busy ? (R3.light ? 40 : 31) : 66;
   if (moving && now - fpsT < gap && need <= 0) { raf = requestAnimationFrame(loop); return; }
   const dt = Math.min(.1, (now - clock.prev) / 1000); clock.prev = now;
   if (busy && lastT && now - lastT < 400) slow(now - lastT); lastT = busy ? now : 0; if (!RN || !R3.on) return;
   fpsT = now; clock.t += dt; const T = clock.t;
-  frameCam(T); camNear(dt); animParty(T); animWorld(now, T); animKids(T); animPeople(now, T); animPets(now, dt, T); animSara(now, T); animWh(now, T); animDiners(now, T); animWalkBy(dt, T);
+  frameCam(T); camNear(dt); animParty(T); animWorld(now, T); animKids(T); animPeople(now, T); animPets(now, dt, T); animSara(now, T); animMate(now, T); animWh(now, T); animDiners(now, T); animWalkBy(dt, T);
   RN.render(scene, cam); placeAnchors(); if (ED.on) edTagPlace(); need--; R3.frames = (R3.frames || 0) + 1;
   if (moving || need > 0) raf = requestAnimationFrame(loop);
 }

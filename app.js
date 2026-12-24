@@ -33,7 +33,7 @@ document.addEventListener('change', async e => {
   if (f.id === 'fcam' || f.id === 'fup') {
     if (!file) return;
     syncItem();
-    try { S.idraft.img = await shrink(file); } catch (_) { toast(t('imgErr'), '⚠️'); }
+    try { S.idraft.img = await shrink(file); S.idraft.lib = ''; } catch (_) { toast(t('imgErr'), '⚠️'); }
     render();
   } else if (f.id === 'fimp') {
     if (!file) return;

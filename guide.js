@@ -62,9 +62,11 @@ const GDV = {
   stock(p) {
     if (S.products.length) return gdNext(p, 'stock');
     if (S.view === 'item') {
-      const n = $('#i_name'), pr = $('#i_price'); if (n && !n.value.trim()) return { k: 'gdName', el: n };
+      const n = $('#i_name'), pr = $('#i_price'), lb = gdVis('.libtwo .a'); if (n && !n.value.trim() && lb) return { k: 'gdLib', el: lb };      // v47: the easy way first
+      if (n && !n.value.trim()) return { k: 'gdName', el: n };
       if (pr && !(parseNum(pr.value) > 0)) return { k: 'gdPrice', el: pr }; return { k: 'gdSave', el: gdVis('[data-act=saveItem]') };
     }
+    if (S.view === 'lib') return { k: 'gdLib2', el: gdVis('#libg .libt') };
     if (S.view !== 'shop') return gdBack();
     if (S.full) return S.fdraw ? { k: 'gdAdd', el: gdVis('.fdadd'), dim: true } : { k: 'gdDraw', el: gdVis('.fdt'), dim: true };
     return { k: 'gdAdd', el: gdVis('.tabbar .fab'), dim: true };
@@ -107,10 +109,10 @@ const GDV = {
     if (S.view !== 'shop') return { hide: true };
     if (!(window.ROOM3D && ROOM3D.on)) return Date.now() - GD.at > 15000 ? gdNext(p, 'serve') : { hide: true };   // the simple drawing has no toys to give
     const w = ROOM.walkers.find(q => q.tod);
-    if (!w) { S.todNextW = 0; spawnWalker(); return { k: 'gdComeT' }; }
+    if (!w) { S.todNextW = 0; spawnWalker(); ROOM.walkers.forEach(q => { q.k -= q.k % 2; }); return { k: 'gdComeT' }; }
     if (S.todServe) return { k: 'gdPayT', el: gdVis('#tserve') };
-    if (w.tod.st === 'shelf') { const x = todShown().filter(q => q.fig % 12 === w.tod.f).map(q => gdVis('.rprod[data-id="' + q.id + '"]')).filter(e => e && gdFree(e))[0]; return { k: 'gdToyT', el: x || null }; }
-    return { k: w.tod.st === 'got' ? 'gdWalkT' : 'gdComeT' };
+    if (w.tod.st === 'shelf') { const x = todShown().filter(q => q.fig % LIB_TOD.length === w.tod.f).map(q => gdVis('.rprod[data-id="' + q.id + '"]')).filter(e => e && gdFree(e))[0]; return { k: 'gdToyT', el: x || null }; }
+    return { k: w.tod.st === 'got' ? 'gdWalkT' : w.tod.st === 'fetch' ? 'gdBringT' : 'gdComeT' };
   },
   dress(p) {
     if (p.gd.n0 == null) p.gd.n0 = todCount(p, 'dressed');
