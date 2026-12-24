@@ -39,6 +39,7 @@ const NAMES = {
   en: ['Sam', 'Mia', 'Leo', 'Zoe', 'Max', 'Ava', 'Noah', 'Lily'],
   ar: ['سامي', 'ميا', 'ليث', 'زينة', 'ياسين', 'آية', 'عمر', 'لينا']
 };
+const nameSex = n => { for (const k in NAMES) { const i = NAMES[k].indexOf(n); if (i >= 0) return i % 2 ? 'f' : 'm'; } return ''; };      // v49: the ready names go boy, girl, boy, girl...
 const ST = ['ordered', 'packed', 'shipped', 'delivered'];
 const ST_ICON = { ordered: 'cart', packed: 'box', shipped: 'truck', delivered: 'check' };
 

@@ -182,6 +182,7 @@ async function refill() {
 async function seedCustomers(pid) {
   const names = NAMES[S.lang].slice().sort(() => Math.random() - 0.5), ms = MASCOTS.slice().sort(() => Math.random() - 0.5);
   const list = [['generous', 0], ['regular', 1]].map(([pers, i]) => ({ id: uid(), pid, name: names[i], mascot: ms[i], hat: i ? '' : '🎀', color: BGS[i + 1], pers, budget: null, day: '', orders: 0, spent: 0, created: Date.now() + i }));
+  if (window.PEOPLE && PEOPLE.personLook) list.forEach(c => { c.look = PEOPLE.personLook(h32(c.id), nameSex(c.name)); });      // v49: Mia looks like a girl, Sam like a boy
   await DB.putMany('customers', list);
 }
 /* v2 stored everything in a USD base; v3 keeps money in the shop currency. Runs once per profile. */
@@ -305,7 +306,7 @@ function latePenalty(p, o, now) {        // robot orders: slow delivery costs st
 function deliver(o) {                    // changes the order and the profile in memory; ACT.advance saves both in one transaction
   const p = S.cur, now = Date.now(), late = latePenalty(p, o, now), st = Math.max(1, starsFor(o.pers) - late);
   o.review = { stars: st, k: Math.floor(Math.random() * 2), late: late > 0 }; o.dts = now;
-  const sets = typeof arTipPct === 'function' ? arTipPct(p) : 0;                        // v42: a finished set in the shop: every customer tips a bit more
+  const sets = (typeof arTipPct === 'function' ? arTipPct(p) : 0) + (typeof careTip === 'function' ? careTip(o) : 0);                        // v42: a finished set in the shop: every customer tips a bit more
   o.tip = rnd(((o.pers === 'generous' && st === 5) ? o.total * 0.1 : 0) + o.total * sets / 100, o.cur);
   earn(p, conv(o.tip, o.cur, curCode()), 'tip');
   p.rr = round1(0.8 * (p.rr || 4) + 0.2 * st);

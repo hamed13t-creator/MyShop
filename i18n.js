@@ -1116,3 +1116,46 @@ Object.assign(I18N.ar, {
   cmTipNet: 'لم يطلب أحد عبر الإنترنت بعد. تأتي الطلبات عندما تكون غائبًا.', cmTipShop: 'لم يدفع أحد في المتجر بعد. افتح المتجر وانتظر الزبائن.', cmTipLate: 'الطرود المتأخرة تفقدك النجوم. أرسلها في اليوم نفسه.', cmTipWait: 'بعض الطرود ما زالت تنتظر. غلّفها وأرسلها.', cmTipLost: 'في المتجر غادر زبائن أكثر دون شراء. انظر إلى أسعارك ورفوفك.', cmTipAvgS: 'يدفع زبون المتجر {a}، وزبون الإنترنت {b} فقط.', cmTipAvgN: 'يدفع زبون الإنترنت {a}، وزبون المتجر {b} فقط.', cmTipBoth: 'جيد: تبيع بطريقتين. إذا هدأت واحدة ساعدتها الأخرى.',
   gdCo_scan: 'اضغط على الغرض لتمسحه!', gdCo_check: 'تحقق من الفاتورة ثم اضغط هنا!', gdCo_bad: 'هذا السطر خاطئ. اضغط عليه!', gdCo_pay: 'الآن المال!', gdCo_coin: 'أعد هذه القطعة!', gdCo_bag: 'ضعه في الكيس!', gdCo_bye: 'قل شكرًا!'
 });
+
+/* v49: man or lady, new haircuts and clothes */
+Object.assign(I18N.en, {
+  sex_m: 'Man', sex_f: 'Lady', sexK_m: 'Boy', sexK_f: 'Girl', avShoe: 'Shoes', shoe_sneakers: 'Sneakers', shoe_boots: 'Boots', shoe_sandals: 'Sandals', shoe_heels: 'Heels',
+  hair_fade: 'Fade', hair_quiff: 'Quiff', hair_slick: 'Combed back', hair_locs: 'Locs', hair_pixie: 'Pixie', hair_chignon: 'Low bun', hair_plait: 'Side braid', hair_halfup: 'Half up', hair_fringe: 'Fringe',
+  top_shirt: 'Shirt', top_sweater: 'Sweater', top_suit: 'Suit', top_burnous: 'Burnous', top_blouse: 'Blouse', top_summer: 'Summer dress', top_kaftan: 'Kaftan', bot_jeans: 'Jeans', bot_maxi: 'Long skirt',
+  hat_fedora: 'Fedora', hat_shayla: 'Shawl hijab', hat_flowers: 'Flower crown', gl_cat: 'Cat eye', ex_tie: 'Tie', ex_bowtie: 'Bow tie', ex_purse: 'Handbag',
+});
+Object.assign(I18N.ar, {
+  sex_m: 'رجل', sex_f: 'سيدة', sexK_m: 'ولد', sexK_f: 'بنت', avShoe: 'الحذاء', shoe_sneakers: 'حذاء رياضي', shoe_boots: 'بوت', shoe_sandals: 'صندل', shoe_heels: 'كعب',
+  hair_fade: 'متدرج', hair_quiff: 'مرفوع', hair_slick: 'للخلف', hair_locs: 'جدائل', hair_pixie: 'قصير ناعم', hair_chignon: 'كعكة منخفضة', hair_plait: 'ضفيرة جانبية', hair_halfup: 'نصف مرفوع', hair_fringe: 'غرّة',
+  top_shirt: 'قميص', top_sweater: 'كنزة', top_suit: 'بدلة', top_burnous: 'برنوس', top_blouse: 'بلوزة', top_summer: 'فستان صيفي', top_kaftan: 'قفطان', bot_jeans: 'جينز', bot_maxi: 'تنورة طويلة',
+  hat_fedora: 'قبعة فيدورا', hat_shayla: 'حجاب شال', hat_flowers: 'تاج زهور', gl_cat: 'عين القطة', ex_tie: 'ربطة عنق', ex_bowtie: 'فيونكة عنق', ex_purse: 'حقيبة يد',
+});
+/* v49: the lounge delivers */
+Object.assign(I18N.en, {
+  dlT: 'Home delivery', dlFee: 'Delivery', dlRing: 'The phone is ringing! Tap it.', dlMissed: 'Nobody answered the phone. They will call again.', dlAsk: 'Hello! I am at home and hungry. Can you send me {l}, please?',
+  dlYes: 'Yes, we send it!', dlNo: 'Sorry, not now', dlCookH: 'Make the food, then pack it for the scooter.', dlPackH: 'Everything is ready. Put it in the bag!', dlPack: 'Pack it and call the scooter', dlCome: 'The scooter is on its way!', dlHere: 'The rider is here for the food!',
+  dlGive: 'Give the food and the bill', dlBye: 'The rider takes the food to the customer.', dlGone: 'This delivery is finished.', dlPaid: 'Off it goes! You got {n}.', dlDay: '{n} home deliveries: {m}',
+  dlSt_order: 'is calling', dlSt_wait: 'waits for the food', dlSt_pack: 'ready to pack', dlSt_come: 'scooter on its way', dlSt_bill: 'the rider is here', dlSt_out: 'riding away', dlB_order: 'Answer', dlB_wait: 'Cook', dlB_pack: 'Pack', dlB_bill: 'Give it',
+  dlTod: 'The scooter is here! Which food?', dlTodBye: 'Thank you! Bye bye!',
+  rcCard: 'Card', rcCash: 'Cash', rcChange: 'Change', rcNo: 'No. {n}', rcThanks: 'Thank you for shopping with us!',
+  careT: 'Likes your shop', careH: '{n} hearts out of 5', careGood: 'Hello again! Last time you were quick, thank you.', careLove: 'Hi! This is my favourite shop!', care_slow: 'Hello. Last time I waited a long time...', care_wrong: 'Hello. Is my bill right this time?', care_wait: 'Hello. Last time nobody came to the till, so I left.',
+  care_sold: 'Hello. Last time {i} was sold out.', careBack: 'You have {i} again! I came back for it.', care_help: 'Hello! You helped me so well.',
+  careL_good: 'Last time: quick and right.', careL_slow: 'Last time: waited a long time.', careL_wrong: 'Last time: there was a mistake at the till.', careL_wait: 'Last time: left without buying, nobody came.', careL_sold: 'Last time: {i} was sold out.', careL_help: 'Last time: you helped them.',
+  careTap: '{n} needs help. Tap them!', careH_p: 'Tap the right thing.', careH_n: 'Tap the right number.', careThx: '{n} says thank you! +6 XP', careOk: '{n} found it.',
+  careQ_where: 'Excuse me, where can I find {c}?', careQ_cheap: '{i} costs {p}. Do you have something cheaper?', careQ_fit: 'I have {m}. What can I buy?', careQ_count: '{i} costs {p}. I have {m}. How many can I buy?',
+  careNo_where: '{i}? That is {c}.', careNo_cheap: '{i} costs {p}. That is not cheaper.', careNo_fit: '{i} costs {p}. I only have {m}.', careNo_count: '{n} would cost {s}. I have {m}. What is the most I can buy?',
+});
+Object.assign(I18N.ar, {
+  dlT: 'توصيل إلى المنزل', dlFee: 'التوصيل', dlRing: 'الهاتف يرن! اضغط عليه.', dlMissed: 'لم يرد أحد على الهاتف. سيتصلون مرة أخرى.', dlAsk: 'مرحبًا! أنا في البيت وجائع. هل ترسلون لي {l} من فضلكم؟',
+  dlYes: 'نعم، سنرسله!', dlNo: 'عذرًا، ليس الآن', dlCookH: 'حضّر الطعام ثم ضعه في الكيس للدراجة.', dlPackH: 'كل شيء جاهز. ضعه في الكيس!', dlPack: 'ضعه في الكيس واطلب الدراجة', dlCome: 'الدراجة في الطريق!', dlHere: 'وصل عامل التوصيل ليأخذ الطعام!',
+  dlGive: 'أعطه الطعام والفاتورة', dlBye: 'عامل التوصيل يأخذ الطعام إلى الزبون.', dlGone: 'انتهى هذا التوصيل.', dlPaid: 'انطلق الطلب! حصلت على {n}.', dlDay: 'توصيلات إلى المنزل {n}: {m}',
+  dlSt_order: 'يتصل', dlSt_wait: 'ينتظر الطعام', dlSt_pack: 'جاهز للتغليف', dlSt_come: 'الدراجة في الطريق', dlSt_bill: 'وصل عامل التوصيل', dlSt_out: 'في طريقه إلى الزبون', dlB_order: 'أجب', dlB_wait: 'اطبخ', dlB_pack: 'غلّف', dlB_bill: 'أعطه',
+  dlTod: 'وصلت الدراجة! أي طعام؟', dlTodBye: 'شكرًا! مع السلامة!',
+  rcCard: 'بطاقة', rcCash: 'نقدًا', rcChange: 'الباقي', rcNo: 'رقم {n}', rcThanks: 'شكرًا لتسوقكم معنا!',
+  careT: 'يحب متجرك', careH: '{n} قلوب من 5', careGood: 'مرحبًا من جديد! كنت سريعًا في المرة الماضية، شكرًا.', careLove: 'أهلًا! هذا متجري المفضل!', care_slow: 'مرحبًا. انتظرت طويلًا في المرة الماضية...', care_wrong: 'مرحبًا. هل فاتورتي صحيحة هذه المرة؟', care_wait: 'مرحبًا. لم يأتِ أحد إلى الصندوق في المرة الماضية فغادرت.',
+  care_sold: 'مرحبًا. في المرة الماضية نفد {i}.', careBack: 'عاد {i} إلى الرف! رجعت من أجله.', care_help: 'مرحبًا! ساعدتني كثيرًا.',
+  careL_good: 'آخر مرة: خدمة سريعة وصحيحة.', careL_slow: 'آخر مرة: انتظار طويل.', careL_wrong: 'آخر مرة: كان هناك خطأ عند الصندوق.', careL_wait: 'آخر مرة: غادر دون شراء، لم يأتِ أحد.', careL_sold: 'آخر مرة: نفد {i}.', careL_help: 'آخر مرة: ساعدته.',
+  careTap: '{n} بحاجة إلى مساعدة. اضغط عليه!', careH_p: 'اضغط على الشيء الصحيح.', careH_n: 'اضغط على العدد الصحيح.', careThx: '{n} يشكرك! ‎+6 XP', careOk: '{n} وجد ما يريد.',
+  careQ_where: 'من فضلك، أين أجد {c}؟', careQ_cheap: 'سعر {i} هو {p}. هل لديك شيء أرخص؟', careQ_fit: 'معي {m}. ماذا يمكنني أن أشتري؟', careQ_count: 'سعر {i} هو {p}. معي {m}. كم يمكنني أن أشتري؟',
+  careNo_where: '{i}؟ هذا من قسم {c}.', careNo_cheap: 'سعر {i} هو {p}. هذا ليس أرخص.', careNo_fit: 'سعر {i} هو {p}. معي {m} فقط.', careNo_count: 'ثمن {n} هو {s}. معي {m}. ما أكبر عدد يمكنني شراؤه؟',
+});

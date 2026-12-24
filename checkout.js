@@ -71,10 +71,10 @@ const coMoney = v => '<i class="' + (coIsNote(v) ? 'cnote' : 'ccoin') + '">' + b
 function coDraw() { S.co.dt = Date.now(); sheet(coHtml()); }
 function coHtml() {
   const C = S.co, w = coCur(); if (!C || !w) return '';
-  const c = w.c, s = C.step, st = C.stages, on = st.indexOf(s), say = C.mode ? t('coAsk') : t({ scan: 'coHello', check: 'coCheckS', pay: 'coPay_' + C.pay, bag: 'coBagS', bye: 'coByeS' }[s]);
+  const c = w.c, s = C.step, st = C.stages, on = st.indexOf(s), say = C.mode ? t('coAsk') : s === 'scan' ? careHello(c) : t({ scan: 'coHello', check: 'coCheckS', pay: 'coPay_' + C.pay, bag: 'coBagS', bye: 'coByeS' }[s]);
   const who = C.mode ? '<b class="coad">' + helperPic(S.cur, 'h2') + '</b>' : cface(c, 52);
   const dots = C.mode ? '' : '<div class="codots">' + st.map((k, i) => '<i class="' + (s === 'bye' || i < on ? 'ok' : i === on ? 'on' : '') + '">' + CO_E[k] + '</i>').join('') + '</div>';
-  return '<div class="co" data-s="' + s + '"><div class="cotop">' + who + '<div class="cosay"><small>' + esc(C.mode ? helperName(S.cur, 'h2') : c.name) + '</small>' + say + '</div>' + (s === 'bye' ? '' : '<button class="ibtn" data-act="closeSheet" aria-label="' + t('coClose') + '">' + ic('x') + '</button>') + '</div>' + dots +
+  return '<div class="co" data-s="' + s + '"><div class="cotop">' + who + '<div class="cosay"><small>' + esc(C.mode ? helperName(S.cur, 'h2') : c.name) + (C.mode ? '' : ' ' + careHearts(c)) + '</small>' + say + '</div>' + (s === 'bye' ? '' : '<button class="ibtn" data-act="closeSheet" aria-label="' + t('coClose') + '">' + ic('x') + '</button>') + '</div>' + dots +
     (s === 'bye' ? coByeHtml(C, w) : s === 'bag' ? coBagHtml(C) : '<div class="cobody">' + (s === 'pay' ? coPayHtml(C, c) : coBelt(C)) + coBillHtml(C) + '</div>') + coActHtml(C) + '</div>';
 }
 function coBelt(C) {                              // the things on the counter, each with its price tag
@@ -98,8 +98,16 @@ function coPayHtml(C, c) {
     '<div class="codrawer">' + coCoins(C).map(v => '<button data-act="coCoin" data-v="' + v + '">' + coMoney(v) + '</button>').join('') + '</div></div>';
 }
 const coBagHtml = C => '<div class="cobag' + (C.packed ? ' in' : '') + '"><div class="cothings">' + C.units.slice(0, 6).map((x, i) => '<span style="--i:' + i + '">' + imgOrPh(x, 30) + '</span>').join('') + '</div><i>🛍️</i></div>';
+/* v49: the till prints the receipt: what was bought, how it was paid, the change */
+function coReceipt(C, o) {
+  const p = S.cur, d = new Date(o.ts || Date.now()), l = (k, v, x) => '<div class="rl' + (x || '') + '"><span>' + k + '</span><b>' + v + '</b></div>', items = o.items || C.rows.filter(r => r.q).map(r => ({ name: r.n, qty: r.q, unit: r.u }));
+  const paid = o.pay === 'card' ? l('💳 ' + t('rcCard'), fmt(o.total)) : l('💵 ' + t('rcCash'), fmt(o.pay === 'exact' ? o.total : C.note)) + (o.pay === 'cash' ? l(t('rcChange'), fmt(C.change)) : '');
+  return '<div class="rcwrap"><div class="rcslot"></div><div class="rcpaper"><div class="receipt"><h3>' + esc(p.shopName) + '</h3><small>' + d.toLocaleDateString(LOC()) + ' · ' + bdi(d.toLocaleTimeString(LOC(), { hour: '2-digit', minute: '2-digit' })) + ' · ' + t('rcNo', { n: bdi(String(o.n || 1)) }) + '</small>' +
+    items.map(q => l((q.qty > 1 ? bdi(q.qty + ' ×') + ' ' : '') + bdi(esc(q.name)), fmt(rnd(q.qty * q.unit)))).join('') + (o.free ? l('🎁 ' + t('dealB2g1'), sgn('-', o.free)) : '') + (o.disc ? l('🏷️ ' + t('coupon'), sgn('-', o.disc)) : '') + (o.war ? l('🛡️ ' + t('warLine'), sgn('+', o.war)) : '') +
+    l(t('total'), fmt(o.total), ' sum') + paid + '<p>' + t('rcThanks') + '</p><i class="rcbar"></i></div></div></div>';
+}
 function coByeHtml(C, w) {
-  const o = S.orders.find(q => q.id === w.live.o) || {}; return '<div class="cobag done"><i>🛍️</i><div class="costars">' + stars((o.review || {}).stars || 5) + '</div><p><b>' + sgn('+', o.total || C.total) + '</b>' + (o.tip ? ' · 💛 ' + sgn('+', o.tip) + ' ' + t('tip') : '') + (C.ok ? ' · ' + bdi('+' + 4 * C.ok + ' XP') + ' 🧮' : '') + '</p></div>';
+  const o = S.orders.find(q => q.id === w.live.o) || { total: C.total }; return '<div class="cobye"><div class="cobag done"><i>🛍️</i><div class="costars">' + stars((o.review || {}).stars || 5) + '</div><p><b>' + sgn('+', o.total) + '</b>' + (o.tip ? ' · 💛 ' + sgn('+', o.tip) + ' ' + t('tip') : '') + (C.ok ? ' · ' + bdi('+' + 4 * C.ok + ' XP') + ' 🧮' : '') + '</p></div>' + coReceipt(C, o) + '</div>';
 }
 function coActHtml(C) {
   const s = C.step, big = (act, k, x) => '<button class="btn big cogo" data-act="' + act + '"' + (x || '') + '>' + k + '</button>', msg = C.msg ? '<p class="comsg ' + (C.msgOk ? 'ok' : 'no') + '">' + C.msg + '</p>' : '';
