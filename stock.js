@@ -79,7 +79,7 @@ async function supBuy(p, x, sid) {
   pay(p, total, 'restock'); p.st.restock++; track('restock', 1);
   if (s.days === 0) { arrive(x, n, unit); if (helperWorks(p, 'h1')) { hlog(p, 'h1', 'u'); whGo('unload'); } }
   else { p.inbox = (p.inbox || []).concat([{ id: uid(), x: x.id, n, unit, due: addDays(today(), s.days), sup: s.id }]); }
-  if (feat(p, 'autofill') || (helperWorks(p, 'h1') && x.qty < 3)) shelfFill(x);
+  if (feat(p, 'autofill') || (helperWorks(p, 'h1') && x.qty <= saraRule(p) && !crewLive(p))) shelfFill(x);
   checkBadges();
   try { await commit(['products', 'profiles'], os => { os.products.put(x); os.profiles.put(p); }); }
   catch (e) { failToast(e); await reloadCur(); render(); return; }

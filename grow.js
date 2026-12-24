@@ -240,7 +240,7 @@ function vipRoomHtml(p) {
 }
 
 /* ---------- v24: helpers, wages and the weekly bills (feature 'staff': Merchant and Tycoon) ----------
-   Helper 1 (Lv 5) fills a shelf from the warehouse when it drops under 3. Helper 2 (Lv 20) works at the second counter:
+   Helper 1 (Lv 5) fills a shelf from the warehouse when it runs low (v48: crew.js). Helper 2 (Lv 20) works at the second counter:
    more robot customers can be served each day and fewer leave because the shop is busy. Wages are paid every evening
    (settled on the next game day the app is opened) from the Spend jar; without enough money the helper stays home the next day.
    Rent (by room size) and electricity are paid once a week; what cannot be paid waits as p.bill.owe. */
@@ -260,9 +260,10 @@ function hlog(p, id, k, n) {          // a little diary per day (14 days): what 
   const d = gameDay(p); p.hlog = p.hlog || {}; const D = p.hlog[d] = p.hlog[d] || {}; D[id + k] = (D[id + k] || 0) + (n || 1);
   const ks = Object.keys(p.hlog).sort(); while (ks.length > 14) delete p.hlog[ks.shift()];
 }
-function helperFill(p) {              // helper 1 at work: shelves under 3 are filled from the warehouse
+function helperFill(p) {              // helper 1 at work: a shelf down to the kid's number (v48, 5 by default) is filled from the warehouse
   if (!helperWorks(p, 'h1')) return [];
-  const out = S.products.filter(x => x.qty < 3 && displayed(x) && shelfFill(x) > 0);
+  if (crewLive(p)) { saraFill(p); return []; }                       // v48: while the kid watches, she walks there first (crew.js)
+  const out = S.products.filter(x => x.qty <= saraRule(p) && displayed(x) && shelfFill(x) > 0);
   if (out.length) { hlog(p, 'h1', 'f', out.length); saraGo('fill'); }
   return out;
 }
@@ -275,7 +276,7 @@ function saraDayHtml() {
   const rows = [['📦', 'sdFill', D.h1f], ['🚚', 'sdUnload', D.h1u], ['📮', 'sdLoad', D.h1l]];
   return '<div class="oh"><h2 style="margin:0">' + (u ? '<img class="sdpic" src="' + u + '" alt=""> ' : '🧑‍🔧 ') + t('saraDay', { n: esc(n) }) + '</h2><span class="pill">' + t('job_fill') + '</span></div>' +
     rows.map(([e, k, v]) => '<div class="tot"><span>' + e + ' ' + t(k) + '</span><b>' + (v || 0) + '</b></div>').join('') +
-    (rows.some(r => r[2]) ? '' : '<p class="muted">' + t('sdNone') + '</p>') + '<div class="hintbox">💡 ' + t('sdHint') + '</div>' +
+    (rows.some(r => r[2]) ? '' : '<p class="muted">' + t('sdNone') + '</p>') + saraEmptyHtml(p) + '<div class="hintbox">💡 ' + t('sdHint') + '</div>' +
     '<div class="row"><button class="btn ghost" data-act="staff">👥 ' + t('staffT') + '</button><button class="btn ghost" data-act="wh">🏬 ' + t('whT') + '</button></div>' +
     '<button class="btn ghost big" data-act="closeSheet">' + t('done') + '</button>';
 }
@@ -313,12 +314,16 @@ async function billsRun(p) {           // called when a profile opens and when t
   if (r.loan) setTimeout(() => toast(t(r.loanDone ? 'loanDone' : 'loanPaid', { n: money(r.loan) }), '🏦'), 2700);
 }
 /* the helpers sheet: hire, dress, let go; this week's bills */
+function helperPic(p, id) {             // the helper's face
+  const L = helperLook(p, id), u = L && PEOPLE.snap ? PEOPLE.snap(Object.assign({}, L, { hat: 'cap', hatc: PEOPLE.hexOf(getComputedStyle(document.documentElement).getPropertyValue('--accent')) }), { w: 72, h: 72, frame: 'head', ry: .25 }) : null;
+  return u ? '<img src="' + u + '" alt="">' : '👤';
+}
 function staffHtml() {
-  const p = S.cur, lv = level(p), b = billsOf(p), pic = id => { const L = helperLook(p, id); const u = L && PEOPLE.snap ? PEOPLE.snap(Object.assign({}, L, { hat: 'cap', hatc: PEOPLE.hexOf(getComputedStyle(document.documentElement).getPropertyValue('--accent')) }), { w: 72, h: 72, frame: 'head', ry: .25 }) : null; return u ? '<img src="' + u + '" alt="">' : '👤'; };
+  const p = S.cur, lv = level(p), b = billsOf(p), pic = id => helperPic(p, id);
   const card = ([id, job, need]) => { const h = helperOf(p, id), lock = lv < need, nc = id === 'h2' && (p.room.furn || {}).counter2 !== true;
     return '<div class="hcard' + (h ? ' on' : '') + '"><div class="hpic">' + pic(id) + '</div><div class="gr"><b>' + esc(helperName(p, id)) + ' · ' + t('job_' + job) + '</b><small class="muted">' + t('jobH_' + job) + '</small>' +
       '<div class="small">💸 ' + t('wageDay', { n: money(wageOf(id)) }) + (h && h.home === today() ? ' · 🏠 ' + t('atHome') : h ? ' · ✅ ' + t('working') : '') + '</div>' +
-      (h ? '<div class="row" style="margin:6px 0 0"><button class="btn sm ghost" data-act="avOpen" data-w="' + id + '">👕 ' + t('dress') + '</button><button class="btn sm ghost" data-act="fireHelper" data-id="' + id + '">👋 ' + t('letGo') + '</button></div>' :
+      (h ? crewCard(p, id) + '<div class="row" style="margin:6px 0 0"><button class="btn sm ghost" data-act="avOpen" data-w="' + id + '">👕 ' + t('dress') + '</button><button class="btn sm ghost" data-act="fireHelper" data-id="' + id + '">👋 ' + t('letGo') + '</button></div>' :
         '<button class="btn sm blue" style="margin-top:6px" data-act="hireHelper" data-id="' + id + '"' + (lock || nc ? ' disabled' : '') + '>' + (lock ? '🔒 ' + t('level', { n: need }) : nc ? '🧾 ' + t('needCounter2') : t('hire')) + '</button>') + '</div></div>'; };
   return '<div class="oh"><h2 style="margin:0">👥 ' + t('staffT') + '</h2><span class="pill gold">' + ic('coin', 14) + ' ' + money(p.cash) + '</span></div>' +
     HELPERS.map(card).join('') + '<div class="hintbox">💡 ' + t('wageHint') + '</div>' +

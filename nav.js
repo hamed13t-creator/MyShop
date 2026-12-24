@@ -50,7 +50,7 @@ function handleBack() {
   if (v === 'shop') { leaveShopBox(); return; }
   if (v === 'picker' || v === 'setup') { toast(t('pressAgain'), '👋'); return; }
   if (v === 'store') { ACT.leaveStore(); return; }
-  const m = { arrange: 'edDone', item: 'cancelItem', pform: 'cancelForm', cform: 'cancelCust', custs: 'toShop', orders: 'toShop', wh: 'toShop', lounge: 'toShop', goals: 'toShop', parent: 'parentDone' }[v];
+  const m = { arrange: 'edDone', item: 'cancelItem', lib: 'libBack', pform: 'cancelForm', cform: 'cancelCust', custs: 'toShop', orders: 'toShop', wh: 'toShop', lounge: 'toShop', goals: 'toShop', parent: 'parentDone' }[v];
   if (m) ACT[m]();
 }
 window.addEventListener('popstate', () => {

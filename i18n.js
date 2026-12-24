@@ -922,31 +922,7 @@ Object.assign(I18N.en, {   // v38: Little one jobs, star store, wish jar, sticke
   todBookSay: "Your sticker book!",
   todArrSay: "Move things where you like!",
   todToySel0: "Tap a toy first.",
-  todToysSay: "Tap a toy, then another one. The box puts it away.",
-  todF_0: "The orange cat",
-  todF_2: "The brown dog",
-  todF_4: "The white bunny",
-  todF_6: "The grey cat",
-  todF_8: "The white dog",
-  todF_10: "The brown bunny",
-  todF_1: "The friend on the blue stand",
-  todF_3: "The friend on the green stand",
-  todF_5: "The friend on the orange stand",
-  todF_7: "The friend on the blue stand",
-  todF_9: "The friend on the green stand",
-  todF_11: "The friend on the orange stand",
-  todF2_0: "Two orange cats",
-  todF2_2: "Two brown dogs",
-  todF2_4: "Two white bunnies",
-  todF2_6: "Two grey cats",
-  todF2_8: "Two white dogs",
-  todF2_10: "Two brown bunnies",
-  todF2_1: "Two friends on blue stands",
-  todF2_3: "Two friends on green stands",
-  todF2_5: "Two friends on orange stands",
-  todF2_7: "Two friends on blue stands",
-  todF2_9: "Two friends on green stands",
-  todF2_11: "Two friends on orange stands"
+  todToysSay: "Tap a toy, then another one. The box puts it away."
 });
 Object.assign(I18N.ar, {   // v38: Little one jobs, star store, wish jar, sticker book
   todArrL: "رتّب الأشياء",
@@ -973,31 +949,7 @@ Object.assign(I18N.ar, {   // v38: Little one jobs, star store, wish jar, sticke
   todBookSay: "كتاب ملصقاتك!",
   todArrSay: "حرّك الأشياء كما تحب!",
   todToySel0: "اضغط على لعبة أولاً.",
-  todToysSay: "اضغط على لعبة، ثم على أخرى. الصندوق يخبئها.",
-  todF_0: "القطة البرتقالية",
-  todF_2: "الكلب البني",
-  todF_4: "الأرنب الأبيض",
-  todF_6: "القطة الرمادية",
-  todF_8: "الكلب الأبيض",
-  todF_10: "الأرنب البني",
-  todF_1: "الصديق على القاعدة الزرقاء",
-  todF_3: "الصديق على القاعدة الخضراء",
-  todF_5: "الصديق على القاعدة البرتقالية",
-  todF_7: "الصديق على القاعدة الزرقاء",
-  todF_9: "الصديق على القاعدة الخضراء",
-  todF_11: "الصديق على القاعدة البرتقالية",
-  todF2_0: "قطتان برتقاليتان",
-  todF2_2: "كلبان بنيان",
-  todF2_4: "أرنبان أبيضان",
-  todF2_6: "قطتان رماديتان",
-  todF2_8: "كلبان أبيضان",
-  todF2_10: "أرنبان بنيان",
-  todF2_1: "صديقان على قاعدتين زرقاوين",
-  todF2_3: "صديقان على قاعدتين خضراوين",
-  todF2_5: "صديقان على قاعدتين برتقاليتين",
-  todF2_7: "صديقان على قاعدتين زرقاوين",
-  todF2_9: "صديقان على قاعدتين خضراوين",
-  todF2_11: "صديقان على قاعدتين برتقاليتين"
+  todToysSay: "اضغط على لعبة، ثم على أخرى. الصندوق يخبئها."
 });
 
 Object.assign(I18N.en, {   // v39: the Little one's workshop, moving the view
@@ -1036,7 +988,7 @@ Object.assign(I18N.en, {   // v42: the box, the style meter, wishes, missions, m
   arTh_jungle: 'The jungle!', arTh_sea: 'Under the sea!', arTh_space: 'Off to space!', arTh_candy: 'Candy land!', arMissL: 'Hear the mission again', arMissNear: 'Can you put the {a} next to the {b}?',
   arMissOut: 'Take the {a} out of the box!', arMissYes: 'You did it! Two stars!', arHomeOf: 'home of', arGiftL: 'A surprise for today', arGiftYes: 'A surprise! It is in your box.', arGiftStars: 'Three stars for you!',
   todPal_wall: 'Walls', todPal_floor: 'Floor', todPal_dado: 'Lower wall', todPal_mat: 'Furniture colour', todPal_rug: 'Carpet', todPal_cov: 'Table covers',
-  todPal_pfin: 'Piano colour', lgW_keep2: 'Two tables always stay in the lounge',
+  todPal_pfin: 'Piano colour', lgW_keep2: 'Two tables always stay in the lounge'
 });
 Object.assign(I18N.ar, {   // v42: the box, the style meter, wishes, missions, magic themes
   arBoxEmpty: 'صندوقك فارغ', arDice: 'اخلط', arDiced: 'اختلط كل شيء! التراجع يعيده.', arBoxT: 'صندوقك', arInBox: 'في صندوقك', arFits: 'مكان مناسب! {n} {x}', arS_cosy: 'الدفء',
@@ -1054,7 +1006,7 @@ Object.assign(I18N.ar, {   // v42: the box, the style meter, wishes, missions, m
   arTh_jungle: 'الغابة!', arTh_sea: 'تحت البحر!', arTh_space: 'إلى الفضاء!', arTh_candy: 'أرض الحلوى!', arMissL: 'اسمع المهمة مرة أخرى', arMissNear: 'هل تضع {a} بجانب {b}؟',
   arMissOut: 'أخرج {a} من الصندوق!', arMissYes: 'أحسنت! نجمتان لك!', arHomeOf: 'بيت', arGiftL: 'مفاجأة اليوم', arGiftYes: 'مفاجأة! إنها في صندوقك.', arGiftStars: 'ثلاث نجوم لك!',
   todPal_wall: 'الجدران', todPal_floor: 'الأرضية', todPal_dado: 'الجدار السفلي', todPal_mat: 'لون الأثاث', todPal_rug: 'السجادة', todPal_cov: 'أغطية الطاولات',
-  todPal_pfin: 'لون البيانو', lgW_keep2: 'تبقى طاولتان دائمًا في المطعم',
+  todPal_pfin: 'لون البيانو', lgW_keep2: 'تبقى طاولتان دائمًا في المطعم'
 });
 Object.assign(I18N.en, {   // v43: the glass front, the street, curtains, graphics
   frT: 'Shop front', frGlass: 'Glass', frWall: 'Wall', frStreet: 'From the street', frStreetH: 'Your shop as customers see it', frWinH: 'Pick up to 6 things for the window. Customers choose them a little more often.',
@@ -1062,7 +1014,7 @@ Object.assign(I18N.en, {   // v43: the glass front, the street, curtains, graphi
   frNo3d: 'The street needs the 3D look. Change it in Graphics.', frWallOn: 'The front is a wall now. Decor brings the glass back.', winT: 'Windows and curtains', cur_curtain: 'Curtains', cur_roller: 'Roller blinds', cur_slats: 'Slat blinds',
   curCol: 'Colour and design', curPat_plain: 'Plain', curPat_stripe: 'Stripes', curPat_dots: 'Dots', curPat_star: 'Stars', curPat_zel: 'Zellige',
   curOpenC: 'Open', curCloseC: 'Closed', curOpen: 'Open the curtains', curClose: 'Close the curtains', gfxT: 'Graphics', gfxH: 'Only for this phone or tablet. Choose Low if the game feels slow or the phone gets warm.',
-  gfx_auto: 'The game picks what this device can do', gfx_full: 'Shadows, people in the street, sharp pictures', gfx_light: 'Smoother on older phones, saves the battery', gfx_flat: 'No 3D, for very old phones', gfxNow: 'Now playing: {x}', todPal_win: 'Windows', todPal_ter: 'Terrace', ter_hedge: 'Green hedge', ter_glass: 'Glass screens',
+  gfx_auto: 'The game picks what this device can do', gfx_full: 'Shadows, people in the street, sharp pictures', gfx_light: 'Smoother on older phones, saves the battery', gfx_flat: 'No 3D, for very old phones', gfxNow: 'Now playing: {x}', todPal_win: 'Windows', todPal_ter: 'Terrace', ter_hedge: 'Green hedge', ter_glass: 'Glass screens'
 });
 Object.assign(I18N.ar, {   // v43: the glass front, the street, curtains, graphics
   frT: 'واجهة المتجر', frGlass: 'زجاج', frWall: 'جدار', frStreet: 'من الشارع', frStreetH: 'متجرك كما يراه الزبائن', frWinH: 'اختر حتى 6 أشياء للواجهة. يختارها الزبائن أكثر قليلًا.',
@@ -1070,7 +1022,7 @@ Object.assign(I18N.ar, {   // v43: the glass front, the street, curtains, graphi
   frNo3d: 'الشارع يحتاج إلى الشكل ثلاثي الأبعاد. غيّره من الرسومات.', frWallOn: 'الواجهة الآن جدار. يعيد الديكور الزجاج.', winT: 'النوافذ والستائر', cur_curtain: 'ستائر', cur_roller: 'ستائر لفّافة', cur_slats: 'ستائر شرائح',
   curCol: 'اللون والنقش', curPat_plain: 'سادة', curPat_stripe: 'خطوط', curPat_dots: 'نقاط', curPat_star: 'نجوم', curPat_zel: 'زليج',
   curOpenC: 'مفتوحة', curCloseC: 'مغلقة', curOpen: 'افتح الستائر', curClose: 'أغلق الستائر', gfxT: 'الرسومات', gfxH: 'لهذا الهاتف أو الجهاز اللوحي فقط. اختر منخفضة إذا كانت اللعبة بطيئة أو سخن الهاتف.',
-  gfx_auto: 'تختار اللعبة ما يناسب هذا الجهاز', gfx_full: 'ظلال وناس في الشارع وصور واضحة', gfx_light: 'أسلس على الهواتف القديمة وتوفر البطارية', gfx_flat: 'بلا أبعاد ثلاثية للهواتف القديمة جدًا', gfxNow: 'الآن: {x}', todPal_win: 'النوافذ', todPal_ter: 'الشرفة', ter_hedge: 'سياج أخضر', ter_glass: 'ألواح زجاجية',
+  gfx_auto: 'تختار اللعبة ما يناسب هذا الجهاز', gfx_full: 'ظلال وناس في الشارع وصور واضحة', gfx_light: 'أسلس على الهواتف القديمة وتوفر البطارية', gfx_flat: 'بلا أبعاد ثلاثية للهواتف القديمة جدًا', gfxNow: 'الآن: {x}', todPal_win: 'النوافذ', todPal_ter: 'الشرفة', ter_hedge: 'سياج أخضر', ter_glass: 'ألواح زجاجية'
 });
 Object.assign(I18N.en, {   // v44: the live party, piano lessons, the lounge's music
   ptSing1: 'Happy birthday to you', ptSing3: 'Happy birthday, dear {k}', ptBlow: 'Tap to blow!', ptAgain: 'Sing again', ptBlowSay: 'Blow out the candles!', ptHappySay: 'Hooray! Happy birthday!', todPartyL: 'A birthday party',
@@ -1127,4 +1079,40 @@ Object.assign(I18N.ar, {   // v45: safe copies, one child's save, the parents' p
   faTipLow: '{s}: ما زال صعبًا.', faTipHigh: '{s}: يسير بشكل ممتاز. قل له أحسنت!', faTipNoQ: 'لا حساب هذا الأسبوع. من المستوى يمكنك تشغيل الجمع وإعادة الباقي.', faTipWs: 'جرّبا معًا الورشة 🖍️: حروف ورسم وألعاب صغيرة.', faTipTod: 'أسبوع جيد! تصفحا معًا كتاب الملصقات.',
   faHow_sum: 'اجمعا المشتريات معًا على الطاولة بنقود حقيقية.', faHow_change: 'العبا لعبة المتجر بنقود حقيقية: ادفع 10 واسأل كم يبقى.', faHow_pct: 'انظرا إلى لافتات التخفيض في متجر حقيقي: كم تساوي 10% من السعر؟', faHow_profit: 'اسأل: اشتريته بـ 3 وبعته بـ 5، كم بقي لك؟', faHow_invoice: 'اقرآ معًا فاتورة حقيقية سطرًا سطرًا.', faHow_exch: 'قارنا سعرًا بعملتين.', faHow_plan: 'اسأل: إذا بيع 4 كل يوم، كم نحتاج لأسبوع؟',
   faJ_traced: 'حروف كُتبت', faJ_drawn: 'رسومات', faJ_solved: 'ألغاز', faJ_served: 'زوار خُدموا', faJ_fed: 'حيوانات أُطعمت', faJ_washed: 'حيوانات غُسلت', faJ_wiped: 'آثار أقدام نُظفت', faJ_tank: 'تنظيف الحوض', faJ_diner: 'ضيوف خُدموا', faJ_table: 'طاولات مُسحت', faJ_piano: 'أغانٍ عُزفت', faJ_party: 'حفلات', faJ_wish: 'أمنيات تحققت'
+});
+Object.assign(I18N.en, {   // v47: the item library, the little one's helpers
+  libT: 'Library', libChoose: 'Choose from the library', libSearch: 'Search: teddy, apple...', libAll: 'All', libNone: 'Nothing found. Try another word, or take a picture.',
+  todMateL: 'Your helper', todMateGo: 'I will bring it!', todMateClean: 'I will clean it!',
+  gdLib: 'Tap here to choose something to sell!', gdLib2: 'Tap the thing you like!', gdBringT: 'Your helper brings it!'
+});
+Object.assign(I18N.ar, {
+  libT: 'المكتبة', libChoose: 'اختر من المكتبة', libSearch: 'ابحث: دبدوب، تفاحة...', libAll: 'الكل', libNone: 'لم نجد شيئًا. جرّب كلمة أخرى أو التقط صورة.',
+  todMateL: 'مساعدك', todMateGo: 'سأحضرها!', todMateClean: 'سأنظفه!',
+  gdLib: 'اضغط هنا لتختار شيئًا تبيعه!', gdLib2: 'اضغط على الشيء الذي يعجبك!', gdBringT: 'مساعدك يحضرها!'
+});
+Object.assign(I18N.en, {   // v48: the checkout, Adam and Sara at work, shop or online
+  coHello: 'Hello! I would like to pay, please.', coCheckS: 'Is my bill right?', coPay_card: 'I pay with my card.', coPay_exact: 'Here is the exact money.', coPay_cash: 'Here you are!', coBagS: 'Can I have a bag, please?', coByeS: 'Bye! See you soon!', coAsk: 'This bill looks strange. Can you check it, please?',
+  coEmpty: 'The bill is empty.', coScanH: 'Tap every item to scan it.', coCheckH: 'Compare the bill with the price tags. Is a line wrong? Tap it.', coRight: 'The bill is right', coYes: 'Yes, the bill is right!', coWasOk: 'Every line was right this time.', coLineOk: 'This line is right. Look again.', coLook: 'Look again: something is wrong.', coGood: 'Good eye!',
+  coBadPrice: '{i} costs {p}.', coBadQty: '{i}: only {q} on the counter.', coBadExtra: '{i} is not on the counter.', coBadTotal: 'The total was wrong.',
+  coYouGive: 'You give back', coGiveB: 'Give the change', coTake: 'Take the money', coCardB: 'Card on the reader', coTooMuch: 'That is too much.', coTooFew: 'That is not enough yet.', coShow: '{a} - {b} = {c}. Here are the coins.', coBagB: 'Put it all in the bag', coThanks: 'Thank you for shopping with us!', coClose: 'Close', coUndoL: 'Take the last coin back',
+  adAsk: '{n} needs you: is this bill right? Tap {n}.', adThx: 'Thank you, you helped me a lot!', adOk: 'Thank you for looking!', adPacked: '{n} packed an online order.', adBy: 'Packed by {n}', adHint: '{n} serves every second customer and packs every second online order. When you see ❓, tap to check a bill.',
+  saNone: '{n}: the warehouse has no more {i}.', saRule: 'Fill a shelf when there are', saLeft: '{n} left', saList: 'Nothing left in the warehouse', saBuy: 'Buy',
+  crServed: 'Customers', crBills: 'Bills checked', crPacked: 'Parcels packed', crTook: 'Money taken', crWage: 'Wage a day', crFast: 'Training makes the helper faster', crBest: 'Fully trained!', crTrain: 'Train', crDone: '{n} is faster now!',
+  cmT: 'Shop or online?', cmWeek: 'The last 7 days', cmShop: 'In the shop', cmNet: 'Online', cmNone: 'No sales yet. Come back after your first customers.', cmQ: 'Which one brought more money?', cmQp: 'Which one made more profit?', cmQn: 'Where did you sell more things?', cmRight: 'Yes, you know your shop!', cmWrong: 'Surprise! Look at the numbers.',
+  cmCust: 'Customers', cmAvg: 'Each customer pays', cmTips: 'Tips', cmWinS: 'The shop is ahead this week!', cmWinN: 'Online is ahead this week!', cmTie: 'Both are the same.',
+  cmTipNet: 'Nobody has ordered online yet. Orders come while you are away.', cmTipShop: 'Nobody has paid at the till yet. Open the shop and wait for customers.', cmTipLate: 'Online, late parcels cost stars. Send them the same day.', cmTipWait: 'Some parcels are still waiting. Pack and send them.', cmTipLost: 'In the shop more customers left without buying. Look at your prices and shelves.', cmTipAvgS: 'A customer in the shop pays {a}, online only {b}.', cmTipAvgN: 'An online customer pays {a}, in the shop only {b}.', cmTipBoth: 'Good: you sell in two ways. If one is quiet, the other helps.',
+  gdCo_scan: 'Tap the item to scan it!', gdCo_check: 'Check the bill, then tap here!', gdCo_bad: 'This line is wrong. Tap it!', gdCo_pay: 'Now the money!', gdCo_coin: 'Give back this one!', gdCo_bag: 'Put it in the bag!', gdCo_bye: 'Say thank you!'
+});
+Object.assign(I18N.ar, {
+  coHello: 'مرحبًا! أريد أن أدفع من فضلك.', coCheckS: 'هل فاتورتي صحيحة؟', coPay_card: 'سأدفع بالبطاقة.', coPay_exact: 'تفضل المبلغ بالضبط.', coPay_cash: 'تفضل!', coBagS: 'هل يمكنني أخذ كيس من فضلك؟', coByeS: 'مع السلامة! أراك قريبًا!', coAsk: 'هذه الفاتورة غريبة. هل تتحقق منها من فضلك؟',
+  coEmpty: 'الفاتورة فارغة.', coScanH: 'اضغط على كل غرض لتمسحه.', coCheckH: 'قارن الفاتورة ببطاقات الأسعار. هل يوجد سطر خاطئ؟ اضغط عليه.', coRight: 'الفاتورة صحيحة', coYes: 'نعم، الفاتورة صحيحة!', coWasOk: 'كل السطور كانت صحيحة هذه المرة.', coLineOk: 'هذا السطر صحيح. انظر مرة أخرى.', coLook: 'انظر مرة أخرى: هناك خطأ.', coGood: 'نظرك قوي!',
+  coBadPrice: 'سعر {i} هو {p}.', coBadQty: '{i}: يوجد {q} فقط.', coBadExtra: '{i} ليس على الطاولة.', coBadTotal: 'المجموع كان خاطئًا.',
+  coYouGive: 'ستعيد', coGiveB: 'أعد الباقي', coTake: 'خذ المال', coCardB: 'البطاقة على الجهاز', coTooMuch: 'هذا كثير.', coTooFew: 'هذا لا يكفي بعد.', coShow: '{a} - {b} = {c}. هذه هي القطع.', coBagB: 'ضع كل شيء في الكيس', coThanks: 'شكرًا لتسوقك معنا!', coClose: 'إغلاق', coUndoL: 'استرجع آخر قطعة',
+  adAsk: '{n} يحتاجك: هل هذه الفاتورة صحيحة؟ اضغط على {n}.', adThx: 'شكرًا، ساعدتني كثيرًا!', adOk: 'شكرًا على المراجعة!', adPacked: '{n} غلّف طلبًا من الإنترنت.', adBy: 'غلّفه {n}', adHint: '{n} يخدم زبونًا من كل اثنين ويغلّف طلبًا من كل طلبين من الإنترنت. عندما ترى ❓ اضغط لتراجع فاتورة.',
+  saNone: '{n}: لم يبق في المستودع: {i}.', saRule: 'املأ الرف عندما يبقى', saLeft: 'يبقى {n}', saList: 'لم يبق شيء في المستودع', saBuy: 'شراء',
+  crServed: 'الزبائن', crBills: 'فواتير تم فحصها', crPacked: 'طرود مغلفة', crTook: 'المال المقبوض', crWage: 'أجر اليوم', crFast: 'التدريب يجعل المساعد أسرع', crBest: 'تدريب كامل!', crTrain: 'تدريب', crDone: '{n} أسرع الآن!',
+  cmT: 'المتجر أم الإنترنت؟', cmWeek: 'آخر 7 أيام', cmShop: 'في المتجر', cmNet: 'عبر الإنترنت', cmNone: 'لا مبيعات بعد. عد بعد أول زبائنك.', cmQ: 'أيهما جلب مالًا أكثر؟', cmQp: 'أيهما حقق ربحًا أكبر؟', cmQn: 'أين بعت أشياء أكثر؟', cmRight: 'نعم، أنت تعرف متجرك!', cmWrong: 'مفاجأة! انظر إلى الأرقام.',
+  cmCust: 'الزبائن', cmAvg: 'يدفع كل زبون', cmTips: 'البقشيش', cmWinS: 'المتجر متقدم هذا الأسبوع!', cmWinN: 'الإنترنت متقدم هذا الأسبوع!', cmTie: 'الاثنان متساويان.',
+  cmTipNet: 'لم يطلب أحد عبر الإنترنت بعد. تأتي الطلبات عندما تكون غائبًا.', cmTipShop: 'لم يدفع أحد في المتجر بعد. افتح المتجر وانتظر الزبائن.', cmTipLate: 'الطرود المتأخرة تفقدك النجوم. أرسلها في اليوم نفسه.', cmTipWait: 'بعض الطرود ما زالت تنتظر. غلّفها وأرسلها.', cmTipLost: 'في المتجر غادر زبائن أكثر دون شراء. انظر إلى أسعارك ورفوفك.', cmTipAvgS: 'يدفع زبون المتجر {a}، وزبون الإنترنت {b} فقط.', cmTipAvgN: 'يدفع زبون الإنترنت {a}، وزبون المتجر {b} فقط.', cmTipBoth: 'جيد: تبيع بطريقتين. إذا هدأت واحدة ساعدتها الأخرى.',
+  gdCo_scan: 'اضغط على الغرض لتمسحه!', gdCo_check: 'تحقق من الفاتورة ثم اضغط هنا!', gdCo_bad: 'هذا السطر خاطئ. اضغط عليه!', gdCo_pay: 'الآن المال!', gdCo_coin: 'أعد هذه القطعة!', gdCo_bag: 'ضعه في الكيس!', gdCo_bye: 'قل شكرًا!'
 });
