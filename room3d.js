@@ -835,7 +835,7 @@ function syncHelpers(p, L) {
   const h2 = helpers.get('h2'); if (h2 && L.lay.counter2) { const [x, z] = LP(L, 'counter2', 0, -.75), P = poseOf(L, 'counter2'); h2.position.set(x, .0, z); h2.rotation.y = P.ry; }
   const tm = helpers.get('tm'); if (tm) { tm.userData.home = mateHome(L); if (!MATE.cur) matePark(tm); }
   helpers.forEach(o => { o.visible = !WHM && !LGM; });
-  if (ROOM.edit) { SARA.cur = null; SARA.q.length = 0; }
+  if (ROOM.edit) { saraFire(SARA.cur); SARA.cur = null; SARA.q.splice(0).forEach(J => J.kind && saraFire({ J })); }
 }
 
 /* ---------- v28: the lounge, a room of its own next door (lounge.js runs the game; this draws it and moves the diners) ---------- */
@@ -1283,7 +1283,7 @@ function animMate(now, T) {
 R3.mateBusy = () => !!MATE.cur;
 const runLegs = (C, t) => { let a = 0; for (const l of C.L) { if (t < a + l.d) return [l, (t - a) / l.d]; a += l.d; } return null; };
 const freeAt = (x, z) => { const [i, j] = nearFree(...cell(x, z)); return [GX0 + (i + .5) * GS, GZ0 + (j + .5) * GS]; };
-function saraPlan(kind, o) {
+function saraPlan(kind, o, J) {
   const H = o.userData.home; if (!H || !S.cur) return null;
   const L = layout(S.cur), dz = LAY.z1 - 1.0, IN = freeAt(-3.5, dz), OUT = [-4.55, dz], B = legsB(H);
   const walk = to => B.go(route(B.at, to).slice(1));
@@ -1292,25 +1292,35 @@ function saraPlan(kind, o) {
     through('fill'); const P = poseOf(L, 'shelf'), sp = freeAt(...LP(L, 'shelf', -.9, .85));
     walk(sp); B.carry(''); B.stay(1.8, P.ry + Math.PI, 'put', 'fill'); walk([H[0], H[1]]);
   } else if (kind === 'fill') {
-    through('fill'); const [sp, face] = [freeAt(...LP(L, 'side', 1.05, 0)), poseOf(L, 'side').ry - Math.PI / 2];
-    walk(sp); B.carry(''); B.stay(1.6, face, 'put', 'fill'); walk([H[0], H[1]]);
+    const s = J && J.pid && ((G._prod && G._prod.userData.slots) || []).find(q => q[0] === J.pid), v = s && s[1].getWorldPosition(new THREE.Vector3());      // v48: to the very shelf that runs low
+    through('fill'); const [sp, face] = v ? [freeAt(v.x, v.z), 0] : [freeAt(...LP(L, 'side', 1.05, 0)), poseOf(L, 'side').ry - Math.PI / 2];
+    walk(sp); B.carry(''); B.stay(1.6, v ? Math.atan2(v.x - B.at[0], v.z - B.at[1]) : face, 'put', 'fill'); B.L[B.L.length - 1].fire = .6; walk([H[0], H[1]]);
   } else {
     const cp = freeAt(...LP(L, 'counter', -1.0, 1.15)); walk(cp); B.stay(1.3, poseOf(L, 'counter').ry + Math.PI, 'pick', 'ship'); B.carry('ship');
     through(''); walk([H[0], H[1]]);
   }
   B.stay(.01, H[2]); return B.L;
 }
-R3.sara = kind => { if (reduce() || SARA.q.length >= 3) return; SARA.q.push(kind); kick(); };   // 'fill' or 'ship'
+/* 'fill' or 'ship'; v48: J = { pid, rate, cb }: which product, how fast she walks, what happens when she is at the shelf. true = she will do it */
+R3.sara = (kind, J) => {
+  if (reduce() || SARA.q.length >= 3 || (J && (!R3.on || !helpers.has('h1')))) return false;
+  if (J && SARA.cur && SARA.cur.kind === 'tidy' && !SARA.cur.J) SARA.cur.L = SARA.cur.L.slice(0, 0);      // real work first
+  SARA.q.push(J ? Object.assign({ kind }, J) : kind); kick(); return true;
+};
+const saraFire = C => { if (C && C.J && !C.fired) { C.fired = 1; try { C.J.cb && C.J.cb(); } catch (e) { console.error(e); } } };
+const crewAdam = { on: false }; R3.adamWork = on => { crewAdam.on = !!on; if (on) kick(); };
+function animAdam(T) { const o = helpers.get('h2'); if (!o || !o.visible) return; const U = o.userData; if (crewAdam.on) { U.arms.forEach((a, i) => { a.rotation.x = -.95 + Math.sin(T * 11 + i * 2) * .16; a.rotation.z = (i ? 1 : -1) * -.12; }); U.head.rotation.x = .16; U.busy = 1; } else if (U.busy) { U.busy = 0; rest(o); U.head.rotation.x = 0; } blink(U, T, 5); }
 function animSara(now, T) {
   const o = helpers.get('h1');
   if (!SARA.cur && !SARA.q.length && o && o.visible && !WHM && !LGM && !ROOM.edit && !ED.on && !reduce() && o.userData.home) {   // v34: she is never just standing: every half minute or so she goes for a box
     if (!SARA.next) SARA.next = now + 9000; else if (now > SARA.next) { SARA.q.push('tidy'); SARA.next = now + 22000 + Math.random() * 16000; }
   }
-  if (!SARA.cur && SARA.q.length && o && !WHM && !LGM && !ROOM.edit && !ED.on && o.userData.home) { const kind = SARA.q.shift(), L = saraPlan(kind, o); if (L) SARA.cur = { kind, L, t0: now, d: legSum(L) }; }
+  if (!SARA.cur && SARA.q.length && o && !WHM && !LGM && !ROOM.edit && !ED.on && o.userData.home) { const q = SARA.q.shift(), J = q.kind ? q : null, kind = J ? J.kind : q, L = saraPlan(kind, o, J); if (L) SARA.cur = { kind, L, J, rate: (J && J.rate) || 1, t0: now, d: legSum(L) }; else saraFire({ J }); }
   let open = 0;
   if (SARA.cur) {
-    const C = SARA.cur, r = o && runLegs(C, (now - C.t0) / 1000);
-    if (!o || !r) { SARA.cur = null; SARA.next = Math.max(SARA.next || 0, now + 15000); if (o) { rest(o); const H = o.userData.home; if (H) { o.position.set(H[0], 0, H[1]); o.rotation.y = H[2]; } o.visible = !WHM && !LGM; } }
+    const C = SARA.cur, ct = (now - C.t0) / 1000 * (C.rate || 1), r = o && runLegs(C, ct);
+    if (C.J) { let a = 0; for (const l of C.L) { if (l.fire && ct >= a + l.d * l.fire) saraFire(C); a += l.d; } }
+    if (!o || !r) { saraFire(C); SARA.cur = null; SARA.next = Math.max(SARA.next || 0, now + 15000); if (o) { rest(o); const H = o.userData.home; if (H) { o.position.set(H[0], 0, H[1]); o.rotation.y = H[2]; } o.visible = !WHM && !LGM; } }
     else { playLeg(o, r[0], r[1], T); o.visible = !WHM && !LGM && !r[0].hide; open = o.visible && Math.hypot(o.position.x + 4.05, o.position.z - (LAY.z1 - 1.0)) < 1.05 ? 1 : 0; }
   }
   SARA.door += (open - SARA.door) * .18; if (SARA.door < .002) SARA.door = 0;
@@ -1377,7 +1387,7 @@ function whSdDoor(h) {                                   // v34: the door back t
   if (!G.whSdLeaf) return; const o = h && h.visible && WHM && Math.hypot(h.position.x - WH_D[0], h.position.z - WH_D[1]) < 1.1 ? 1 : 0;
   G.whSdA = (G.whSdA || 0) + (o - (G.whSdA || 0)) * .2; if (G.whSdA < .002) G.whSdA = 0; G.whSdLeaf.rotation.y = 1.35 * G.whSdA;
 }
-R3.saraState = () => { const o = helpers.get('h1'); return { q: SARA.q.slice(), cur: SARA.cur && SARA.cur.kind, door: +SARA.door.toFixed(2), leaf: G.whLeaf ? +G.whLeaf.rotation.y.toFixed(2) : null, vis: !!o && o.visible, box: !!(o && o.userData.box && o.userData.box.visible), x: o ? +o.position.x.toFixed(2) : null, z: o ? +o.position.z.toFixed(2) : null,
+R3.saraState = () => { const o = helpers.get('h1'); return { q: SARA.q.map(q => q.kind || q), cur: SARA.cur && SARA.cur.kind, door: +SARA.door.toFixed(2), leaf: G.whLeaf ? +G.whLeaf.rotation.y.toFixed(2) : null, vis: !!o && o.visible, box: !!(o && o.userData.box && o.userData.box.visible), x: o ? +o.position.x.toFixed(2) : null, z: o ? +o.position.z.toFixed(2) : null,
   wq: WT.q.slice(), wcur: WT.cur && WT.cur.kind, truck: !!(G.whTruck && G.whTruck.visible), tz: G.whTruck ? +G.whTruck.position.z.toFixed(2) : null, roll: G.whRoll ? +G.whRoll.scale.y.toFixed(2) : null,
   pc: !!(G.whTruck && G.whTruck.userData.pc.visible), tb: G.whTrolley ? G.whTrolley.children.filter(x => x.visible).length : 0, wx: G.whHelper ? +G.whHelper.position.x.toFixed(2) : null, wz: G.whHelper ? +G.whHelper.position.z.toFixed(2) : null,
   wbox: !!(G.whHelper && G.whHelper.userData.box && G.whHelper.userData.box.visible), ad: !!G.adSign, stars: !!G.starBoard }; };   // for the tests
@@ -1488,6 +1498,7 @@ function bindAnchors() {
   A(roomEl.querySelector('.whdoor:not(.whsdoor)'), G.whDoor, .75, 1.25, 0);                     // v24: the side door to the warehouse
   if (WHM) A(roomEl.querySelector('.whsdoor'), G.whShopDoor, .75, 1.25, 0);                     // v34: in the warehouse, the door back to the shop
   A(roomEl.querySelector('.rhelper'), helpers.get('h1'), .4, .9, 1.0);                          // v27: tap Sara for her day
+  A(roomEl.querySelector('.radam'), helpers.get('h2'), .4, .75, 1.25);                          // v48: tap Adam: his day, or the bill he asks about
   A(roomEl.querySelector('.radsign'), G.adSign, .5, .65, .65); A(roomEl.querySelector('.rstars'), G.starBoard, .42, .32, .32);
   A(roomEl.querySelector('.rsign'), G._banner, 1.3, .3, 0); A(roomEl.querySelector('.signhit'), G.doorSign, .4, .18, 0);
   const vip = roomEl.querySelector('.rvip'); if (vip) { const v = typeof vipNow === 'function' && vipNow(S.cur), vid = v ? v.id : 'x';
@@ -1889,14 +1900,14 @@ document.addEventListener('click', () => R3.hold(250), true);   // after a tap t
 function loop(now) {
   raf = 0; if (!R3.on || !roomEl || !roomEl.isConnected || !visible) return;
   if (now < holdT) { setTimeout(kick, holdT - now + 5); return; }
-  const busy = !reduce() && ((G.kp && G.kp.length) || people.size || pets.size || G.coins || roomEl.classList.contains('dopen') || Math.abs((G.doorA || 0) - .5) < .49 || SARA.cur || SARA.q.length || MATE.cur || MATE.q.length || SARA.door > 0 || WT.cur || (WHM && WT.q.length) || (LGM && (diners.size || LGD.a > 0 || LGW || (PARTY3 && PARTY3.X.on) || camMoving())) || yawMoving() || (ST.on && !R3.light));
+  const busy = !reduce() && ((G.kp && G.kp.length) || people.size || pets.size || G.coins || roomEl.classList.contains('dopen') || Math.abs((G.doorA || 0) - .5) < .49 || SARA.cur || SARA.q.length || crewAdam.on || MATE.cur || MATE.q.length || SARA.door > 0 || WT.cur || (WHM && WT.q.length) || (LGM && (diners.size || LGD.a > 0 || LGW || (PARTY3 && PARTY3.X.on) || camMoving())) || yawMoving() || (ST.on && !R3.light));
   const moving = busy || (!reduce() && !ED.on && !!(keeper || G.fish || G.tree || ST.ps.length));      // idle life: the keeper blinks, the fish swim (fewer pictures a second)
   const gap = busy ? (R3.light ? 40 : 31) : 66;
   if (moving && now - fpsT < gap && need <= 0) { raf = requestAnimationFrame(loop); return; }
   const dt = Math.min(.1, (now - clock.prev) / 1000); clock.prev = now;
   if (busy && lastT && now - lastT < 400) slow(now - lastT); lastT = busy ? now : 0; if (!RN || !R3.on) return;
   fpsT = now; clock.t += dt; const T = clock.t;
-  frameCam(T); camNear(dt); animParty(T); animWorld(now, T); animKids(T); animPeople(now, T); animPets(now, dt, T); animSara(now, T); animMate(now, T); animWh(now, T); animDiners(now, T); animWalkBy(dt, T);
+  frameCam(T); camNear(dt); animParty(T); animWorld(now, T); animKids(T); animPeople(now, T); animPets(now, dt, T); animSara(now, T); animAdam(T); animMate(now, T); animWh(now, T); animDiners(now, T); animWalkBy(dt, T);
   RN.render(scene, cam); placeAnchors(); if (ED.on) edTagPlace(); need--; R3.frames = (R3.frames || 0) + 1;
   if (moving || need > 0) raf = requestAnimationFrame(loop);
 }

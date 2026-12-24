@@ -64,19 +64,25 @@ function cpuPick(p, c, rng, d, SHOW, L, touchedP) {
         if (others.length) lines.push({ x: pickR(others, rng), q: 1 });
       }
     }
-    const B = cpuBudget(c, d), sum = () => rnd(lines.reduce((a, l) => a + unitLocal(l.x) * l.q - freeOf(l.x, l.q, unitLocal(l.x)), 0));
+    const B = cpuBudget(c, d), sum = () => cpuSum(lines);
     while (cat !== 'lux' && lines.length && sum() > B.left) { const l = lines[lines.length - 1]; if (l.q > 1) l.q--; else lines.pop(); }
     if (!lines.length) { return { why: 'budget', x }; }
     return { x, cat, lines, B, sum };
 }
-/* v41: the order of one robot customer (paid now): stock, cash, the customer's budget and the shop's numbers */
-function cpuOrder(p, c, P, rng, d, t, id, touchedP, touchedC, res) {
-  const { lines, cat, B, sum } = P;
+const cpuSum = lines => rnd(lines.reduce((a, l) => a + unitLocal(l.x) * l.q - freeOf(l.x, l.q, unitLocal(l.x)), 0));      // from the lines as they are now (a thing can sell out while they wait)
+/* v48: what the customer has to pay; walk = in the shop itself (nothing to deliver, so no delivery fee) */
+function cpuBill(p, c, P, rng, walk) {
+  const lines = P.lines;
     const wl = lines.filter(l => l.x.cat === 'elec' && l.x.war && rng() < WAR.take), war = rnd(wl.reduce((a, l) => a + unitLocal(l.x) * l.q * WAR.pct / 100, 0));   // v35: the customer takes the warranty
     // 4. the order (paid now, delivered by the kid)
-    const sub = sum(), cp = c.hunt && feat(p, 'invoice') && feat(p, 'coupons') && p.coupons.length && rng() < 0.3 ? pickR(p.coupons, rng) : null;
-    const pct = cp ? cp.pct : 0, disc = rnd(sub * pct / 100), count = lines.reduce((a, l) => a + l.q, 0), freeDel = feat(p, 'fee') && freeDelOk(p, count, c), fee = feat(p, 'fee') && !freeDel ? lp(1.5) : 0, total = rnd(sub - disc + fee + war);
+    const sub = cpuSum(lines), cp = c.hunt && feat(p, 'invoice') && feat(p, 'coupons') && p.coupons.length && rng() < 0.3 ? pickR(p.coupons, rng) : null;
+    const pct = cp ? cp.pct : 0, disc = rnd(sub * pct / 100), count = lines.reduce((a, l) => a + l.q, 0), freeDel = !walk && feat(p, 'fee') && freeDelOk(p, count, c), fee = feat(p, 'fee') && !walk && !freeDel ? lp(1.5) : 0, total = rnd(sub - disc + fee + war);
     const free = rnd(lines.reduce((a, l) => a + freeOf(l.x, l.q, unitLocal(l.x)), 0));
+  return { wl, war, sub, cp, pct, disc, count, freeDel, fee, total, free };
+}
+/* v41: the order of one robot customer (paid now): stock, cash, the customer's budget and the shop's numbers */
+function cpuOrder(p, c, P, rng, d, t, id, touchedP, touchedC, res) {
+  const { lines, cat, B } = P, { wl, war, sub, cp, pct, disc, count, freeDel, fee, total, free } = P.bill || cpuBill(p, c, P, rng);
     p.seq = (p.seq || 0) + 1;
     const o = {
       id, pid: p.id, n: p.seq, cid: c.id, cname: c.name, cmas: c.mascot, chat: c.hat, ccol: c.color, clook: custLook(c), pers: c.pers, src: 'cpu', seen: false,
@@ -86,7 +92,7 @@ function cpuOrder(p, c, P, rng, d, t, id, touchedP, touchedC, res) {
     };
     if (war) { o.war = war; if (rng() < WAR.claim) (p.wq = Array.isArray(p.wq) ? p.wq : []).push({ due: t + WAR.days * 864e5, c: costOf(wl[0].x), n: wl[0].x.name, cn: c.name }); }
     lines.forEach(l => { l.x.qty -= l.q; touchedP.add(l.x); });
-    helperFill(p).forEach(x => touchedP.add(x));                    // v24: helper 1 fills shelves under 3
+    helperFill(p).forEach(x => touchedP.add(x));                    // v24: helper 1 fills shelves that run low
     if (cat !== 'lux') B.left = Math.max(0, rnd(B.left - total)); c.orders = (c.orders || 0) + 1; c.spent = rnd((c.spent || 0) + total); touchedC.add(c);
     res.cash = rnd(res.cash + earn(p, rnd(total - war), 'sale') + earn(p, war, 'war'));
     p.st.rev = rnd(p.st.rev + total); p.st.sold += count; p.st.orders++;

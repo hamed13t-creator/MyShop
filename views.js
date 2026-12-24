@@ -328,7 +328,7 @@ function doneHtml(o, math) {   // math = number of correct answers
 function orderRow(o) {
   const wait = o.status !== 'delivered' && Date.now() - o.ts > 864e5;
   return '<button class="orow" data-act="order" data-id="' + o.id + '"><span class="muted">#' + o.n + '</span>' + oface(o, 34) + '<b class="gr">' + (o.vip ? '👑 ' : o.src === 'cpu' ? '🤖 ' : '') + esc(o.cname) +
-    (o.src === 'cpu' && !o.seen && o.status !== 'delivered' ? ' <i class="newtag">' + t('newTag') + '</i>' : '') + (wait ? ' <span title="' + t('waitLong') + '">⏰</span>' : '') + (o.cmp && !o.cmp.done ? ' ⚠️' : '') + '</b><span class="st ' + o.status + '">' + t('st_' + o.status) + '</span><b>' + fmt(o.total, o.cur) + '</b></button>';
+    (o.src === 'cpu' && !o.seen && o.status !== 'delivered' ? ' <i class="newtag">' + t('newTag') + '</i>' : '') + (wait ? ' <span title="' + t('waitLong') + '">⏰</span>' : '') + (o.cmp && !o.cmp.done ? ' ⚠️' : '') + (o.walk ? ' <span title="' + t('cmShop') + '">🏪</span>' : o.by === 'h2' ? ' <span title="' + t('adBy', { n: esc(helperName(S.cur, 'h2')) }) + '">🧑‍💼</span>' : '') + '</b><span class="st ' + o.status + '">' + t('st_' + o.status) + '</span><b>' + fmt(o.total, o.cur) + '</b></button>';
 }
 function ordersView() {
   const now = today(), day = S.day || now;
@@ -344,14 +344,14 @@ function ordersView() {
     '<div class="datenav"><button class="ibtn" data-act="dayPrev" aria-label="' + t('prev') + '"><span class="flip">' + ic('chev-l') + '</span></button><b>' + (day === now ? t('today') + ' · ' : '') + dlabel(day) + '</b><button class="ibtn" data-act="dayNext" aria-label="' + t('next') + '" ' + (day >= now ? 'disabled style="opacity:.35"' : '') + '><span class="flip">' + ic('chev-r') + '</span></button></div>' +
     '<div class="metrics"><div class="metric"><b>' + money(rev) + '</b><span>' + t('revenue') + '</span></div><div class="metric"><b>' + dayOrders.length + '</b><span>' + t('orders') + '</span></div><div class="metric"><b>' + items + '</b><span>' + t('itemsSold') + '</span></div>' + (feat(S.cur, 'profit') ? '<div class="metric"><b style="color:' + (profit < 0 ? '#F87171' : '#4ADE80') + '">' + money(profit) + '</b><span>' + t('profit') + '</span></div>' : '') + '</div>' +
     '<div class="bars">' + days.map((k, i) => '<button class="bar ' + (k === day ? 'sel' : '') + '" data-act="pickDay" data-v="' + k + '"><i style="height:' + Math.max(3, Math.round(sums[i] / mx * 70)) + 'px"></i><span>' + dlabel(k, { weekday: 'narrow' }) + '</span></button>').join('') + '</div>' +
-    missedStrip(day) + (feat(S.cur, 'report') ? '<button class="btn ghost big" style="margin-top:10px" data-act="report">📊 ' + t('report') + '</button>' : '') +
+    missedStrip(day) + (feat(S.cur, 'report') ? '<button class="btn ghost big" style="margin-top:10px" data-act="report">📊 ' + t('report') + '</button>' : '') + (feat(S.cur, 'cpu') ? '<button class="btn ghost big" style="margin-top:10px" data-act="compare">🏪 🌐 ' + t('cmT') + '</button>' : '') +
     '<h2>' + t('toProcess') + ' (' + todo.length + ')</h2>' + (todo.length ? todo.map(orderRow).join('') : '<p class="muted small">' + t('allDone') + '</p>') +
     '<h2>' + t('delivered') + '</h2>' + (done.length ? done.map(orderRow).join('') : '<p class="muted small">' + t('noOrders') + '</p>');
 }
 function orderHtml(o) {
   const idx = ST.indexOf(o.status), rv = o.review, inv = o.src === 'cpu' && o.status === 'ordered' && !o.chk && feat(S.cur, 'invoice');
   return '<div class="oh"><h2 style="margin:0">' + t('order') + ' #' + o.n + '</h2><span class="st ' + o.status + '">' + t('st_' + o.status) + '</span></div>' +
-    '<div class="who">' + oface(o, 40) + '<b>' + (o.vip ? '👑 ' : o.src === 'cpu' ? '🤖 ' : '') + esc(o.cname) + '</b>' + (o.chk ? '<span class="pill">' + (o.chk === 'ok' ? '🧾 ✓' : '🧾 🔎') + '</span>' : '') + '</div>' +
+    '<div class="who">' + oface(o, 40) + '<b>' + (o.vip ? '👑 ' : o.src === 'cpu' ? '🤖 ' : '') + esc(o.cname) + '</b>' + (o.chk ? '<span class="pill">' + (o.chk === 'ok' || o.chk === 1 ? '🧾 ✓' : '🧾 🔎') + '</span>' : '') + (o.walk ? '<span class="pill">🏪 ' + t('cmShop') + '</span>' : '') + (o.by === 'h2' ? '<span class="pill">🧑‍💼 ' + t('adBy', { n: esc(helperName(S.cur, 'h2')) }) + '</span>' : '') + '</div>' +
     '<div class="tl">' + ST.map((s, i) => '<div class="step ' + (i <= idx ? 'on' : '') + '"><span class="dot">' + ic(ST_ICON[s], 18) + '</span><small>' + t('st_' + s) + '</small></div>').join('') + '</div>' +
     o.items.map(i => '<div class="tot"><span>' + esc(i.name) + ' ' + bdi('×' + i.qty) + '</span><b>' + fmt(rnd(i.unit * i.qty, o.cur), o.cur) + '</b></div>').join('') +
     (o.free ? '<div class="tot"><span>🎁 ' + t('dealB2g1') + '</span><b>' + sgn('-', o.free, o.cur) + '</b></div>' : '') +

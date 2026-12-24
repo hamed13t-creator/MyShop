@@ -73,7 +73,8 @@ const GDV = {
   },
   sell(p) {
     if (p.gd.n0 == null) p.gd.n0 = gdSold(p);
-    if (gdSold(p) > p.gd.n0) return gdNext(p, 'sell');
+    if (gdSold(p) > p.gd.n0 && !$('#ov .co')) return gdNext(p, 'sell');
+    if ($('#ov .co')) { const el = coHintEl(), a = el && el.dataset.act, s = S.co ? S.co.step : 'bye'; return { k: 'gdCo_' + (a === 'coRow' ? 'bad' : a === 'coCoin' || a === 'coUndo' ? 'coin' : s), el }; }      // v48: the checkout
     if (S.view !== 'shop') return gdBack();
     if (p.open === false) return { k: 'gdOpen', el: gdVis('[data-act=toggleOpen]') };
     if (!onShow().some(x => x.qty > 0)) return { k: 'gdNoStock', act: 'gdSkip1', b: 'next' };
@@ -174,6 +175,8 @@ function gdPlace(b, r, h, V, tod) {
     if (S.view === 'item') T.reverse();
     if (T.length) [x, y] = T[0]; else { x = cx; y = q.top + q.height / 2 > H / 2 ? m : H - bh - m; }
   } else if (S.full || S.lgFull || S.view === 'arrange') { x = (W - bw) / 2; y = H > W ? H - bh - 100 : 62; }
+  const co = V.k.startsWith('gdCo_') && $('#ov .cosay');                          // the checkout: over the customer's words, never over the things and the bill
+  if (co) { const q = co.getBoundingClientRect(), s = $('#ov .sheet').getBoundingClientRect(); x = Math.max(4, Math.min(W - bw - 4, q.left)); y = s.top - bh - 6 >= 4 ? s.top - bh - 6 : Math.max(4, q.bottom - bh); }
   b.style.left = Math.round(x) + 'px'; b.style.top = Math.round(y) + 'px';
 }
 

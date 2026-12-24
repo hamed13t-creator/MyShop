@@ -122,6 +122,7 @@ function nextToast() {
   document.body.appendChild(d);
   setTimeout(() => { d.remove(); nextToast(); }, ms);
 }
+function toastClear() { toastQ.length = 0; document.querySelectorAll('.toast').forEach(d => d.remove()); }      // v48: what they said is being done now
 function logHtml() {
   return '<h2>🔔 ' + t('msgLog') + '</h2>' + (LOG.length ? LOG.map(m => '<div class="logrow"><i>' + esc(m.e) + '</i><span class="gr">' + esc(m.msg) + '</span><small class="muted">' + new Date(m.ts).toLocaleTimeString(LOC(), { hour: '2-digit', minute: '2-digit' }) + '</small></div>').join('') : '<p class="muted center">' + t('msgNone') + '</p>') +
     '<button class="btn big" data-act="closeSheet">' + t('done') + '</button>';
