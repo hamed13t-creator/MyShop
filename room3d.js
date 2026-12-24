@@ -1032,6 +1032,7 @@ function syncDiners(p) {
   for (const [id, d] of diners) if (!want.has(id)) { if (d.ph === 'leave' && LGM && !reduce()) { d.gone = true; continue; } d.ps.forEach(drop); diners.delete(id); }      // v46.1: their table is free already, but they walk on to the door (they used to vanish on the way)
   const now = performance.now();
   for (const [id, [x, i]] of want) {
+    if (!LG_T3[i] || !(G.lgTabs && G.lgTabs[i])) continue;       // v46.1: a table that is not drawn yet (the lounge has just grown): the next drawing brings them
     let d = diners.get(id);
     if (!d) { d = { ps: [], ti: i, ph: x.st === 'in' ? 'walk' : 'sit', t0: now }; for (let k = 0; k < x.n; k++) { const o = person(dinerLook(x, k)); scene.add(o); d.ps.push(o); } diners.set(id, d);
       if (d.ph === 'sit') d.ps.forEach((o, k) => lgSit(o, i, k)); }
