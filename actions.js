@@ -250,7 +250,7 @@ const ACT = {
   newCust() {
     if (S.customers.length >= MAX_CUST) { toast(t('maxCust'), '✋'); return; }
     S.cdraft = { id: null, name: '', mascot: pick(MASCOTS), hat: '', color: pick(BGS), pers: 'regular', mode: 'manual', favs: [], hunt: false, look: null };
-    if (peopleOk()) { S.cdraft.look = PEOPLE.randomLook((Math.random() * 4294967295) >>> 0, true); S.cdraft.color = S.cdraft.look.tc; }   // v22: new customers get any look (ages too)
+    if (peopleOk()) { S.cdraft.look = PEOPLE.personLook((Math.random() * 4294967295) >>> 0); S.cdraft.color = S.cdraft.look.tc; }   // v22: new customers get any look (ages too)
     setView('cform');
   },
   editCust(d) { closeSheet(); const c = S.customers.find(x => x.id === d.id); S.cdraft = { id: c.id, name: c.name, mascot: c.mascot, hat: c.hat, color: c.color, pers: c.pers, mode: c.mode, favs: c.favs.slice(), hunt: c.hunt, look: custLook(c) }; setView('cform'); },
@@ -300,9 +300,10 @@ const ACT = {
   avUse(d) { const l = (S.cur.looks || [])[+d.v]; if (!S.av || !l) return; S.av.look = PEOPLE.normLook(l); sfx.pop(); sheet(avHtml()); },
   async avDelL(d) { const p = S.cur; if (!S.av || !(p.looks || [])[+d.v]) return; p.looks.splice(+d.v, 1); await saveP(); sheet(avHtml()); },
   avSet(d) { if (!S.av || !PEOPLE.LOOKS[d.k]) return; S.av.look = PEOPLE.normLook(Object.assign({}, S.av.look, { [d.k]: d.v })); sfx.pop(); sheet(avHtml()); },
+  avSex(d) { if (!S.av || !['m', 'f'].includes(d.v)) return; S.av.look = PEOPLE.asSex(S.av.look, d.v); sfx.pop(); sheet(avHtml()); },      // v49
   avTurn(d) { if (!S.av) return; S.av.ry += (+d.v < 0 ? -1 : 1) * .7; sheet(avHtml()); },
   avUni() { if (!S.av) return; S.av.uni = !S.av.uni; sfx.pop(); sheet(avHtml()); },
-  avRnd() { if (!S.av) return; const pose = S.av.look.pose; S.av.look = PEOPLE.randomLook((Math.random() * 4294967295) >>> 0, true); if (S.av.who === 'keeper') { S.av.look.age = 'kid'; S.av.look.beard = 'none'; S.av.look.pose = pose; } sfx.cha(); sheet(avHtml()); },
+  avRnd() { if (!S.av) return; const pose = S.av.look.pose; S.av.look = PEOPLE.personLook((Math.random() * 4294967295) >>> 0, PEOPLE.sexOf(S.av.look)); if (S.av.who === 'keeper') { S.av.look.age = 'kid'; S.av.look.beard = 'none'; S.av.look.pose = pose; } sfx.cha(); sheet(avHtml()); },
   async avSave() {
     const A = S.av; if (!A) return;
     S.av = null; closeSheet();

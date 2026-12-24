@@ -13,7 +13,7 @@ const _tmLook = helperLook, _twLook = lgStaffLook;
 helperLook = function (p, id) {
   if (id !== 'tm') return _tmLook.apply(this, arguments);
   const P = window.PEOPLE; if (!P || !P.normLook) return null; const H = (p.tod && p.tod.help) || {};
-  return P.normLook(isObj(H.tm) ? H.tm : Object.assign(P.randomLook(h32(p.id + '|tm'), true), { age: 'teen', hat: 'none', beard: 'none', brows: 'none', mouth: 'smile', pose: 'stand' }));
+  return isObj(H.tm) ? P.normLook(H.tm) : P.asSex(Object.assign(P.randomLook(h32(p.id + '|tm'), true), { age: 'teen', hat: 'none', beard: 'none', brows: 'none', mouth: 'smile', pose: 'stand' }), 'm');
 };
 lgStaffLook = function (p, id) {
   const H = (p.tod && p.tod.help) || {}; if (id === 'w1' && isTod(p) && isObj(H.tw) && window.PEOPLE && PEOPLE.normLook) return PEOPLE.normLook(H.tw);

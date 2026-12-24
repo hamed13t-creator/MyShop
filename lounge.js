@@ -63,7 +63,7 @@ const lgRentOf = p => p && p.lg && p.lg.own ? lp(LG_RENT.usd + (p.lg.terr ? LG_R
 const lgWageDue = p => rnd(LG_STAFF.filter(s => lgWorks(p, s[0])).reduce((a, s) => a + lgWage(s[0]), 0));
 function lgStaffLook(p, id) {          // the helper's look (always the same for this profile); the cook wears a chef's hat
   const P = window.PEOPLE; if (!P || !P.normLook) return null;
-  const L = P.normLook(Object.assign(P.randomLook(h32(p.id + '|lg|' + id), true), { age: 'adult', beard: 'none', pose: 'stand' }));
+  const L = P.asSex(Object.assign(P.randomLook(h32(p.id + '|lg|' + id), true), { age: 'adult', beard: 'none', pose: 'stand' }), id === 'w1' ? 'f' : 'm');      // v49: Lina is a lady, Omar a man
   if (id === 'c1') { if (L.hat !== 'hijab') L.hat = 'chef'; L.hatc = '#FFFFFF'; } else if (L.hat !== 'hijab') L.hat = 'none';
   return L;
 }
@@ -179,8 +179,9 @@ function lgStep(p, n) {
       const rush = (m.k < .5 ? 1 : 1.5) * (g.terr ? .8 : 1) * lgRushX(p);                       // v36: the jukebox brings diners a bit faster                                      // the first half of a meal time is busier; the terrace brings more
       g.nx = g.t + Math.round((12 + r() * 16) * rush);
     }
-    // the day is over when the last meal time has ended and the tables are empty
-    if (g.t >= LG_DAY && g.tables.every(x => !x)) { g.done = true; ch = 'save'; }
+    if (dlStep(p, m)) ch = true;                                                                  // v49: the phone and the scooter (dlv.js)
+    // the day is over when the last meal time has ended, the tables are empty and the rider is gone
+    if (g.t >= LG_DAY && g.tables.every(x => !x) && !g.dl) { g.done = true; ch = 'save'; }
   }
   return ch;
 }
@@ -196,7 +197,7 @@ function lgStaffWork(p) {
     if (i >= 0) { g.wt = { i, until: g.t + 6 }; lg3('lgW', i); ch = true; }
   }
   if (!lgWorks(p, 'c1')) { if (g.ck) { g.ck = null; ch = true; } return ch; }
-  const K = g.ck, x = K && g.tables[K.i];
+  const K = g.ck, x = K && lgAt(p, K.i);
   if (K && (!x || x.id !== K.id || x.st !== 'wait' || x.made[K.j])) { g.ck = null; ch = true; }
   else if (K && g.t >= K.t) {
     const d = x.want[K.j];
@@ -205,7 +206,7 @@ function lgStaffWork(p) {
   }
   if (!g.ck) {
     const M = S.lgMk && $('#ov .lgsh[data-k=make]') ? S.lgMk : null; let best = null;                // not the dish the kid is making
-    g.tables.forEach((y, i) => { if (!y || y.st !== 'wait') return;
+    g.tables.concat(dlOf(p) || []).forEach((y, n) => { if (!y || y.st !== 'wait') return; const i = y.dl ? -1 : n;      // v49: he cooks for the delivery too
       y.made.forEach((m, j) => { if (m || (M && M.i === i && M.j === j) || lgCanMake(p, y.want[j]).length) return; if (!best || y.tk < best.tk) best = { i, j, tk: y.tk, id: y.id }; }); });
     if (best) { g.ck = { i: best.i, j: best.j, id: best.id, t: g.t + LG_COOK }; ch = true; }
   }
@@ -302,21 +303,25 @@ function lgRefresh() {
   const dt = $('#lgdraw .fdt'); if (dt) dt.innerHTML = '<i class="fdh"></i>' + lgDrawTab(p);
   if (tb) { const h = lgTablesHtml(p); if (tb.dataset.h !== h) { tb.outerHTML = h; const nt = $('.lgtabs'); if (nt) nt.dataset.h = h; if (window.ROOM3D && ROOM3D.on && ROOM3D.lgBind) ROOM3D.lgBind(); } }
   if (window.ROOM3D && ROOM3D.on && ROOM3D.kick) ROOM3D.kick();
-  const ov = $('#ov .lgsh'); if (ov) { const i = +ov.dataset.t, x = p.lg.tables[i]; if (ov.dataset.k === 'table') sheet(x ? lgTableHtml(p, i) : lgGoneHtml(i)); if (ov.dataset.k === 'make' && (!x || x.st !== 'wait')) sheet(lgGoneHtml(i)); }
+  const ov = $('#ov .lgsh'); if (ov) { const i = +ov.dataset.t, x = lgAt(p, i); if (ov.dataset.k === 'table') sheet(x ? lgTableHtml(p, i) : lgGoneHtml(i)); if (ov.dataset.k === 'make' && (!x || x.st !== 'wait')) sheet(lgGoneHtml(i)); }
 }
-function lgGoneHtml(i) { return '<div class="lgsh" data-k="gone"><h2>🪑 ' + t('lgTable', { n: i + 1 }) + '</h2><p class="muted">' + t('lgGone') + '</p><button class="btn big" data-act="closeSheet">' + t('ok') + '</button></div>'; }
+function lgGoneHtml(i) { return '<div class="lgsh" data-k="gone"><h2>' + (i < 0 ? '' : '🪑 ') + lgWho(i) + '</h2><p class="muted">' + t('lgGone') + '</p><button class="btn big" data-act="closeSheet">' + t('ok') + '</button></div>'; }
 
 /* ---------- a table: the order, making the dishes, serving ---------- */
+function lgDishRow(p, x, i, d, j) {                // one dish of an order (a table's, or v49 the delivery's: i = -1)
+  const g = p.lg, D = lgDish(d), miss = x.made[j] ? [] : lgCanMake(p, d);
+  return '<div class="whrow"><b class="gr">' + D[1] + ' ' + lgName(p, d) + '</b><small class="muted">' + money(lgPrice(p, d)) + '</small>' +
+    (x.made[j] ? '<span class="pill">✓ ' + t('lgMade') + '</span>' : g.ck && g.ck.i === i && g.ck.j === j ? '<span class="pill gold">👨‍🍳 ' + t('lgCookingP', { n: t('c1Name') }) + '</span>' : miss.length ? '<button class="btn sm ghost" data-act="lgPantry">' + t('lgMiss', { e: miss.map(k => lgIng(k)[1]).join('') }) + '</button>' :
+      '<button class="btn sm blue" data-act="lgMake" data-t="' + i + '" data-j="' + j + '">' + t('lgMakeB') + '</button>') + '</div>';
+}
 function lgTableHtml(p, i) {
+  if (i < 0) return dlHtml(p);                         // v49: the delivery
   const g = p.lg, x = g.tables[i]; if (!x) return lgGoneHtml(i);
   const K = LG_KINDS[x.kind], allMade = x.made.every(Boolean);
   let body = '';
   if (x.st === 'order' || x.st === 'wait') {
     body = '<p class="muted small">' + (x.st === 'order' ? t('lgOrderH') : t('lgMakeH')) + ' <span class="lgmood">' + lgMood(x, g.t) + '</span></p>' +
-      x.want.map((d, j) => { const D = lgDish(d), miss = x.made[j] ? [] : lgCanMake(p, d);
-        return '<div class="whrow"><b class="gr">' + D[1] + ' ' + lgName(p, d) + '</b><small class="muted">' + money(lgPrice(p, d)) + '</small>' +
-          (x.made[j] ? '<span class="pill">✓ ' + t('lgMade') + '</span>' : g.ck && g.ck.i === i && g.ck.j === j ? '<span class="pill gold">👨‍🍳 ' + t('lgCookingP', { n: t('c1Name') }) + '</span>' : miss.length ? '<button class="btn sm ghost" data-act="lgPantry">' + t('lgMiss', { e: miss.map(k => lgIng(k)[1]).join('') }) + '</button>' :
-            '<button class="btn sm blue" data-act="lgMake" data-t="' + i + '" data-j="' + j + '">' + t('lgMakeB') + '</button>') + '</div>'; }).join('') +
+      x.want.map((d, j) => lgDishRow(p, x, i, d, j)).join('') +
       (allMade ? '<button class="btn big gold" data-act="lgServe" data-t="' + i + '">🍽️ ' + t('lgServeB') + '</button>' : '');
   } else if (x.st === 'eat') body = '<p>😋 ' + t('lgEating') + '</p>' + x.want.map(d => lgDish(d)[1]).join(' ');
   else if (x.st === 'bill') body = '<p>🧾 ' + t('lgBillH') + '</p><button class="btn big gold" data-act="lgBill" data-t="' + i + '">🧾 ' + t('lgBillB') + '</button>';
@@ -325,7 +330,7 @@ function lgTableHtml(p, i) {
     '<button class="btn ghost" data-act="closeSheet">' + t('lgClose') + '</button></div>';
 }
 function lgMakeHtml(p, i, j) {
-  const x = p.lg.tables[i], d = x && x.want[j], D = d && lgDish(d), M = S.lgMk; if (!D || !M) return lgGoneHtml(i);
+  const x = lgAt(p, i), d = x && x.want[j], D = d && lgDish(d), M = S.lgMk; if (!D || !M) return lgGoneHtml(i);
   const R = D[4], easy = lgEasy(p);
   const slots = R.map((k, n) => '<span class="lgslot' + (n < M.k ? ' on' : n === M.k ? ' nx' : '') + '">' + (n < M.k || easy ? lgIng(k)[1] : '?') + '</span>').join('<i class="lgar">›</i>');
   const pool = R.concat(M.decoy).filter((k, n, a) => a.indexOf(k) === n), order = pool.slice().sort((a, b) => hue(a + M.sh) - hue(b + M.sh));
@@ -337,14 +342,14 @@ function lgMakeHtml(p, i, j) {
 }
 /* the bill: the diners pay; maths at Explorer and up (add up the bill; at Merchant and up, the tip in percent) */
 function lgBillHtml(p) {
-  const B = S.lgBl, x = B && p.lg.tables[B.i]; if (!x) return lgGoneHtml(B ? B.i : 0);
+  const B = S.lgBl, x = B && lgAt(p, B.i); if (!x) return lgGoneHtml(B ? B.i : 0);
   const lines = lgLines(p, x), q = B.stage, cur = curCode();
   let ask = '';
   if (q === 'sum') ask = '<p><b>🧮 ' + t('lgSumQ') + '</b></p>' + lgAskBox(B);
   else if (q === 'tip') ask = '<div class="tot"><span>' + t('lgTotal') + '</span><b>' + money(B.total) + '</b></div><p><b>💛 ' + t('lgTipQ', { p: bdi(B.pct + '%'), n: money(B.total) }) + '</b></p>' + lgAskBox(B);
   else ask = '<div class="tot"><span>' + t('lgTotal') + '</span><b>' + money(B.total) + '</b></div>' + (B.tip ? '<div class="tot"><span>💛 ' + t('lgTipT', { p: bdi(B.pct + '%') }) + '</span><b>+' + money(B.tip) + '</b></div>' : '<p class="muted small">' + t('lgNoTip') + '</p>') +
     '<button class="btn big gold" data-act="lgPaid">💰 ' + t('lgTake', { n: money(rnd(B.total + B.tip)) }) + '</button>';
-  return '<div class="lgsh" data-k="bill" data-t="' + B.i + '" data-lgp="1"><h2>🧾 ' + t('lgTable', { n: B.i + 1 }) + '</h2>' +
+  return '<div class="lgsh" data-k="bill" data-t="' + B.i + '" data-lgp="1"><h2>🧾 ' + lgWho(B.i) + '</h2>' +
     lines.map(l => '<div class="tot"><span>' + l.e + ' ' + esc(l.name) + (l.q > 1 ? ' ' + bdi('×' + l.q) : '') + '</span><b>' + money(rnd(l.price * l.q), cur) + '</b></div>').join('') + ask + '</div>';
 }
 function lgAskBox(B) {
@@ -353,6 +358,7 @@ function lgAskBox(B) {
 }
 function lgLines(p, x) {
   const L = []; x.want.forEach(d => { const l = L.find(q => q.id === d); if (l) l.q++; else L.push({ id: d, e: lgDish(d)[1], name: lgName(p, d), price: lgPrice(p, d), q: 1 }); });
+  if (x.fee) L.push({ id: 'fee', e: '🛵', name: t('dlFee'), price: x.fee, q: 1 });      // v49: a delivery
   return L;
 }
 const lgTipPct = (p, x) => { const sp = x.sp == null ? .5 : x.sp, K = LG_KINDS[x.kind], b = sp > .6 ? 15 : sp > .35 ? 10 : sp > .1 ? 5 : 0; return b ? Math.min(20 + lgTipX(p), b + (K.tip > 1.2 ? 5 : 0) + lgTipX(p)) : 0; };   // v36: the piano: happy diners tip a bit more
@@ -392,7 +398,7 @@ function lgDayHtml(p) {
   const r = (e, k, v, neg) => '<div class="tot"><span>' + e + ' ' + t(k) + '</span><b class="' + (neg ? 'neg' : '') + '">' + v + '</b></div>';
   return '<div data-lgp="1"><h2>🌙 ' + t('lgDayT', { n: bdi(String(g.day)) }) + '</h2>' +
     r('🍽️', 'lgServed', bdi(String(d.n))) + r('🛒', 'lgSales', '+' + money(d.sales)) + r('💛', 'lgTips', '+' + money(d.tips)) + r('🥣', 'lgFood', '−' + money(d.used), true) + (wg ? r('👥', 'lgWages', '−' + money(wg), true) : '') +
-    (d.waste ? '<p class="muted small">🗑️ ' + t('lgWasteL', { n: money(d.waste) }) + '</p>' : '') + (d.off && d.off.length ? '<p class="muted small">🥀 ' + t('lgOffL', { e: d.off.map(([k, n]) => lgIng(k)[1] + '×' + n).join(' ') }) + '</p>' : '') +
+    (d.dl ? '<p class="muted small">🛵 ' + t('dlDay', { n: bdi(String(d.dl)), m: money(d.ds) }) + '</p>' : '') + (d.waste ? '<p class="muted small">🗑️ ' + t('lgWasteL', { n: money(d.waste) }) + '</p>' : '') + (d.off && d.off.length ? '<p class="muted small">🥀 ' + t('lgOffL', { e: d.off.map(([k, n]) => lgIng(k)[1] + '×' + n).join(' ') }) + '</p>' : '') +
     (lgHired(p, 'w1') || lgHired(p, 'c1') ? '<p class="muted small">' + [lgHired(p, 'w1') ? '🧑‍💼 ' + t('lgWtDid', { n: t('w1Name'), a: bdi(String(d.wo | 0)), b: bdi(String(d.ws | 0)) }) : '', lgHired(p, 'c1') ? '👨‍🍳 ' + t('lgCkDid', { n: t('c1Name'), k: bdi(String(d.ck | 0)) }) : ''].filter(Boolean).join('<br>') + '</p>' : '') +
     '<div class="tot big"><span>' + (prof >= 0 ? '✅ ' : '⚠️ ') + t('lgProfitDay') + '</span><b class="' + (prof < 0 ? 'neg' : 'pos') + '">' + (prof < 0 ? '−' : '+') + money(Math.abs(prof)) + '</b></div>' +
     (d.lost ? '<p class="small">😠 ' + t('lgLostL', { n: bdi(String(d.lost)) }) + '</p>' : '') + (d.price ? '<p class="small">💸 ' + t('lgDearL', { n: bdi(String(d.price)) }) + '</p>' : '') +
@@ -455,7 +461,7 @@ Object.assign(ACT, {
     sheet(lgTableHtml(p, i));
   },
   lgMake(d) {
-    const p = S.cur, i = +d.t, j = +d.j, x = p.lg.tables[i]; if (!x || x.st !== 'wait' || x.made[j]) return;
+    const p = S.cur, i = +d.t, j = +d.j, x = lgAt(p, i); if (!x || x.st !== 'wait' || x.made[j]) return;
     if (p.lg.ck && p.lg.ck.i === i && p.lg.ck.j === j) { toast(t('lgCookingP', { n: t('c1Name') }), '👨‍🍳'); sfx.tick(); return; }   // v30: the cook is making it
     if (lgCanMake(p, x.want[j]).length && lgAutoBuy(p)) lgSave();                               // Starter: the app buys the missing pack
     const miss = lgCanMake(p, x.want[j]); if (miss.length) { toast(t('lgNeed', { e: miss.map(k => lgIng(k)[1]).join('') }), '🧺'); sfx.err(); return; }
@@ -464,7 +470,7 @@ Object.assign(ACT, {
     S.lgMk = { i, j, k: 0, used: [], decoy, sh: String(x.seed + j) }; sfx.tick(); sheet(lgMakeHtml(p, i, j));
   },
   async lgStep(d) {
-    const p = S.cur, M = S.lgMk, x = M && p.lg.tables[M.i]; if (!x || x.st !== 'wait') { closeSheet(); return; }
+    const p = S.cur, M = S.lgMk, x = M && lgAt(p, M.i); if (!x || x.st !== 'wait') { closeSheet(); return; }
     const R = lgDish(x.want[M.j])[4], k = d.v;
     if (!lgStock(p, k)) { toast(t('lgNeed', { e: lgIng(k)[1] }), '🧺'); sfx.err(); return; }
     if (R[M.k] === k) {
@@ -488,7 +494,7 @@ Object.assign(ACT, {
     await lgSave(); lgRefresh(); closeSheet(); toast(t('lgServed1', { n: i + 1 }), '🍽️');
   },
   lgBill(d) {
-    const p = S.cur, i = +d.t, x = p.lg.tables[i]; if (!x || x.st !== 'bill') return;
+    const p = S.cur, i = +d.t, x = lgAt(p, i); if (!x || x.st !== 'bill') return;
     const total = rnd(lgLines(p, x).reduce((a, l) => a + l.price * l.q, 0)), pct = lgTipPct(p, x) + (typeof arTipPct === 'function' ? arTipPct(p, 1) : 0), tip = rnd(total * pct / 100);
     S.lgBl = { i, total, pct, tip, tries: 0, ok: 0, asked: 0, stage: feat(p, 'sum') ? 'sum' : feat(p, 'pct') && tip > 0 ? 'tip' : 'done' };
     sheet(lgBillHtml(p)); lgFocus();
@@ -506,13 +512,13 @@ Object.assign(ACT, {
   },
   lgSkip() { const p = S.cur, B = S.lgBl; if (!B) return; B.err = ''; B.tries = 0; B.stage = B.stage === 'sum' && feat(p, 'pct') && B.tip > 0 ? 'tip' : 'done'; sheet(lgBillHtml(p)); lgFocus(); },
   async lgPaid() {
-    const p = S.cur, B = S.lgBl, x = B && p.lg.tables[B.i]; if (!x || x.st !== 'bill') { closeSheet(); return; }
+    const p = S.cur, B = S.lgBl, x = B && lgAt(p, B.i); if (!x || x.st !== 'bill') { closeSheet(); return; }
     earn(p, B.total, 'lgsale'); if (B.tip) earn(p, B.tip, 'lgtip');
-    const td = p.lg.td; td.n++; td.sales = rnd(td.sales + B.total); td.tips = rnd(td.tips + B.tip);
+    const td = p.lg.td; td.n++; td.sales = rnd(td.sales + B.total); td.tips = rnd(td.tips + B.tip); if (B.i < 0) { td.dl = (td.dl | 0) + 1; td.ds = rnd((td.ds || 0) + B.total); }
     p.st.lg = (p.st.lg || 0) + 1; x.st = 'out'; x.t0 = p.lg.t; S.lgBl = null;
     addXp(8 + B.ok * 4); sfx.cha(); checkBadges();
     await lgSave(); closeSheet(); lgRefresh(); if (window.ROOM3D && ROOM3D.coins) ROOM3D.coins();
-    toast(t('lgThanks', { n: money(rnd(B.total + B.tip)) }), '💰');
+    toast(t(B.i < 0 ? 'dlPaid' : 'lgThanks', { n: money(rnd(B.total + B.tip)) }), B.i < 0 ? '🛵' : '💰');
   },
   lgMenu() { S.lgCq = null; sheet(lgMenuHtml(S.cur)); },
   async lgDishOn(d) {
@@ -573,7 +579,7 @@ Object.assign(ACT, {
     LG_STAFF.forEach(([id]) => { if (!lgWorks(p, id)) return; const w = lgWage(id); if (p.cash >= w) { pay(p, w, 'lgwage'); wage = rnd(wage + w); } else home.push(id); });
     g.td.wage = wage;
     g.hist = g.hist.concat([Object.assign({ day: g.day }, g.td)]).slice(-14);
-    g.day++; g.t = 0; g.nx = 6; g.td = lgToday(); g.done = false; g.tables = g.tables.map(() => null); g.ck = null; g.wt = null;
+    g.day++; g.t = 0; g.nx = 6; g.td = lgToday(); g.done = false; g.tables = g.tables.map(() => null); g.ck = null; g.wt = null; g.dl = null; g.dnx = null;
     home.forEach(id => { g.staff[id].home = g.day; });
     const pa = lgPartyAsk(p);                                                                   // v36: sometimes a family asks for a birthday party tomorrow
     const off = lgSpoil(p);

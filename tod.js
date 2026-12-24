@@ -56,7 +56,7 @@ async function todEnsure(p) {
       const names = NAMES[S.lang] || NAMES.en, list = [];
       for (let i = S.customers.length; i < TOD_VISIT; i++) {
         const c = normCust({ id: uid(), pid: p.id, name: names[(i * 3) % names.length], mascot: MASCOTS[i % MASCOTS.length], hat: '', color: BGS[i % BGS.length], pers: 'regular', budget: null, day: '', mode: 'manual', favs: [], orders: 0, spent: 0, created: Date.now() + i });
-        if (window.PEOPLE && PEOPLE.ok !== false) c.look = PEOPLE.randomLook(h32(c.id), true);
+        if (window.PEOPLE && PEOPLE.ok !== false) c.look = PEOPLE.personLook(h32(c.id), nameSex(c.name));
         list.push(c);
       }
       await DB.putMany('customers', list); S.customers = S.customers.concat(list); ch = true;
@@ -166,7 +166,7 @@ async function todStar(p, n, k) {
 }
 
 /* ---------- dressing up a visitor: big pictures, colour dots, dice, done (v38: beards too; no ↶) ---------- */
-const TOD_TABS = [['💇', 'hair', 'hc', 'head'], ['🎩', 'hat', 'hatc', 'head'], ['👕', 'top', 'tc', 'body'], ['👖', 'bottom', 'bc', 'full'], ['👟', null, 'shoes', 'full'], ['😊', 'eyes', 'mouth', 'head'], ['👓', 'glasses', 'extra', 'head'], ['🧔', 'beard', null, 'head']];
+const TOD_TABS = [['💇', 'hair', 'hc', 'head'], ['🎩', 'hat', 'hatc', 'head'], ['👕', 'top', 'tc', 'body'], ['👖', 'bottom', 'bc', 'full'], ['👟', 'shoe', 'shoes', 'full'], ['😊', 'eyes', 'mouth', 'head'], ['👓', 'glasses', 'extra', 'head'], ['🧔', 'beard', null, 'head']];
 function todDressOpen(c) {
   if (!c || !window.PEOPLE || PEOPLE.ok === false) { todSay('todNo3d'); return; }
   S.td = { cid: c.id, look: PEOPLE.normLook(lookOf(c)), tab: 0 }; sheet(todDressHtml(), 'tod'); todSay('todDressSay');
@@ -179,11 +179,11 @@ function todDressHtml() {
     const one = Object.assign({}, L, { [key]: v }); if (key === 'hair') one.hat = 'none';
     const u = PEOPLE.snap(one, { w: 120, h: 120, frame: key === 'extra' ? 'body' : fr, ry: key === 'extra' ? .9 : .25 });
     return '<button class="ttile' + (L[key] === v ? ' sel' : '') + '" data-act="todSet" data-k="' + key + '" data-v="' + v + '">' + (u ? '<img src="' + u + '" alt="">' : '🙂') + '</button>'; };
-  const tiles = key => '<div class="tgrid">' + LK[key].filter(v => !(key === 'hair' && v === 'bald')).map(v => tile(key, v)).join('') + '</div>';
+  const tiles = key => '<div class="tgrid">' + avList(L, key).filter(v => !(key === 'hair' && v === 'bald')).map(v => tile(key, v)).join('') + '</div>';
   const dots = key => '<div class="tdots">' + LK[key].map(c => '<button class="tdot' + (L[key] === c ? ' sel' : '') + '" style="background:' + c + '" data-act="todSet" data-k="' + key + '" data-v="' + c + '" aria-label="' + c + '"></button>').join('') + '</div>';
   const body = k === 'eyes' ? tiles('eyes') + tiles('mouth') : k === 'glasses' ? tiles('glasses') + tiles('extra') : k === 'beard' ? tiles('beard') + dots('hc') : (k ? tiles(k) : '') + (ck ? dots(ck) : '');
   return '<div class="todw" data-k="tod"><div class="tleft"><img src="' + (big || '') + '" alt=""></div><div class="tright">' +
-    '<div class="ttabs">' + TOD_TABS.map(([e], i) => '<button class="ttab' + (i === D.tab ? ' sel' : '') + '" data-act="todTab" data-v="' + i + '">' + e + '</button>').join('') + '</div>' +
+    sexHtml(L, 'todSex', L.age === 'kid' || L.age === 'teen') + '<div class="ttabs">' + TOD_TABS.map(([e, kk], i) => kk === 'beard' && PEOPLE.sexOf(L) === 'f' ? '' : '<button class="ttab' + (i === D.tab ? ' sel' : '') + '" data-act="todTab" data-v="' + i + '">' + e + '</button>').join('') + '</div>' +
     '<div class="tbody">' + body + '</div>' +
     '<div class="tbot"><button class="tbig" style="--c:#94A3B8" data-act="todDressX" aria-label="' + t('cancel') + '">✖️</button><button class="tbig" style="--c:#9B5DE5" data-act="todRnd" aria-label="🎲">🎲</button><button class="tbig" style="--c:#22C55E" data-act="todDone" aria-label="' + t('done') + '">✔️</button></div></div></div>';
 }
@@ -488,7 +488,8 @@ Object.assign(ACT, {
   todDress() { const w = ROOM.walkers.find(x => S.customers.includes(x.c)) || null; S.todPal = false; S.todMove = false; todDressOpen(w ? w.c : S.customers[Math.floor(Math.random() * S.customers.length)]); },
   todTab(d) { S.td.tab = +d.v; sfx.tick(); todDressPaint(); },
   todSet(d) { const D = S.td; if (!D || !PEOPLE.LOOKS[d.k]) return; D.look = PEOPLE.normLook(Object.assign({}, D.look, { [d.k]: d.v })); sfx.pop(); todDressPaint(); },
-  todRnd() { const D = S.td; D.look = Object.assign(PEOPLE.randomLook(Math.floor(Math.random() * 1e9), true), { age: D.look.age }); sfx.whoosh(); todDressPaint(); },
+  todSex(d) { const D = S.td; if (!D || !['m', 'f'].includes(d.v)) return; D.look = PEOPLE.asSex(D.look, d.v); if (d.v === 'f' && TOD_TABS[D.tab][1] === 'beard') D.tab = 0; sfx.pop(); todDressPaint(); },      // v49
+  todRnd() { const D = S.td; const s = PEOPLE.sexOf(D.look), kid = ['kid', 'teen'].includes(D.look.age); D.look = Object.assign(PEOPLE.personLook(Math.floor(Math.random() * 1e9), s), { age: D.look.age }); if (kid) D.look.beard = 'none'; sfx.whoosh(); todDressPaint(); },
   todDressX() { S.td = null; closeSheet(); },
   async todDone() {
     const D = S.td, p = S.cur, c = D && S.customers.find(x => x.id === D.cid); if (!c) { closeSheet(); return; }

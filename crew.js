@@ -13,7 +13,8 @@ function crewBub(id, e) { const b = $(id === 'h1' ? '.rhelper' : '.radam'); if (
 /* ---------- Adam ---------- */
 const adamAt = (p, w) => helperWorks(p, 'h2') && w.k % 2 === 1;
 function adamServe(p, w, dt) {                    // from liveTick, while his customer waits at the second till
-  const T = w.live; if (S.adam && S.adam !== w && liveWalkers().includes(S.adam) && ['wait', 'ask'].includes(S.adam.live.st)) return;      // one after the other
+  const T = w.live; if (liveWalkers().some(q => q !== w && adamAt(p, q) && ['wait', 'ask', 'paying'].includes(q.live.st) && (q.live.qn || 0) < (T.qn || 0))) return;      // v49: who came first is served first
+  if (S.adam && S.adam !== w && liveWalkers().includes(S.adam) && ['wait', 'ask'].includes(S.adam.live.st)) return;      // one after the other
   S.adam = w; const n = T.P.lines.reduce((a, l) => a + l.q, 0), A = T.ad = T.ad || { t: 0, ask: !(S.adamAsk > Date.now()) && Math.random() < ADAM_ASK };
   if (T.st !== 'wait') return; A.t += dt * (A.q ? 1 : crewRate(p, 'h2'));
   if (A.q) {                                      // he asked: the kid has 25 seconds, then he does it alone

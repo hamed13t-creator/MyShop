@@ -253,7 +253,7 @@ const powerUsd = p => POWER.base + ((p.room.furn || {}).fridge === true ? POWER.
 const billsOf = p => ({ rent: lp(RENT[Math.max(0, Math.min(2, p.room.sz | 0))]), power: lp(powerUsd(p)), wages: rnd(HELPERS.filter(h => helperOf(p, h[0])).reduce((a, h) => a + wageOf(h[0]) * 7, 0)) });
 function helperLook(p, id) {          // the helper's own look, always with the shop cap and apron (the shop colour)
   const h = helperOf(p, id) || {}, P = window.PEOPLE; if (!P || !P.normLook) return null;
-  const L = P.normLook(h.look || Object.assign(P.randomLook(h32(p.id + '|' + id), true), { age: id === 'h1' ? 'teen' : 'adult', beard: 'none' }));
+  const L = h.look ? P.normLook(h.look) : P.asSex(Object.assign(P.randomLook(h32(p.id + '|' + id), true), { age: id === 'h1' ? 'teen' : 'adult', beard: 'none' }), id === 'h1' ? 'f' : 'm');      // v49: Sara is a lady, Adam a man, until the kid dresses them
   return L;
 }
 function hlog(p, id, k, n) {          // a little diary per day (14 days): what each helper did
