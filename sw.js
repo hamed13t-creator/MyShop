@@ -1,5 +1,5 @@
 // Bump VERSION each time you update the app so phones fetch the new files.
-const VERSION = 'myshop-v53';
+const VERSION = 'myshop-v53.1';
 // v50: the big files of the Realistic look (real/) are kept apart: they are saved when that look asks for them, and stay from one version to the next.
 // Change this name when a file in real/ changes.
 const REAL = 'myshop-real-4';
