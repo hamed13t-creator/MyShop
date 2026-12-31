@@ -108,12 +108,12 @@ async function boot() {
 let swReg = null, swGo = false;
 function swInit() {
   if (!('serviceWorker' in navigator)) return;
+  let had = !!navigator.serviceWorker.controller;                 // false on the very first visit: nothing to update then
   navigator.serviceWorker.register('sw.js').then(r => {
     swReg = r;
-    r.addEventListener('updatefound', () => { const w = r.installing; if (w) w.addEventListener('statechange', () => { if (w.state === 'activated' && navigator.serviceWorker.controller) updReady(); }); });
+    r.addEventListener('updatefound', () => { const w = r.installing; if (w && had) w.addEventListener('statechange', () => { if (w.state === 'activated' && navigator.serviceWorker.controller) updReady(); }); });
     setInterval(() => { if (!document.hidden) r.update().catch(() => {}); }, 30 * 60 * 1000);   // a look every 30 minutes while the app is open
   }).catch(() => {});
-  let had = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (swGo) { location.reload(); return; } if (had) updReady(); had = true; });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && swReg) swReg.update().catch(() => {}); });
 }
