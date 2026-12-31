@@ -4,8 +4,9 @@ import { THREE, kitInit, settled, busy, MEM, TIME } from './realkit.js';
 import { roomMat, surf, loadSurf, codeOf } from './realmat.js';
 import { loadKit, kit, mat, autoGeo, autoClass, setNight } from './realkit3.js';
 import { glassMat, glass, water, cloth, whFloor, motes, around } from './realprops.js';
+import { block, fuse } from './city.js';
 export { kit, mat, autoGeo, autoClass, glassMat, glass, water, cloth, whFloor };
-export { surf, codeOf, MEM, THREE };
+export { surf, codeOf, MEM, THREE, block, fuse };      // block: the street (city.js)
 let K = null, RN = null, scene, cam, sun, hemi, lampL, ENV = {}, FX = null, ground = null, base = 1, eve = null;
 export async function start(ctx) {
   K = ctx; ({ RN, scene, cam, sun, hemi, lampL } = ctx); kitInit(RN); await Promise.all([loadSurf(), loadKit()]);
@@ -25,9 +26,9 @@ async function envOf(name, sunK) {                      // a sky photo (CC0) as 
 }
 const R_E = -2.73;                                       // the bright side of the sky photo is where the sun stands
 /* [sky light, sun, its colour, lamp x, soft fill, background, exposure] */
-const LT = { day: [2.1, 4.2, '#FFEBCF', 2.2, .5, 2.2, 1.0], night: [2.0, .7, '#9DB4FF', 1.9, .3, 1.5, 1.2], dinner: [2.0, .7, '#A9B8FF', 1.7, .3, 1.5, 1.2], wh: [2.0, 3.4, '#FFEFD8', 3, .6, 2.2, 1.0] };
+const LT = { day: [2.1, 4.2, '#FFEBCF', 2.2, .5, 2.2, 1.0], night: [2.0, .7, '#9DB4FF', 1.9, .3, 1.5, 1.2], city: [.8, .55, '#8FA6FF', 2.3, .16, 1.5, 1.2], dinner: [2.0, .7, '#A9B8FF', 1.7, .3, 1.5, 1.2], wh: [2.0, 3.4, '#FFEFD8', 3, .6, 2.2, 1.0], street: [2.1, 5.2, '#FFF4E4', 2.2, .5, 2.2, 1.0] };
 export function light(k, lamp, dist, dark) {
-  const q = LT[k] || LT.day, e = k === 'night' || k === 'dinner'; base = q[4]; hemi.intensity = q[4]; hemi.color.set('#FFF6EA'); hemi.groundColor.set('#8A7460'); sun.intensity = q[1]; sun.color.set(q[2]); lampL.intensity = lamp * q[3]; lampL.distance = dist * 1.6; lampL.color.set('#FFC98A');
+  const q = LT[k] || LT.day, e = k === 'night' || k === 'dinner' || k === 'city'; base = q[4]; hemi.intensity = q[4]; hemi.color.set('#FFF6EA'); hemi.groundColor.set('#8A7460'); sun.intensity = q[1]; sun.color.set(q[2]); lampL.intensity = lamp * q[3]; lampL.distance = dist * 1.6; lampL.color.set('#FFC98A');
   scene.environmentRotation.y = scene.backgroundRotation.y = e ? 2.2 : R_E; scene.userData.env = q[0] * (dark ? .6 : 1); scene.backgroundIntensity = q[5]; if (FX) FX.expo = q[6]; if (eve !== e) { eve = e; } setNight(!!e); if (scene.background && scene.background.userData && scene.background.userData.sky) scene.background = sky(); motes(scene, k === 'wh' ? 1 : .55, e); scene.environment = ENV[e ? 'eve' : 'day'].env;
 }
 /* the sky behind everything: a photo whose lower edge follows the horizon of the camera */
@@ -77,8 +78,8 @@ function effects() {
       mEND.uniforms.uE.value = this.expo; mEND.uniforms.uTm.value = (TIME.value * 60 | 0) % 8; pass(mEND, null); RN.shadowMap.autoUpdate = au; this.stat = st; },
     dispose() { [main, ao, ao2, ...DN, ...UP].forEach(t => t.dispose()); main.depthTexture.dispose(); [mAO, mBL, mDN, mUP, mEND].forEach(m => m.dispose()); q.geometry.dispose(); } };
 }
-export function draw(dt) {
-  if (!ground) { ground = around(); } if (ground.parent !== scene) scene.add(ground); ground.userData.clear(cam); TIME.value += dt; skyFit(); scene.environmentIntensity = (scene.userData.env || .6) * (hemi.intensity / base); FX.draw();
+export function draw(dt, park) {                         // park: the green around the lounge; the shop and the warehouse stand in the street
+  if (!ground) { ground = around(); } if (ground.parent !== scene) scene.add(ground); ground.visible = !!park; if (park) ground.userData.clear(cam); TIME.value += dt; skyFit(); scene.environmentIntensity = (scene.userData.env || .6) * (hemi.intensity / base); FX.draw();
 }
 export const stats = () => ({ calls: FX && FX.stat ? FX.stat.calls : 0, tris: FX && FX.stat ? FX.stat.triangles : 0, texMB: +(MEM.tex / 1048576).toFixed(1), busy: busy() });
 export { settled };

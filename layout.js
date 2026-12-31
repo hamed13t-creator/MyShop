@@ -1,20 +1,20 @@
 'use strict';
 /* MyShop v18-v19: the free shop layout (the 3D room). Plain data and rules, no drawing: room3d.js draws it and moves it,
    placeDecor() asks it whether a new thing still has a free spot (the grid replaced the v12 space meter).
-   Units are metres, as in room3d.js: floor x -4.1..4.4 (left wall .. front right), z -3.1..3.4 (back wall .. front).
+   Units are metres, as in room3d.js: floor x -4.1..4.4 (left wall .. front right), z -3.1..7.4 (back wall .. front).
    The layout is saved in p.room.lay: { key: { x, z, r } } for floor things (r = quarter turns),
    { w: 'b' | 'l', u } for things on the walls (b = back wall, u = x; l = left wall, u = z).
    Keys: side, counter, shelf, aqua, cage, rug, plant, plant2, nest, nest2, and 'w:' + wall thing. The door and the window do not move. */
-const LAY = { x0: -4.1, x1: 4.4, z0: -3.1, z1: 3.4, g: .25, size: 0 };
-/* v19: the room grows with the shop: the floor goes further to the front and to the right (the back wall, the left wall and the door stay) */
-const LSIZE = [[4.4, 3.4], [5.4, 4.4], [6.4, 5.4]];
+const LAY = { x0: -4.1, x1: 4.4, z0: -3.1, z1: 7.4, dz: 2.4, g: .25, size: 0 };     // dz: the middle of the side door
+/* v19: the room grows with the shop to the right (the back wall, the left wall and the doors stay).
+   v52: every size is as deep as the corridor and the warehouse next to it: one straight front edge */
+const LSIZE = [[4.4, 7.4], [5.4, 7.4], [6.4, 7.4]];
 const laySize = p => Math.max(0, Math.min(2, (p && p.room && p.room.sz) | 0));     // v23: the size the kid bought (economy.js keeps old shops' size)
 function layArea(p) {
   const s = p ? laySize(p) : 0; LAY.size = s; [LAY.x1, LAY.z1] = LSIZE[s];
-  LAY.side = !!(p && typeof staffOn === 'function' && staffOn(p));               // v24: the side door to the warehouse (left wall, at the front)
-  LWALL.b.hi = +(LAY.x1 - .45).toFixed(2); LWALL.l.hi = +(LAY.z1 - (LAY.side ? 2.1 : .45)).toFixed(2);
-  LSHELF.l.hi = LAY.side ? Math.max(LSHELF.l.lo, +(LAY.z1 - 4.0).toFixed(2)) : .9;
-  LDOOR2[0] = LAY.x0; LDOOR2[1] = LAY.z1 - 1.75; LDOOR2[2] = LAY.x0 + 1.25; LDOOR2[3] = LAY.z1;
+  LAY.side = !!(p && typeof staffOn === 'function' && staffOn(p));               // v24: the side door to the warehouse (left wall)
+  LWALL.b.hi = +(LAY.x1 - .45).toFixed(2); LWALL.l.hi = LAY.side ? 1.3 : 2.95;
+  LSHELF.l.hi = LAY.side ? LSHELF.l.lo : .9;
   return s;
 }
 /* things that stand on the floor: their box around their own centre at no turn [x0, z0, x1, z1]; reach = where a customer stands to use it */
@@ -30,13 +30,13 @@ const LFOOT = {
   island: { b: [-1.35, -.6, 1.35, .6], reach: [0, 1.1], turn: true }, fridge: { b: [-.65, -.45, .65, .5], reach: [0, 1.0], turn: true },
   stand: { b: [-.95, -.5, .95, .5], reach: [0, 1.0], turn: true }, luxc: { b: [-1.0, -.65, 1.0, .8], reach: [0, 1.15], turn: true },   // v35
   counter2: { b: [-1.1, -1.05, 1.1, .5], reach: [0, 1.05], turn: true },          // v24: the second till; its helper stands behind it
-  dogh: { b: [-.8, -.7, .8, .8], turn: true }, cattw: { b: [-.75, -.6, .75, .6], turn: true }, play: { b: [-1.1, -.8, 1.15, .85], turn: true },
+  dogh: { b: [-.8, -.7, .8, .8], turn: true }, cattw: { b: [-.75, -.6, .75, .6], turn: true }, play: { b: [-1.1, -.8, 1.15, 1.4], turn: true },
 };
 const rugFoot = p => { const k = RUGK.find(x => x[0] === ((p && p.room && p.room.rugk) || 'oval')) || RUGK[0]; LFOOT.rug.b = [-k[2] / 2, -k[3] / 2, k[2] / 2, k[3] / 2]; return k; };
 const furnOn = p => FURN.filter(f => p && p.room && p.room.furn && p.room.furn[f[0]] === true);
 const LDOOR = [2.6, -3.1, 4.4, -1.85];                                           // the door and the way in stay free
-const LIN = [3.3, -2.3];
-const LDOOR2 = [-4.1, 1.65, -2.85, 3.4];                                         // v24: the side door's way stays free (set by layArea)                                                         // where customers come in
+const LIN = [3.3, -2.3];                                                         // where customers come in
+const LDOOR2 = [-4.1, 1.65, -2.85, 3.4];                                         // v24: the side door's way stays free
 const LWALL = { b: { y: 3.45, lo: -3.65, hi: 3.95, no: [[-2.6, .8]] }, l: { y: 3.0, lo: -2.65, hi: 2.95, no: [[-2.15, .15]] } };   // the shop sign; the window
 const LSHELF = { b: { lo: -1.6, hi: .15 }, l: { lo: -.6, hi: .9 } };            // the wall shelf keeps off the door and the corners
 const LWW = .8;                                                                  // a wall thing is 80 cm wide
@@ -44,8 +44,8 @@ const LDEF = { side: { x: -3.7, z: -.35, r: 0 }, counter: { x: -1.1, z: .65, r: 
 const LWS = [['b', -3.3], ['b', 1.25], ['l', 1.7], ['b', 2.35], ['b', 3.3], ['l', .45]];   // the old wall slots (v12-v17), for old saves
 const LORDER = ['counter', 'shelf', 'side', 'aqua', 'cage', 'rug', 'counter2', 'side2', 'island', 'fridge', 'stand', 'luxc', 'basket', 'dogh', 'cattw', 'play', 'plant', 'plant2', 'nest', 'nest2'];
 /* v23: first places of the furniture, spread over this room's floor (the nearest free spot wins) */
-const LFDEF = { counter2: () => [LAY.x1 - 1.4, (LAY.z0 + LAY.z1) / 2 + .6], side2: () => [-3.7, LAY.z1 - (LAY.side ? 3.4 : 1.7)], basket: () => [.6, 2.2], island: () => [(LAY.x0 + LAY.x1) / 2 + .6, (LAY.z0 + LAY.z1) / 2 + .4], fridge: () => [LAY.x1 > 5 ? LAY.x1 - .9 : 1.9, -2.55],
-  stand: () => [LAY.x1 - 1.2, (LAY.z0 + LAY.z1) / 2 + .3], luxc: () => [LAY.x1 - 1.3, LAY.z1 - .9], dogh: () => [-3.0, LAY.z1 - 1.0], cattw: () => [-1.2, LAY.z1 - .8], play: () => [LAY.x1 - 1.4, LAY.z1 - 1.0] };
+const LFDEF = { counter2: () => [LAY.x1 - 1.4, (LAY.z0 + LAY.z1) / 2 + .6], side2: () => [-3.7, LAY.side ? 0 : 1.7], basket: () => [.6, 2.2], island: () => [(LAY.x0 + LAY.x1) / 2 + .6, (LAY.z0 + LAY.z1) / 2 + .4], fridge: () => [LAY.x1 > 5 ? LAY.x1 - .9 : 1.9, -2.55],
+  stand: () => [LAY.x1 - 1.2, (LAY.z0 + LAY.z1) / 2 + .3], luxc: () => [LAY.x1 - 1.3, LAY.z1 - .9], dogh: () => [-3.0, LAY.z1 - 1.0], cattw: () => [-1.2, LAY.z1 - .8], play: () => [LAY.x1 - 1.4, LAY.z1 - 1.5] };
 
 /* what is in this shop's room now: key -> its kind */
 function layItems(p) {
@@ -106,7 +106,7 @@ function laySnap(kind, o) {
 }
 
 /* the walking grid of a layout (1 = blocked): the same 25 cm cells as room3d.js */
-const LNX = 42, LNZ = 34;                                    // v19: the grid of the biggest room; cells outside this shop's room are blocked
+const LNX = 42, LNZ = 42;                                    // v19: the grid of the biggest room; cells outside this shop's room are blocked
 function layGrid(items, lay) {
   const B = new Uint8Array(LNX * LNZ);
   for (const k in lay) { const kind = items[k]; if (!kind || kind === 'wall' || kind === 'rug') continue; const b = layBox(kind, lay[k]); if (!b) continue;
@@ -207,12 +207,12 @@ function layName(p, k) {
 }
 
 /* v19: ready-made layouts. Each one places the big furniture; everything else keeps its place or moves to the nearest free spot.
-   'reset' puts everything back where it stood in v17. They work in every room size (the room only grows to the front and right). */
+   'reset' puts everything back where it stood in v17. They work in every room size (the room only grows to the right). */
 const LPRESETS = {
   reset: {},
-  walk: { counter: { x: -1.6, z: 1.4, r: 0 }, aqua: { x: 3.3, z: 2.6, r: 0 }, rug: { x: 1.15, z: .4, r: 0 } },
-  cosy: { counter: { x: 1.15, z: .65, r: 0 }, aqua: { x: -2.6, z: 2.6, r: 0 }, rug: { x: -1.6, z: .4, r: 0 }, side: { x: -3.7, z: -.35, r: 0 } },
-  market: { counter: { x: 2.4, z: 1.4, r: 1 }, aqua: { x: -2.85, z: 2.6, r: 0 }, rug: { x: -.35, z: .4, r: 0 }, shelf: { w: 'b', u: -.85 } },
+  walk: { counter: { x: -1.35, z: 1.4, r: 0 }, aqua: { x: 3.3, z: 2.6, r: 0 }, rug: { x: 1.15, z: .4, r: 0 } },
+  cosy: { counter: { x: 1.15, z: .65, r: 0 }, aqua: { x: -2.1, z: 2.6, r: 0 }, rug: { x: -1.6, z: .4, r: 0 }, side: { x: -3.7, z: -.35, r: 0 } },
+  market: { counter: { x: 2.4, z: 1.4, r: 1 }, aqua: { x: -2.1, z: 2.6, r: 0 }, rug: { x: -.35, z: .4, r: 0 }, shelf: { w: 'b', u: -.85 } },
 };
 const LPRESET_E = { reset: '↩️', walk: '🚶', cosy: '🛋️', market: '🏪' };
 /* the layout a preset gives this shop (the floor things that are not in it keep their places when they still fit) */
