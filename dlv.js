@@ -46,7 +46,7 @@ const DL_E = { order: '📞', come: '🛵', bill: '🛍️', out: '👋' };
 function dlBtn(p) {
   const x = dlOf(p); if (!x) return ''; const tod = x.tod, all = x.made.every(Boolean);
   const b = tod ? (x.st === 'bill' ? '🛵 ' + (TOD_FOOD.find(q => q[0] === x.want[0]) || [0, '🍽️'])[1] : '') : x.st === 'wait' ? (all ? '🛍️' : '🛵 ' + bdi(x.made.filter(Boolean).length + '/' + x.made.length)) : DL_E[x.st];
-  return '<button class="lgtab dlb st-' + x.st + (tod ? ' tod' : '') + '" data-act="lgDl" aria-label="' + t('dlT') + '">' + (G3D ? '' : '<i class="lgt2">🛵</i>') + (b ? '<b class="lgbub' + (tod ? ' tbub' : '') + '">' + b + '</b>' : '') + '</button>';
+  return '<button class="lgtab dlb st-' + x.st + (tod ? ' tod' : '') + '" data-act="lgDl" aria-label="' + t('dlT') + '">' + (b ? '<b class="lgbub' + (tod ? ' tbub' : '') + '">' + b + '</b>' : '') + '</button>';
 }
 const _dlTabs = lgTablesHtml;
 lgTablesHtml = function (p) { const h = _dlTabs.apply(this, arguments), b = p.lg && p.lg.own ? dlBtn(p) : ''; return b ? h.replace(/<\/div>$/, b + '</div>') : h; };

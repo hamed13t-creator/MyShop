@@ -84,7 +84,7 @@ const GDV = {
       if (x && onShow().filter(q => q.qty > 0).every(q => q.cat !== 'lux' && unitLocal(q) > mktOf(q.cat || 'other') * 3)) { gdGuest(p); return { k: 'gdDear', o: { i: x.name } }; }
       gdGuest(p); return { k: 'gdComing', act: Date.now() - GD.at > 40000 ? 'gdSkip1' : '', b: 'next' };
     }
-    return { k: Date.now() - GD.at > 9000 || !G3D ? 'gdLater' : 'gdComing', act: 'gdSkip1', b: 'next' };      // the simple drawing: customers send orders
+    return { k: Date.now() - GD.at > 9000 || !r3on() ? 'gdLater' : 'gdComing', act: 'gdSkip1', b: 'next' };      // no 3D room: customers send orders
   },
   decor(p) {
     if (S.view === 'arrange') {
@@ -93,7 +93,6 @@ const GDV = {
     }
     if (p.gd.seen && S.view === 'shop') return gdNext(p, 'decor');
     if (S.view !== 'shop') return gdBack();
-    if (ROOM.edit) return { k: 'gdDone', el: gdVis('[data-act=roomEditDone]') };
     gdPresent(p);
     if ($('#ov')) { const e = gdVis('#ov [data-act=roomEdit]'); return e ? { k: 'gdMove', el: e } : { hide: true }; }
     return gdMenu('.quick[data-act=decor]', '[data-v=decor]', 'gdDecor');

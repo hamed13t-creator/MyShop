@@ -1,16 +1,14 @@
 /* MyShop v50: the Realistic look (computers). room3d.js loads this only when that look is on; it keeps drawing the same room, and this file gives it
-   real light (sky photo, sun, lamps), real surfaces (realmat.js), real people and animals (realppl.js, realpets.js) and the camera's finish (shade in corners, glow, film colours). */
-import { THREE, kitInit, settled, busy, MEM, TIME, simplify } from './realkit.js';
-import { Real, people, PPL, setSexOf } from './realppl.js';
-import { RealPet, pets, bird, fish, PETS } from './realpets.js';
+   real light (sky photo, sun, lamps), real surfaces (realmat.js) and the camera's finish (shade in corners, glow, film colours). */
+import { THREE, kitInit, settled, busy, MEM, TIME } from './realkit.js';
 import { roomMat, surf, loadSurf, codeOf } from './realmat.js';
 import { loadKit, kit, mat, autoGeo, autoClass, setNight } from './realkit3.js';
 import { glassMat, glass, water, cloth, whFloor, motes, around } from './realprops.js';
 export { kit, mat, autoGeo, autoClass, glassMat, glass, water, cloth, whFloor };
-export { surf, codeOf, bird, fish, PPL, PETS, MEM, THREE };
+export { surf, codeOf, MEM, THREE };
 let K = null, RN = null, scene, cam, sun, hemi, lampL, ENV = {}, FX = null, ground = null, base = 1, eve = null;
 export async function start(ctx) {
-  K = ctx; ({ RN, scene, cam, sun, hemi, lampL } = ctx); setSexOf(ctx.sexOf); kitInit(RN); await Promise.all([loadSurf(), loadKit()]);
+  K = ctx; ({ RN, scene, cam, sun, hemi, lampL } = ctx); kitInit(RN); await Promise.all([loadSurf(), loadKit()]);
   const [d, n] = await Promise.all([envOf('day', 26), envOf('eve', 9)]); ENV = { day: d, eve: n }; eve = null; for (const [k, f] of [['d', 'skyd'], ['e', 'skye']]) if (!SKY[k]) { const t = await new THREE.TextureLoader().loadAsync('./real/' + f + '.jpg'); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.MirroredRepeatWrapping; t.matrixAutoUpdate = false; t.userData.sky = 1; SKY[k] = t; }
   RN.toneMapping = THREE.NoToneMapping; RN.shadowMap.type = THREE.PCFSoftShadowMap; RN.shadowMap.autoUpdate = true;
   if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } sun.shadow.mapSize.set(...(RN.capabilities.maxTextureSize >= 8192 && (navigator.hardwareConcurrency || 4) >= 8 ? [4096, 4096] : [2048, 2048]));
@@ -37,12 +35,10 @@ let SKY = {}; const hz = new THREE.Vector3();
 export function sky() { return SKY[eve ? 'e' : 'd']; }
 function skyFit() { const t = scene.background; if (!t || !t.isTexture || !t.userData.sky) return; cam.getWorldDirection(hz); const yaw = Math.atan2(hz.x, hz.z); hz.y = 0; hz.normalize().multiplyScalar(27).add(cam.position); hz.y = 0; hz.project(cam); const v = Math.min(.92, Math.max(-.6, hz.y * .5 + .5)) - .02, h = .62; t.repeat.set(.62 * Math.min(1.4, cam.aspect / 1.8), 1 / h); t.offset.set(yaw / 6.2832 * -1.4, -v / h); t.updateMatrix(); }
 /* ---------- things that room3d.js hands over ---------- */
-export function person(o, look, opt) { return new Real(o, look, opt); }
-export function pet(o, id) { return new RealPet(o, id, {}); }
 export { roomMat };
 const FL = { wood: 'planks', tiles: 'ftile', stone: 'paving', marble: 'marble', checker: 'marble', wh: 'concrete' }, WL = { bricks: 'brick', tiles: 'tile', stripes: 'plaster', dots: 'plaster', panels: 'corr' };
 export function dress(root) {                          // the flat pictures (floors, patterns, signs) get a real surface and take part in the light
-  root.traverse(c => { const m = c.material; if (!c.isMesh || !m || m.isShaderMaterial || m.userData.keep || m.userData.real || !m.map || c.userData.blob || c.userData.toy) return; const k = m.map.userData || {}; let n = null;
+  root.traverse(c => { const m = c.material; if (!c.isMesh || !m || m.isShaderMaterial || m.userData.keep || m.userData.real || !m.map || c.userData.blob) return; const k = m.map.userData || {}; let n = null;
     if (k.floor) { n = surf(FL[k.floor] || 'concrete', k.floor === 'checker' || k.map ? { map: m.map, rough: k.map ? 1 : 1.6 } : { color: k.c, axis: c.geometry.type === 'PlaneGeometry' ? 0 : 0 }); }
     else if (k.wall) n = surf(WL[k.wall] || 'plaster', k.wall === 'bricks' || k.wall === 'tiles' || k.wall === 'panels' ? { color: k.c } : { map: m.map });
     else if (m.isMeshBasicMaterial && !k.live) { if (m.blending !== THREE.NormalBlending || m.color.r > 1.05) return; n = new THREE.MeshStandardMaterial({ map: m.map, transparent: m.transparent, side: m.side, roughness: .48, depthWrite: m.depthWrite, opacity: m.opacity, polygonOffset: m.polygonOffset, polygonOffsetFactor: m.polygonOffsetFactor, polygonOffsetUnits: m.polygonOffsetUnits, emissive: '#fff', emissiveMap: m.map, emissiveIntensity: .1 }); }
@@ -82,7 +78,7 @@ function effects() {
     dispose() { [main, ao, ao2, ...DN, ...UP].forEach(t => t.dispose()); main.depthTexture.dispose(); [mAO, mBL, mDN, mUP, mEND].forEach(m => m.dispose()); q.geometry.dispose(); } };
 }
 export function draw(dt) {
-  if (!ground) { ground = around(); } if (ground.parent !== scene) scene.add(ground); ground.userData.clear(cam); TIME.value += dt; people(dt, cam); pets(dt); skyFit(); scene.environmentIntensity = (scene.userData.env || .6) * (hemi.intensity / base); FX.draw();
+  if (!ground) { ground = around(); } if (ground.parent !== scene) scene.add(ground); ground.userData.clear(cam); TIME.value += dt; skyFit(); scene.environmentIntensity = (scene.userData.env || .6) * (hemi.intensity / base); FX.draw();
 }
-export const stats = () => ({ calls: FX && FX.stat ? FX.stat.calls : 0, tris: FX && FX.stat ? FX.stat.triangles : 0, texMB: +(MEM.tex / 1048576).toFixed(1), people: PPL.size, pets: PETS.size, busy: busy(), ok: [...PPL].filter(p => p.ok).length, fail: [...PPL].filter(p => p.fail).length });
+export const stats = () => ({ calls: FX && FX.stat ? FX.stat.calls : 0, tris: FX && FX.stat ? FX.stat.triangles : 0, texMB: +(MEM.tex / 1048576).toFixed(1), busy: busy() });
 export { settled };

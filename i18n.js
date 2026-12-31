@@ -32,7 +32,7 @@ const I18N = {
     math_off: 'No math', math_easy: 'Easy', math_normal: 'Normal',
     toProfiles: 'Back to profiles', exitApp: 'Exit the app', pressAgain: 'Press back again to exit', byeTitle: 'See you soon!', byeHint: 'Press back once more to close the app.', byeX: 'Go to the profiles', byeIos: 'To close MyShop, swipe up from the bottom of the screen. Tap ✕ to go to the profiles.',
     custHint: 'Pick who is shopping today, or create a new customer. Every customer has a limited budget for the day, so watch the prices!',
-    hat: 'Hat', bgcolor: 'Background color', personality: 'Personality', maxCust: 'Maximum 12 customers',
+    personality: 'Personality', maxCust: 'Maximum 12 customers',
     wallet: 'Wallet', category: 'Category', discount: 'Discount', none: 'None',
     restockHint: 'Use Restock to add more', restock: 'Restock', notEnough: 'Not enough cash', maxStock: 'Maximum stock is 99',
     search: 'Search items', all: 'All', favorites: 'Favorites', noResults: 'Nothing found',
@@ -159,7 +159,7 @@ const I18N = {
     ft_ledger: 'Cash book', ft_quests: 'Quests', ft_discdec: 'Discount decisions', ft_dplan: 'Daily plan', ft_room: 'Walk-in shop (3D room)', ft_idel: 'Item deals',
     itemDeals: 'Item deals', itemDealsHint: 'Pick a deal for each item. Deals bring more customers, but you earn less on each one.', dealNone: 'None', dealB2g1: 'Buy 2, get 1 free',
     freeDel: 'Free delivery', freeDelHint: 'When is delivery free?', fd_items3: '3 or more items', fd_loyal: 'Loyal customers', coupons: 'Coupon codes', dealGave: 'Deals gave away {n}',
-    roomT: 'Your room', roomMove: 'Move things', roomDrag: 'Drag things to move them', roomWall: 'Wallpaper', roomPaint: 'Wall colour', roomFloor: 'Floor', roomDoor: 'Door colour', roomItems: 'Wall things',
+    roomT: 'Your room', roomMove: 'Move things', roomWall: 'Wallpaper', roomPaint: 'Wall colour', roomFloor: 'Floor', roomDoor: 'Door colour', roomItems: 'Wall things',
     rw_paint: 'Paint', rw_stripes: 'Stripes', rw_dots: 'Dots', rw_bricks: 'Bricks', rw_panels: 'Wood panels', rw_tiles: 'Tiles',
     rf_wood: 'Wood', rf_checker: 'Checker', rf_carpet: 'Carpet', rf_stone: 'Stone',
     ri_clock: 'Clock', ri_frame: 'Picture', ri_lights: 'Lantern', ri_lamp: 'Lamp', ri_books: 'Books', ri_globe: 'Globe'
@@ -195,7 +195,7 @@ const I18N = {
     math_off: 'بدون حساب', math_easy: 'سهل', math_normal: 'عادي',
     toProfiles: 'العودة إلى الملفات', exitApp: 'الخروج من التطبيق', pressAgain: 'اضغط رجوع مرة أخرى للخروج', byeTitle: 'إلى اللقاء!', byeHint: 'اضغط رجوع مرة أخرى لإغلاق التطبيق.', byeX: 'الذهاب إلى الملفات', byeIos: 'لإغلاق MyShop اسحب من أسفل الشاشة إلى الأعلى. اضغط ✕ للذهاب إلى الملفات.',
     custHint: 'اختر من سيتسوق اليوم أو أنشئ زبوناً جديداً. لكل زبون ميزانية محدودة لليوم، فانتبه للأسعار!',
-    hat: 'القبعة', bgcolor: 'لون الخلفية', personality: 'الشخصية', maxCust: 'الحد الأقصى 12 زبوناً',
+    personality: 'الشخصية', maxCust: 'الحد الأقصى 12 زبوناً',
     wallet: 'المحفظة', category: 'الفئة', discount: 'الخصم', none: 'بدون',
     restockHint: 'استخدم تعبئة المخزون لإضافة المزيد', restock: 'تعبئة المخزون', notEnough: 'النقود غير كافية', maxStock: 'الحد الأقصى للمخزون 99',
     search: 'ابحث عن منتج', all: 'الكل', favorites: 'المفضلة', noResults: 'لم يتم العثور على شيء',
@@ -322,7 +322,7 @@ const I18N = {
     ft_ledger: 'دفتر الحسابات', ft_quests: 'المغامرات', ft_discdec: 'قرارات الخصم', ft_dplan: 'الخطة اليومية', ft_room: 'متجر ثلاثي الأبعاد مع زبائن يدخلون', ft_idel: 'عروض المنتجات',
     itemDeals: 'عروض المنتجات', itemDealsHint: 'اختر عرضاً لكل منتج. العروض تجلب زبائن أكثر، لكنك تربح أقل من كل واحد.', dealNone: 'بدون', dealB2g1: 'اشترِ 2 واحصل على 1 مجاناً',
     freeDel: 'توصيل مجاني', freeDelHint: 'متى يكون التوصيل مجانياً؟', fd_items3: '3 منتجات أو أكثر', fd_loyal: 'الزبائن الأوفياء', coupons: 'رموز القسائم', dealGave: 'العروض وفّرت للزبائن {n}',
-    roomT: 'غرفة متجرك', roomMove: 'حرّك الأشياء', roomDrag: 'اسحب الأشياء لتحريكها', roomWall: 'ورق الجدران', roomPaint: 'لون الجدار', roomFloor: 'الأرضية', roomDoor: 'لون الباب', roomItems: 'أشياء على الجدار',
+    roomT: 'غرفة متجرك', roomMove: 'حرّك الأشياء', roomWall: 'ورق الجدران', roomPaint: 'لون الجدار', roomFloor: 'الأرضية', roomDoor: 'لون الباب', roomItems: 'أشياء على الجدار',
     rw_paint: 'دهان', rw_stripes: 'خطوط', rw_dots: 'نقاط', rw_bricks: 'طوب', rw_panels: 'ألواح خشب', rw_tiles: 'بلاط',
     rf_wood: 'خشب', rf_checker: 'مربعات', rf_carpet: 'سجادة', rf_stone: 'حجر',
     ri_clock: 'ساعة', ri_frame: 'لوحة', ri_lights: 'فانوس', ri_lamp: 'مصباح', ri_books: 'كتب', ri_globe: 'كرة أرضية'
@@ -427,7 +427,7 @@ Object.assign(I18N.en, {
   aquaDirty: 'The aquarium water is cloudy', aquaCleanB: 'Clean', aquaClean: 'Sparkling clean! The fish are happy',
   pHello: 'Hello!', pWelcome: 'Welcome!', pThanks: 'Thank you!', pBye: 'Bye bye!', pShop: 'Welcome to {n}!',
   fullOn: 'Full view', fullOff: 'Close full view', fullTurn: 'Turn your phone',
-  lookT: 'Graphics on this device', look_auto: 'Auto', look_real: 'Realistic', look_full: 'High', look_light: 'Low', look_flat: 'Simple drawing', lookHint: 'Low is smoother on older phones.',
+  lookT: 'Graphics on this device', look_auto: 'Auto', look_real: 'Realistic', look_full: 'High', look_light: 'Low', lookHint: 'Low is smoother on older phones.',
   treeT: 'Tree decorations', tree_auto: 'Season', tree_winter: 'Winter', tree_ramadan: 'Ramadan', tree_eid: 'Eid', tree_spring: 'Spring',
   tree_summer: 'Summer', tree_autumn: 'Autumn', tree_party: 'Party', tree_none: 'Plain'
 });
@@ -436,7 +436,7 @@ Object.assign(I18N.ar, {
   aquaDirty: 'ماء الحوض أصبح عكراً', aquaCleanB: 'نظّف', aquaClean: 'نظيف ولامع! الأسماك سعيدة',
   pHello: 'مرحباً!', pWelcome: 'أهلاً وسهلاً!', pThanks: 'شكراً!', pBye: 'مع السلامة!', pShop: 'أهلاً بكم في {n}!',
   fullOn: 'عرض كامل', fullOff: 'إغلاق العرض الكامل', fullTurn: 'أدِر هاتفك',
-  lookT: 'الرسومات على هذا الجهاز', look_auto: 'تلقائي', look_real: 'واقعية', look_full: 'عالية', look_light: 'منخفضة', look_flat: 'رسم بسيط', lookHint: 'المنخفضة أسلس على الهواتف القديمة.',
+  lookT: 'الرسومات على هذا الجهاز', look_auto: 'تلقائي', look_real: 'واقعية', look_full: 'عالية', look_light: 'منخفضة', lookHint: 'المنخفضة أسلس على الهواتف القديمة.',
   treeT: 'زينة الشجرة', tree_auto: 'الموسم', tree_winter: 'الشتاء', tree_ramadan: 'رمضان', tree_eid: 'العيد', tree_spring: 'الربيع',
   tree_summer: 'الصيف', tree_autumn: 'الخريف', tree_party: 'حفلة', tree_none: 'بدون زينة'
 });
@@ -1014,7 +1014,7 @@ Object.assign(I18N.en, {   // v43: the glass front, the street, curtains, graphi
   frNo3d: 'The street needs the 3D look. Change it in Graphics.', frWallOn: 'The front is a wall now. Decor brings the glass back.', winT: 'Windows and curtains', cur_curtain: 'Curtains', cur_roller: 'Roller blinds', cur_slats: 'Slat blinds',
   curCol: 'Colour and design', curPat_plain: 'Plain', curPat_stripe: 'Stripes', curPat_dots: 'Dots', curPat_star: 'Stars', curPat_zel: 'Zellige',
   curOpenC: 'Open', curCloseC: 'Closed', curOpen: 'Open the curtains', curClose: 'Close the curtains', gfxT: 'Graphics', gfxH: 'Only for this phone or tablet. Choose Low if the game feels slow or the phone gets warm.',
-  gfx_auto: 'The game picks what this device can do', gfx_real: 'Real people, animals, wood and light. For computers and very strong tablets; downloads about 38 MB the first time', gfx_full: 'Shadows, people in the street, sharp pictures', gfx_light: 'Smoother on older phones, saves the battery', gfx_flat: 'No 3D, for very old phones', gfxNow: 'Now playing: {x}', todPal_win: 'Windows', todPal_ter: 'Terrace', ter_hedge: 'Green hedge', ter_glass: 'Glass screens'
+  gfx_auto: 'The game picks what this device can do', gfx_real: 'Real wood, metal, glass and sunlight. For computers and very strong tablets; downloads about 19 MB the first time', gfx_full: 'Shadows, people in the street, sharp pictures', gfx_light: 'Smoother on older phones, saves the battery', no3d: 'This device or browser cannot show the 3D shop (it needs WebGL2). Update the browser or try another device. Everything else in the menus still works.', gfxNow: 'Now playing: {x}', todPal_win: 'Windows', todPal_ter: 'Terrace', ter_hedge: 'Green hedge', ter_glass: 'Glass screens'
 });
 Object.assign(I18N.ar, {   // v43: the glass front, the street, curtains, graphics
   frT: 'واجهة المتجر', frGlass: 'زجاج', frWall: 'جدار', frStreet: 'من الشارع', frStreetH: 'متجرك كما يراه الزبائن', frWinH: 'اختر حتى 6 أشياء للواجهة. يختارها الزبائن أكثر قليلًا.',
@@ -1022,7 +1022,7 @@ Object.assign(I18N.ar, {   // v43: the glass front, the street, curtains, graphi
   frNo3d: 'الشارع يحتاج إلى الشكل ثلاثي الأبعاد. غيّره من الرسومات.', frWallOn: 'الواجهة الآن جدار. يعيد الديكور الزجاج.', winT: 'النوافذ والستائر', cur_curtain: 'ستائر', cur_roller: 'ستائر لفّافة', cur_slats: 'ستائر شرائح',
   curCol: 'اللون والنقش', curPat_plain: 'سادة', curPat_stripe: 'خطوط', curPat_dots: 'نقاط', curPat_star: 'نجوم', curPat_zel: 'زليج',
   curOpenC: 'مفتوحة', curCloseC: 'مغلقة', curOpen: 'افتح الستائر', curClose: 'أغلق الستائر', gfxT: 'الرسومات', gfxH: 'لهذا الهاتف أو الجهاز اللوحي فقط. اختر منخفضة إذا كانت اللعبة بطيئة أو سخن الهاتف.',
-  gfx_auto: 'تختار اللعبة ما يناسب هذا الجهاز', gfx_real: 'أشخاص وحيوانات وخشب وضوء كالحقيقة. للحواسيب والأجهزة القوية جدًا، وتنزّل نحو 38 ميغابايت أول مرة', gfx_full: 'ظلال وناس في الشارع وصور واضحة', gfx_light: 'أسلس على الهواتف القديمة وتوفر البطارية', gfx_flat: 'بلا أبعاد ثلاثية للهواتف القديمة جدًا', gfxNow: 'الآن: {x}', todPal_win: 'النوافذ', todPal_ter: 'الشرفة', ter_hedge: 'سياج أخضر', ter_glass: 'ألواح زجاجية'
+  gfx_auto: 'تختار اللعبة ما يناسب هذا الجهاز', gfx_real: 'خشب ومعدن وزجاج وضوء شمس كالحقيقة. للحواسيب والأجهزة القوية جدًا، وتنزّل نحو 19 ميغابايت أول مرة', gfx_full: 'ظلال وناس في الشارع وصور واضحة', gfx_light: 'أسلس على الهواتف القديمة وتوفر البطارية', no3d: 'لا يستطيع هذا الجهاز أو المتصفح عرض المتجر بالأبعاد الثلاثية (يحتاج إلى WebGL2). حدّث المتصفح أو جرّب جهازًا آخر. كل ما في القوائم ما زال يعمل.', gfxNow: 'الآن: {x}', todPal_win: 'النوافذ', todPal_ter: 'الشرفة', ter_hedge: 'سياج أخضر', ter_glass: 'ألواح زجاجية'
 });
 Object.assign(I18N.en, {   // v44: the live party, piano lessons, the lounge's music
   ptSing1: 'Happy birthday to you', ptSing3: 'Happy birthday, dear {k}', ptBlow: 'Tap to blow!', ptAgain: 'Sing again', ptBlowSay: 'Blow out the candles!', ptHappySay: 'Hooray! Happy birthday!', todPartyL: 'A birthday party',

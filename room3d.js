@@ -5,7 +5,10 @@
    Units are metres: the floor is y = 0, the back wall is at z = -3.1, the left wall at x = -4.1, the door is on the back wall. */
 import * as THREE from './three.module.min.js';
 import { makeScoot } from './scoot3d.js';              // v49: the delivery scooter
-import { buildPerson, buildPet, sexOf, lookFor, keeperLook, randomLook, personLook } from './people3d.js';   // v17: people and pets
+import { buildPerson, buildPet, lookFor, keeperLook, personLook } from './people3d.js';   // v17: people and pets
+import { people as stepPeople, LOOK3 } from './kawaii.js';                             // v51: the kawaii people ...
+import { makeNav, Mover, HURRY } from './walk3d.js';                                 // the way round the shelves, and walking along it
+import { pets as stepPets, fish, bird } from './kawpets.js';                          // ... and animals
 import { makeFront } from './front3d.js';                                                // v43: glass fronts, the street, curtains
 import { studioLight, makeLook, skyDraw, boards, brickDraw } from './look3d.js';                                             // v46.2: light, textures, the free models
 import { makeItems } from './items3d.js';
@@ -119,8 +122,7 @@ let RN = null, scene, cam, sun, hemi, probe = null, lampL, roomEl = null, ro = n
 const anchors = [];                                     // [element, object3d, half size, offset]
 const clock = { t: 0, prev: performance.now() };
 const reduce = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-const KEY = 'myshop.r3d';
-const pref = () => { try { return localStorage.getItem(KEY) || 'auto'; } catch (e) { return 'auto'; } };
+const pref = r3dPref;                                    // room.js
 const weak = () => (navigator.deviceMemory && navigator.deviceMemory <= 2) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2);
 /* v50: "Realistic" by itself only on a computer with a real graphics card */
 function canReal() {
@@ -131,7 +133,7 @@ function canReal() {
   return R3._cr;
 }
 function startReal(rn) {                                // the room is drawn in the usual way until the big files are there
-  import('./real3d.js').then(m => m.start({ RN: rn, scene, cam, sun, hemi, lampL, sexOf }).then(() => { if (RN !== rn) return; RL = m; if (probe) { scene.remove(probe); probe = null; } wipe(); remount(); })).catch(e => { console.warn('real look:', e); R3.real = false; R3.realFail = true; });
+  import('./real3d.js').then(m => m.start({ RN: rn, scene, cam, sun, hemi, lampL }).then(() => { if (RN !== rn) return; RL = m; LOOK3.shadow = true; if (probe) { scene.remove(probe); probe = null; } wipe(); remount(); })).catch(e => { console.warn('real look:', e); R3.real = false; R3.realFail = true; });
 }
 function init() {
   if (RN) return true;
@@ -140,10 +142,11 @@ function init() {
     R3.light = pref() === 'light' || (pref() === 'auto' && !!(weak() || R3.autoLight));
     RN = new THREE.WebGLRenderer({ antialias: !R3.light && !R3.real, alpha: false, powerPreference: R3.real ? 'high-performance' : 'low-power', stencil: true });   // v34: the stencil shows the warehouse only through its doorway
   } catch (e) { R3.fail = true; return false; }
+  LOOK3.shadow = !!RL; LOOK3.line = !R3.light;
   RN.outputColorSpace = THREE.SRGBColorSpace; RN.toneMapping = THREE.NeutralToneMapping; RN.toneMappingExposure = 1.02;
   RN.shadowMap.enabled = !R3.light; RN.shadowMap.type = THREE.VSMShadowMap; RN.shadowMap.autoUpdate = false;
   RN.domElement.className = 'r3c';
-  RN.domElement.addEventListener('webglcontextlost', e => { if (!RN || e.target !== RN.domElement) return; e.preventDefault(); R3.on = false; R3.fail = true; if (typeof render === 'function') render(); });
+  RN.domElement.addEventListener('webglcontextlost', e => { if (!RN || e.target !== RN.domElement) return; e.preventDefault(); R3.on = false; R3.fail = true; if (typeof render === 'function') render(); if ((R3.lost = (R3.lost || 0) + 1) < 6) setTimeout(() => { R3.restart(); if (typeof render === 'function') render(); }, 1500); });      // the graphics card dropped the picture (a phone does that): start it again
   scene = new THREE.Scene();
   cam = new THREE.PerspectiveCamera(30, 400 / 280, .1, 80);
   probe = null; if (!R3.light) { probe = studioLight(THREE); scene.add(probe); }                                   // v46.2: soft light from all sides, so round things look round
@@ -232,11 +235,11 @@ function syncWalkBy(p, lg) {                             // two people walk by b
   [[11, .75, -4.35, 0], [37, -.6, -5.1, .55]].slice(0, one ? 1 : 2).forEach(([s, v, z, f]) => { const o = person(personLook((hash(p.id) % 1000 + s) * 7919), {}); scene.add(o); ST.ps.push({ o, v, z, x0, x1, x: x0 + (x1 - x0) * f, s }); });
 }
 function animWalkBy(dt, T) {
-  for (const q of ST.ps) { const U = q.o.userData, ph = T * 6 + q.s;
+  for (const q of ST.ps) { const U = q.o.userData;
     if (q.car) { if (q.wait > 0) { q.wait -= dt; q.o.visible = false; continue; } q.x += q.v * dt; const e = Math.min(1, Math.min(q.x - q.x0, q.x1 - q.x) / .5); if (e <= 0) { q.x = q.v > 0 ? q.x0 + .01 : q.x1 - .01; q.wait = 5 + (q.x * 97 % 5 + 5) % 5; } q.o.visible = !WHM; q.o.scale.setScalar(Math.max(.01, e)); q.o.position.set(q.x, 0, q.z); continue; }
     q.x += q.v * dt; const L = q.x1 - q.x0; if (q.x > q.x1) q.x -= L; else if (q.x < q.x0) q.x += L;
     const e = Math.min(1, Math.min(q.x - q.x0, q.x1 - q.x) / .35); q.o.scale.setScalar(Math.max(.01, e)); q.o.position.set(q.x, 0, q.z); q.o.rotation.y = q.v > 0 ? Math.PI / 2 : -Math.PI / 2; q.o.visible = !WHM;
-    U.legs.forEach((l, i) => l.rotation.x = Math.sin(ph + i * Math.PI) * .5); U.arms.forEach((a, i) => { a.rotation.x = Math.sin(ph + i * Math.PI + Math.PI) * .4; a.rotation.z = (i ? 1 : -1) * .12; }); U.body.position.y = Math.abs(Math.sin(ph)) * .04; blink(U, T, q.s); }
+    walkPose(q.o); blink(U, T, q.s); }
 }
 R3.street = on => { on = !!on && !!S.cur && !WHM && !LGM && !!glassOn(S.cur); ST.on = on; SW.id = null; ZM.z = 1; ZM.px = ZM.pz = 0; sun.position.set(...(on ? [-8, 9, -13] : [-9, 7, 4])); sync(); RN.shadowMap.needsUpdate = true; need = 3; kick(); return on; };
 R3.streetState = () => ({ on: ST.on, glass: !!(S.cur && glassOn(S.cur)), lg: !!(S.cur && lgGlass(S.cur)), built: !!G._street, ps: ST.ps.filter(q => !q.car).length, cars: ST.ps.filter(q => q.car).length, goods: S.cur ? frontGoods(S.cur).length : 0, x: ST.ps.map(q => +q.x.toFixed(2)) });
@@ -402,7 +405,7 @@ function kidPlay(par, n, at) {
 }
 function animKids(T) {
   (G.kp || []).forEach(q => { if (!q.o.parent) return; const t = T + q.ph, o = q.o;
-    if (q.kind === 'slide') { const c = (t % 3.2) / 3.2; if (c < .35) { o.position.set(0, .55, -.1); o.rotation.y = 0; } else if (c < .75) { const u = (c - .35) / .4; o.position.set(0, .55 - u * .5, -.1 + u * .9); } else o.position.set(0, .03 + Math.abs(Math.sin(t * 6)) * .05, .85); }
+    if (q.kind === 'slide') { const c = (t % 3.2) / 3.2; o.userData.legs.forEach(l => { l.rotation.x = c < .75 ? -1.45 : 0; }); if (c < .35) { o.position.set(0, .55, -.1); o.rotation.y = 0; } else if (c < .75) { const u = (c - .35) / .4; o.position.set(0, .55 - u * .5, -.1 + u * .9); } else o.position.set(0, .03 + Math.abs(Math.sin(t * 6)) * .05, .85); }
     else if (q.kind === 'pit') { o.position.y = .1 + Math.abs(Math.sin(t * 4)) * .18; o.rotation.y = Math.sin(t * .9) * .8; }
     else { o.position.y = Math.abs(Math.sin(t * 5)) * .12; o.rotation.y = t * .7; } });
 }
@@ -513,15 +516,10 @@ const STAND = ['clock', 'lamp', 'books', 'globe'].slice(1);   // the lamp, books
 /* ---------- people (v17): built by people3d.js from a saved look, then baked here like the rest of the room ---------- */
 const BLOB = new THREE.CircleGeometry(.5, 20), BLOBM = new THREE.MeshBasicMaterial({ color: '#5a3a20', transparent: true, opacity: .18, depthWrite: false });
 function blobOf(o, sx, sz) { if (!R3.light) { const b = LOOK.round(o, sx, sz); b.userData.blob = 1; return; } const b = new THREE.Mesh(BLOB, BLOBM); b.rotation.x = -Math.PI / 2; b.scale.set(sx, sz, 1); b.position.y = .012; o.add(b); }
-function person(look, opt) {
-  const k = buildPerson(look, opt); if (RL) { k.traverse(c => { if (c.isMesh && c.material.map && !c.material.userData.keep) own(c.material); }); blobOf(k, .8, .6); RL.person(k, look, opt); return k; }
-  k.traverse(c => { if (c.isMesh && c.material.map && !c.material.userData.keep) own(c.material); });   // v22: pattern pictures are shared (kept)   // the keeper's badge picture is freed with the keeper
-  bake(k, false); blobOf(k, .9, .7);                        // people and pets get a soft round shadow; the sun's shadow map stays still (cheap)
-  return k;
-}
+function person(look, opt) { const k = buildPerson(look, opt); blobOf(k, .8, .6); return k; }      // people and pets get a soft round shadow; the sun's own shadow map stands still on the simpler looks
 
 /* ---------- pets: cat, dog, bunny, turtle; their homes ---------- */
-function petModel(id) { const g = buildPet(id); if (RL) { blobOf(g, .8, 1); RL.pet(g, id); return g; } bake(g, false); blobOf(g, .9, 1.1); return g; }
+function petModel(id) { const g = buildPet(id); blobOf(g, .8, 1); return g; }
 function nestModel(id, g) {
   if (RL) { kit({ pet_dog: 'DogHouse', pet_bunny: 'Hutch', pet_turtle: 'Pond' }[id] || 'PetBed', g, { s: id === 'pet_dog' ? .78 : 1 }); return; }
   if (id === 'pet_dog') { const kn = grp(0, 0, 0, g); add(RB(.9, .7, .8, .12), M('#FFB703'), 0, .35, 0, kn); const rf = add(CYL(.62, .62, .95, 3), M('#E63946'), 0, .88, 0, kn); rf.rotation.x = -Math.PI / 2; rf.scale.set(1, 1, .55); add(RB(.36, .42, .04, .15), M('#6B3F1F'), 0, .3, .41, kn); }
@@ -541,8 +539,9 @@ const DOOR3 = [3.3, -2.75];
 
 /* ---------- a walking grid (0.25 m): what blocks people and pets ---------- */
 const GS = .25, GX0 = -4.1, GZ0 = -3.1, NX = 42, NZ = 34;            // v19: the grid of the biggest room (layout.js LNX, LNZ)
-let BLOCK = new Uint8Array(NX * NZ);
-function makeGrid(p) { const L = layout(p); BLOCK = layGrid(L.items, L.lay); }   // v18: from the layout (layout.js), the same 25 cm cells
+let BLOCK = new Uint8Array(NX * NZ), NAV = null;
+const nav = () => NAV || (NAV = makeNav({ nx: NX, nz: NZ, gs: GS, x0: GX0, z0: GZ0, block: (i, j) => BLOCK[j * NX + i] }));
+function makeGrid(p) { const L = layout(p); BLOCK = layGrid(L.items, L.lay); NAV = null; }   // v18: from the layout (layout.js), the same 25 cm cells
 
 /* ---------- v18: the layout (layout.js keeps the rules; the Arrange screen changes ED.lay) ---------- */
 const ED = { on: false, items: null, lay: null, sel: null, undo: [], why: null, view: 0, drag: null };
@@ -560,19 +559,11 @@ const LP = (L, k, lx, lz) => layAt(L.items[k], L.lay[k], lx, lz);               
 const keeperAt = L => { const P = poseOf(L, 'counter'), [x, z] = LP(L, 'counter', -.3, -.8); return { x, y: .35, z, ry: P.ry }; };
 const cell = (x, z) => [Math.max(0, Math.min(NX - 1, Math.floor((x - GX0) / GS))), Math.max(0, Math.min(NZ - 1, Math.floor((z - GZ0) / GS)))];
 function nearFree(i, j) { if (!BLOCK[j * NX + i]) return [i, j]; for (let r = 1; r < 8; r++) for (let a = -r; a <= r; a++) for (const [di, dj] of [[a, -r], [a, r], [-r, a], [r, a]]) { const u = i + di, v = j + dj; if (u > 0 && v > 0 && u < NX - 1 && v < NZ - 1 && !BLOCK[v * NX + u]) return [u, v]; } return [i, j]; }
-function route(a, b) {                                    // shortest walk on the grid (8 directions), as points in metres
-  const [si, sj] = nearFree(...cell(a[0], a[1])), [ti, tj] = nearFree(...cell(b[0], b[1])), prev = new Int32Array(NX * NZ).fill(-1), q = [sj * NX + si]; prev[q[0]] = q[0];
-  for (let h = 0; h < q.length; h++) { const c = q[h]; if (c === tj * NX + ti) break; const i = c % NX, j = (c / NX) | 0;
-    for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const u = i + di, v = j + dj, n = v * NX + u; if (u < 0 || v < 0 || u >= NX || v >= NZ || BLOCK[n] || prev[n] >= 0) continue; if (di && dj && (BLOCK[j * NX + u] || BLOCK[v * NX + i])) continue; prev[n] = c; q.push(n); } }
-  let c = tj * NX + ti; if (prev[c] < 0) return [a, b];
-  const pts = []; while (c !== prev[c]) { pts.push([GX0 + (c % NX + .5) * GS, GZ0 + ((c / NX | 0) + .5) * GS]); c = prev[c]; }
-  pts.reverse(); const out = [a]; let last = a;                                   // drop points that a straight line can skip
-  for (let k = 0; k < pts.length; k++) { const nx = pts[k + 1] || b; if (!clear(last, nx)) { out.push(pts[k]); last = pts[k]; } }
-  out.push(b); return out;
-}
-function clear(a, b) { const d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(d / .1); for (let k = 1; k < n; k++) { const x = a[0] + (b[0] - a[0]) * k / n, z = a[1] + (b[1] - a[1]) * k / n, [i, j] = cell(x, z); if (BLOCK[j * NX + i]) return false; } return true; }
+const route = (a, b, o) => nav().path(a, b, o) || [a, b];                     // v51: keeps half a person away from shelves and counters (walk3d.js)
 const plen = P => { let d = 0; for (let i = 1; i < P.length; i++) d += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); return d; };
-function along(P, k) { const L = plen(P) * Math.max(0, Math.min(1, k)); let d = 0; for (let i = 1; i < P.length; i++) { const s = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); if (d + s >= L && s > 0) { const u = (L - d) / s; return [P[i - 1][0] + (P[i][0] - P[i - 1][0]) * u, P[i - 1][1] + (P[i][1] - P[i - 1][1]) * u, Math.atan2(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])]; } d += s; } const e = P[P.length - 1], f = P[P.length - 2] || e; return [e[0], e[1], Math.atan2(e[0] - f[0], e[1] - f[1])]; }
+function at(P, L) { let d = 0; for (let i = 1; i < P.length; i++) { const s = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); if (d + s >= L && s > 0) { const u = (L - d) / s; return [P[i - 1][0] + (P[i][0] - P[i - 1][0]) * u, P[i - 1][1] + (P[i][1] - P[i - 1][1]) * u]; } d += s; } return P[P.length - 1]; }
+function along(P, k) { const T = plen(P), L = T * Math.max(0, Math.min(1, k)), p = at(P, L), a = at(P, Math.max(0, L - .06)), b = at(P, Math.min(T, L + .25)); return [p[0], p[1], Math.atan2(b[0] - a[0], b[1] - a[1])]; }      // looks a step ahead, so corners are turned softly
+const gait = (k, d) => { const r = Math.min(.4, .4 / Math.max(.1, d)), v = 1 / (1 - r); k = Math.max(0, Math.min(1, k)); return k < r ? v * k * k / (2 * r) : k > 1 - r ? 1 - v * (1 - k) * (1 - k) / (2 * r) : v * (k - r / 2); };      // a walk of d seconds that starts and stops softly
 
 /* ---------- labels: one atlas texture for every price and deal tag; one for product photos ---------- */
 function labelAtlas(items) {
@@ -765,15 +756,13 @@ function buildDecor(p, cs, L) {
     const KA = kit('Aquarium', a, { tint: { a: col(cs.w3 || '#14B8A6') } }); if (KA) RL.water(a, 1.4, .72, .7, 0, 1.13, 0, dirty); else { add(RB(1.5, .7, .8, .08), M(col(cs.w3 || '#14B8A6')), 0, .35, 0, a); add(geo('aqsand', () => new THREE.BoxGeometry(1.4, .1, .7)), M('#F4D58D'), 0, .75, 0, a);
     const gl = new THREE.Mesh(geo('aqglass', () => new THREE.BoxGeometry(1.4, .8, .7)), own(new THREE.MeshStandardMaterial({ color: dirty ? '#7C9A55' : '#38BDF8', roughness: .1, transparent: true, opacity: dirty ? .75 : .5, depthWrite: false }))); gl.position.set(0, 1.1, 0); gl.renderOrder = 3; a.add(gl);
     [[-.45, '#1B9E5A'], [.5, '#3DDC84']].forEach(([x, c]) => add(CONE(.06, .45, 6), M(c), x, 1.0, -.15, a)); }
-    G.fish = [['#FF8A3D', 0], ['#FFD23F', 1.4], ['#4D9BFF', 2.6]].map(([c, o]) => { const f = part(grp(0, 1.1, 0, a)); f.userData.o = o; if (RL) { const h = grp(0, 0, 0, f); h.rotation.y = Math.PI / 2; RL.fish(h, 1 + Math.round(o / 1.3), 1.9); return f; } add(SPH(.08, 10, 8), M(c), 0, 0, 0, f).scale.set(1.5, 1, .6); add(CONE(.06, .1, 6), M(c), -.13, 0, 0, f).rotation.z = Math.PI / 2; return f; });
+    G.fish = [0, 1.4, 2.6].map(o => { const f = part(grp(0, 1.1, 0, a)); f.userData.o = o; const h = grp(0, 0, 0, f); h.rotation.y = Math.PI / 2; fish(h, 1 + Math.round(o / 1.3), 1.9); return f; });
     const th = evtTheme(p); if (EVT[th] && feat(p, 'room')) garland3(a, [-.7, .66, .42], [.7, .66, .42], th, 4); } else G.fish = null;
   if (p.eq.cage && L.lay.cage) { const c = at('cage', P(grp(0, 0, 0, g))); anchorsOut.cage = c;
     if (!kit('Cage', c)) { add(CYL(.25, .3, .06, 16), M('#C9A227'), 0, .03, 0, c); add(CYL(.03, .03, 1.7, 6), M('#C9A227'), 0, .88, 0, c);
     for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; add(CYL(.012, .012, .7, 4), M('#E5B832', { roughness: .4, metalness: .4 }), Math.cos(a) * .3, 2.1, Math.sin(a) * .3, c); }
     add(CYL(.32, .32, .05, 20), M('#C9A227'), 0, 1.75, 0, c); for (let i = 0; i < 6; i++) { const r = add(TOR(.3, .01, 4, 20, Math.PI), M('#E5B832'), 0, 2.45, 0, c); r.rotation.y = i / 6 * Math.PI; } }
-    const pr = part(grp(0, 2.0, 0, c)); G.parrot = pr; if (RL) { add(CYL(.015, .015, .5, 8), M('#8B5A2B'), 0, -.12, 0, pr).rotation.z = Math.PI / 2; const h = grp(0, -.1, 0, pr); pr.userData.S = RL.bird(h, 1.5); } else {
-    add(CYL(.015, .015, .5, 4), M('#8B5A2B'), 0, -.12, 0, pr).rotation.z = Math.PI / 2; add(SPH(.1, 12, 10), M('#3DDC84'), 0, .02, 0, pr).scale.y = 1.4;
-    add(SPH(.08, 12, 10), M('#FF4D6D'), 0, .17, .02, pr); add(CONE(.03, .07, 6), M('#FFC300'), 0, .15, .1, pr).rotation.x = 1.9; add(RB(.06, .2, .03, .01), M('#4D9BFF'), 0, -.12, -.08, pr).rotation.x = -.4; } } else G.parrot = null;
+    const pr = part(grp(0, 2.0, 0, c)); G.parrot = pr; add(CYL(.015, .015, .5, 8), M('#8B5A2B'), 0, -.12, 0, pr).rotation.z = Math.PI / 2; bake(pr, false); pr.userData.S = bird(grp(0, -.1, 0, pr), 1.5); } else G.parrot = null;
   // the rug (v18: it moves too; it lies under everything)
   if (p.room.rug && L.lay.rug) { const rg = at('rug', P(grp(0, 0, 0, g))); anchorsOut.rug = rg; rug3(rg, p); }      // v23: sizes, shapes and patterns
   bake(g); g.userData.fl = fl; g.userData.anchors = anchorsOut; return g;
@@ -891,7 +880,7 @@ function lgDoorTurn(T) {                                // it swings open when s
 function buildLounge(p) {
   const g = grp(), eve = isEve(), own0 = p.lg && p.lg.own, terr = !!(own0 && p.lg.terr), dc = lgDec(p);       // v33: the lounge's own decor
   const Q = LGG, X1 = Q.x1, FW = X1 + 4, RW = X1 - 3.25;                                            // v35: the lounge grows to the right (X1), the terrace follows it
-  LGL = lgLayOf(dc); LG_T3 = lgTabsAll(LGL, terr).map(a => a.slice()); LGTERR = terr; lgPaths.clear();
+  LGL = lgLayOf(dc); LG_T3 = lgTabsAll(LGL, terr).map(a => a.slice()); LGTERR = terr; lgPaths.clear(); LGNAV = null;
   add(RB(FW + .5, .6, 6.5, .3), M('#9C6B43'), (X1 - 4) / 2, -.3, 0, g);
   const fc = LG_FLOORC[dc.floor] || LG_FLOORC.checker, ft = floorTex(dc.floor, fc[0], fc[1]); if (dc.floor === 'checker') ft.repeat.set(FW / 2, 3); else if (FW > 8.5) { ft.wrapS = THREE.RepeatWrapping; ft.repeat.x *= FW / 8; }
   const f = new THREE.Mesh(geo('pllgf' + FW, () => new THREE.PlaneGeometry(FW, 6)), own(new THREE.MeshStandardMaterial({ map: ft, roughness: dc.floor === 'marble' ? .35 : .8 }))); f.rotation.x = -Math.PI / 2; f.position.set((X1 - 4) / 2, .004, 0); f.receiveShadow = true; g.add(f);
@@ -972,15 +961,16 @@ function coverTex(kind, base, side) {
   tx.userData = { keep: 1 }; COVTX.set(k, tx); return tx;
 }
 const PIANO_C = { black: ['#16161D', .25, .15], white: ['#F5F5F4', .3, .05], red: ['#9B111E', .25, .15], wood: ['#7A4A2A', .55, 0], blue: ['#9CC9E8', .35, .05], pink: ['#F4B6C8', .35, .05] };
+const LGFISH = [[-.4, 1.35], [.3, 1.18], [.55, 1.5], [-.05, 1.58], [-.6, 1.2]];
 const FUN3 = {
   fun_aqua: a => {                                   // a long aquarium on a cabinet
-    if (kit('Aquarium2', a)) { RL.water(a, 1.8, .85, .5, 0, 1.31, 0); [[-.4, 1.35], [.3, 1.18], [.55, 1.5], [-.05, 1.58], [-.6, 1.2]].forEach(([x, y], k) => { const f = part(grp(x, y, k % 2 ? .08 : -.05, a)); f.rotation.y = k % 2 ? -Math.PI / 2 : Math.PI / 2; RL.fish(f, k % 3 + 1, 1.7); }); return; }
+    if (kit('Aquarium2', a)) { RL.water(a, 1.8, .85, .5, 0, 1.31, 0); LGFISH.forEach(([x, y], k) => { const f = part(grp(x, y, k % 2 ? .08 : -.05, a)); f.rotation.y = k % 2 ? -Math.PI / 2 : Math.PI / 2; fish(f, k % 3 + 1, 1.7); }); return; }
     add(RB(1.9, .8, .6, .06), M('#5B3A23'), 0, .4, 0, a); add(RB(1.95, .06, .65, .02), M('#C98B4F'), 0, .82, 0, a); add(RB(1.8, .08, .5, .01), M('#F4D58D'), 0, .89, 0, a);
     const gl = new THREE.Mesh(geo('lgaqg', () => new THREE.BoxGeometry(1.8, .9, .5)), own(new THREE.MeshStandardMaterial({ color: '#38BDF8', roughness: .1, transparent: true, opacity: .42, depthWrite: false }))); gl.position.set(0, 1.3, 0); gl.renderOrder = 3; gl.material.userData.keep = true; a.add(gl);
     add(RB(1.84, .06, .54, .02), M('#1F2937'), 0, 1.78, 0, a);
     [[-.7, '#1B9E5A', .5], [-.55, '#3DDC84', .35], [.65, '#2D6A4F', .55], [.2, '#E76F51', .2]].forEach(([x, c, h]) => add(CONE(.06, h, 6), M(c), x, .93 + h / 2, -.1, a));
     add(SPH(.12, 10, 8), M('#9CA3AF'), .35, .95, .05, a).scale.y = .6; add(SPH(.08, 8, 6), M('#F4A3B5'), -.2, .95, .1, a);
-    [['#FF8A3D', -.4, 1.35], ['#FFD23F', .3, 1.15], ['#4D9BFF', .55, 1.5], ['#FF4D6D', -.05, 1.55], ['#9B5DE5', -.6, 1.2]].forEach(([c, x, y], k) => { const f = grp(x, y, (k % 2 ? .08 : -.05), a); add(SPH(.07, 10, 8), M(c), 0, 0, 0, f).scale.set(1.6, 1, .6); add(CONE(.05, .09, 6), M(c), -.12, 0, 0, f).rotation.z = Math.PI / 2; f.rotation.y = k % 2 ? Math.PI : 0; });
+    LGFISH.forEach(([x, y], k) => { const f = part(grp(x, y, k % 2 ? .08 : -.05, a)); f.rotation.y = k % 2 ? -Math.PI / 2 : Math.PI / 2; fish(f, k % 3 + 1, 1.7); });
   },
   fun_piano: (pn, dc, th) => {                       // an upright piano: its finish, a stool, dressed for the season or the party
     const F = PIANO_C[dc.pfin] || PIANO_C.black, body = M(F[0], { roughness: F[1], metalness: F[2] }), gold = M('#D4AF37', { metalness: .8, roughness: .25 });
@@ -1087,10 +1077,16 @@ function dinerLook(x, k) {
   if (L.age === 'kid' || L.age === 'teen') L.beard = 'none'; if (L.hat === 'cap') L.hat = 'none';
   return L;
 }
+let LGNAV = null;
+const lgNav = () => { if (!LGNAV) { const g = lgGrid(LGL, LGTERR); LGNAV = makeNav({ nx: g.nx, nz: g.nz, gs: LG_STEP, x0: g.x0, z0: g.z0, block: (i, j) => g.b[j * g.nx + i] }); } return LGNAV; };
+function lgWay(a, ti, to) {                               // v51: from a to the side of the table that is nearest to its chair (or to the waiter's place), a body's width away from the furniture
+  const T = LG_T3[ti]; if (!T) return [a, to]; const N = lgNav(), L = lgRing(T).filter(q => N.dist(...q) > .1).sort((p, q) => Math.hypot(p[0] - to[0], p[1] - to[1]) - Math.hypot(q[0] - to[0], q[1] - to[1]));
+  for (const q of L) { const P = N.path(a, q); if (P) return P.concat([to]); } return [a, to];
+}
 const lgPaths = new Map();                              // v33: the ways from the door to each chair (found on the grid in lgdecor.js; kept until the layout changes)
 function lgPath(i, s, out) {
   const k = i + ':' + s; let P = lgPaths.get(k);
-  if (!P) { const [sx, sz] = lgSeat(i, s); P = LG_OUT.concat(lgRoute(LGL, LGTERR, LG_IN, i, [sx, sz])); lgPaths.set(k, P); }
+  if (!P) { const [sx, sz] = lgSeat(i, s); P = lgWay(LG_IN, i, [sx, sz]); P = lgNav().round(LG_OUT.concat([LG_IN], P.length > 24 ? P.slice(12) : P.slice(-1))); lgPaths.set(k, P); }
   return out ? P.slice().reverse() : P;
 }
 function syncDiners(p) {
@@ -1100,9 +1096,9 @@ function syncDiners(p) {
   for (const [id, [x, i]] of want) {
     if (!LG_T3[i] || !(G.lgTabs && G.lgTabs[i])) continue;       // v46.1: a table that is not drawn yet (the lounge has just grown): the next drawing brings them
     let d = diners.get(id);
-    if (!d) { d = { ps: [], ti: i, ph: x.st === 'in' ? 'walk' : 'sit', t0: now }; for (let k = 0; k < x.n; k++) { const o = person(dinerLook(x, k)); scene.add(o); d.ps.push(o); } diners.set(id, d);
+    if (!d) { d = { ps: [], ms: [], ti: i, ph: x.st === 'in' ? 'walk' : 'sit', t0: now }; for (let k = 0; k < x.n; k++) { const o = person(dinerLook(x, k)); scene.add(o); d.ps.push(o); } diners.set(id, d);
       if (d.ph === 'sit') d.ps.forEach((o, k) => lgSit(o, i, k)); }
-    if (x.st === 'out' && d.ph !== 'leave') { d.ph = 'leave'; d.t0 = now; d.mad = x.mad; }
+    if (x.st === 'out' && d.ph !== 'leave') { d.ph = 'leave'; d.t0 = now; d.mad = x.mad; d.ms = []; }
     d.x = x; lgPlates(G.lgTabs[i], x);
   }
   diners.forEach(d => d.ps.forEach(o => { o.visible = LGM; }));
@@ -1124,7 +1120,7 @@ function syncLgStaff(p) {
     o.visible = LGM; });
 }
 R3.lgW = i => { const tb = LG_T3[i], H = LG_HOME.w1; if (!tb || !lgStaff3.has('w1')) return;     // v33: the waiter finds the way round the tables too
-  const d = Math.hypot(H[0] - tb[0], H[1] - tb[1]) || 1, P = lgRoute(LGL, LGTERR, [H[0], H[1]], i, [tb[0] + (H[0] - tb[0]) / d * .95, tb[1] + (H[1] - tb[1]) / d * .95]); P.pop();
+  const d = Math.hypot(H[0] - tb[0], H[1] - tb[1]) || 1, P = lgWay([H[0], H[1]], i, [tb[0] + (H[0] - tb[0]) / d * .95, tb[1] + (H[1] - tb[1]) / d * .95]); P.pop();
   LGW = { i, t0: performance.now(), P }; kick(); };
 /* v47: a little one's waiter brings the dish the child tapped (J.dish), or wipes a table (J.wipe); J.cb is called at the table */
 const LGQ = [];
@@ -1138,17 +1134,17 @@ function lgTray(o, id) {                                  // the plate with the 
   const U = o.userData; if ((U.trayK || '') !== id) { U.trayK = id; if (U.tray) { drop(U.tray); U.tray = null; } if (id) { const g = U.tray = part(grp(0, .82, .46, U.body)); add(CYL(.24, .19, .03, 20), M('#FFFFFF'), 0, 0, 0, g); const q = grp(0, .02, 0, g); q.scale.setScalar(1.35); if (!LOOK.dish(q, id, 0, 0, 0, .4)) { const e = plane(.26, .26, tex(96, 96, (c, w, h) => { c.font = '76px ' + FONT; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText((lgDish(id) || ['', '🍽️'])[1], w / 2, h / 2 + 4); }), q); own(e.material); e.position.y = .16; } } }
   if (id) U.arms.forEach((a, i) => { a.rotation.x = -1.2; a.rotation.z = (i ? 1 : -1) * .04; });
 }
-function walkPose(o, T, mad) { const U = o.userData, ph = T * 9; U.legs.forEach((l, n) => l.rotation.x = Math.sin(ph + n * Math.PI) * .55); U.arms.forEach((a, n) => { a.rotation.x = Math.sin(ph + n * Math.PI + Math.PI) * .5; a.rotation.z = (n ? 1 : -1) * .12; }); U.body.position.y = Math.abs(Math.sin(ph)) * .05; }
+function walkPose(o) { const U = o.userData; U.legs.forEach(l => { l.rotation.x = 0; }); U.arms.forEach((a, n) => { a.rotation.x = 0; a.rotation.z = (n ? 1 : -1) * .12; }); U.body.position.y = 0; }      // v51: the steps come from the real speed (kawaii.js)
 function animLgStaff(now, T) {
   const C = lgStaff3.get('c1'); if (C) { const U = C.userData, on = S.cur && S.cur.lg && S.cur.lg.ck; U.arms.forEach((a, n) => { a.rotation.x = on ? -1.1 + Math.sin(T * 6 + n * Math.PI) * .3 : 0; a.rotation.z = (n ? 1 : -1) * .08; }); blink(U, T, 11); }
   const W = lgStaff3.get('w1'); if (!W) return; const U = W.userData, H = LG_HOME.w1;
-  if (LGQ.length && (!LGW || (LGW.J && LGW.J.done))) { const J = LGQ.shift(), tb = LG_T3[J.i], at = [W.position.x, W.position.z], d = Math.hypot(at[0] - tb[0], at[1] - tb[1]) || 1, P = d > 1.3 ? lgRoute(LGL, LGTERR, at, J.i, [tb[0] + (at[0] - tb[0]) / d * .95, tb[1] + (at[1] - tb[1]) / d * .95]) : [at, at]; if (P.length > 2) P.pop(); LGW = { i: J.i, t0: now, P, J }; }
+  if (LGQ.length && (!LGW || (LGW.J && LGW.J.done))) { const J = LGQ.shift(), tb = LG_T3[J.i], at = [W.position.x, W.position.z], d = Math.hypot(at[0] - tb[0], at[1] - tb[1]) || 1, P = d > 1.3 ? lgWay(at, J.i, [tb[0] + (at[0] - tb[0]) / d * .95, tb[1] + (at[1] - tb[1]) / d * .95]) : [at, at]; if (P.length > 2) P.pop(); LGW = { i: J.i, t0: now, P, J }; }
   if (LGW && LGW.J && animLgMate(W, now, T)) return;
   if (!LGW) { W.position.set(H[0], 0, H[1]); W.rotation.y = H[2]; rest(W); blink(U, T, 13); return; }
   const len = plen(LGW.P), go = len / WALK, el = (now - LGW.t0) / 1000;
-  if (el < go) { const [x, z, ry] = along(LGW.P, el / go); W.position.set(x, 0, z); W.rotation.y = ry; walkPose(W, T); }
+  if (el < go) { const [x, z, ry] = along(LGW.P, gait(el / go, go)); W.position.set(x, 0, z); W.rotation.y = ry; walkPose(W, T); }
   else if (el < go + 1.3) { const tb = LG_T3[LGW.i], e = LGW.P[LGW.P.length - 1]; W.position.set(e[0], 0, e[1]); W.rotation.y = Math.atan2(tb[0] - e[0], tb[1] - e[1]); rest(W); U.arms[1].rotation.x = -1.3; }
-  else if (el < go * 2 + 1.3) { const [x, z, ry] = along(LGW.P.slice().reverse(), (el - go - 1.3) / go); W.position.set(x, 0, z); W.rotation.y = ry; walkPose(W, T); }
+  else if (el < go * 2 + 1.3) { const [x, z, ry] = along(LGW.P.slice().reverse(), gait((el - go - 1.3) / go, go)); W.position.set(x, 0, z); W.rotation.y = ry; walkPose(W, T); }
   else { LGW = null; rest(W); W.position.set(H[0], 0, H[1]); W.rotation.y = H[2]; }
   blink(U, T, 13);
 }
@@ -1156,25 +1152,26 @@ function animLgMate(W, now, T) {                          // false: the work is 
   const J = LGW.J, U = W.userData, H = LG_HOME.w1, tb = LG_T3[LGW.i], sp = WALK * 1.5, go = Math.max(.2, plen(LGW.P) / sp), at = J.wipe ? 2.0 : .9, el = (now - LGW.t0) / 1000, dish = J.dish && !J.done ? J.dish : '';
   const fire = () => { if (!J.done) { J.done = 1; try { J.cb && J.cb(); } catch (e) { console.error(e); } } };
   if (!tb || S.lgArr) { fire(); LGW = null; lgTray(W, ''); return false; }
-  if (J.done && !LGW.B) { const Q = lgRoute(LGL, LGTERR, [H[0], H[1]], LGW.i, [W.position.x, W.position.z]); Q.pop(); LGW.B = [now, [[W.position.x, W.position.z]].concat(Q.reverse())]; }
+  if (J.done && !LGW.B) { const Q = lgWay([H[0], H[1]], LGW.i, [W.position.x, W.position.z]); Q.pop(); LGW.B = [now, [[W.position.x, W.position.z]].concat(Q.reverse())]; }
   if (!J.done) {
-    if (el < go) { const [x, z, ry] = along(LGW.P, el / go); W.position.set(x, 0, z); if (plen(LGW.P) > .1) W.rotation.y = ry; walkPose(W, T); lgTray(W, dish); }
+    if (el < go) { const [x, z, ry] = along(LGW.P, gait(el / go, go)); W.position.set(x, 0, z); if (plen(LGW.P) > .1) W.rotation.y = ry; walkPose(W, T); lgTray(W, dish); }
     else { const e = LGW.P[LGW.P.length - 1], k = (el - go) / at; W.position.set(e[0], 0, e[1]); W.rotation.y = Math.atan2(tb[0] - e[0], tb[1] - e[1]); rest(W); lgTray(W, dish); if (J.wipe) matePose(W, { act: 'scrub', low: 1 }, Math.min(1, k), T); if (k >= (J.wipe ? .9 : .6)) { fire(); lgTray(W, ''); } }
     blink(U, T, 13); return true;
   }
   const b = (now - LGW.B[0]) / 1000, back = Math.max(.2, plen(LGW.B[1]) / sp);
   if (U.sponge) U.sponge.visible = false; lgTray(W, '');
   if (b < 1.1) { matePose(W, { act: 'cheer' }, b / 1.1, T); return true; }
-  if (b < 1.1 + back) { const [x, z, ry] = along(LGW.B[1], (b - 1.1) / back); W.position.set(x, 0, z); W.rotation.y = ry; U.arms.forEach((a, i) => { a.rotation.z = (i ? 1 : -1) * .12; }); walkPose(W, T); blink(U, T, 13); return true; }
+  if (b < 1.1 + back) { const [x, z, ry] = along(LGW.B[1], gait((b - 1.1) / back, back)); W.position.set(x, 0, z); W.rotation.y = ry; U.arms.forEach((a, i) => { a.rotation.z = (i ? 1 : -1) * .12; }); walkPose(W, T); blink(U, T, 13); return true; }
   LGW = null; return false;
 }
 /* v49: the delivery scooter, its rider, the phone on the counter */
 let SCO = null;
-const scoot = () => SCO = SCO || makeScoot({ THREE, geo, grp, add, part, drop, M, RB, CYL, TOR, SPH, signPlane, person, personLook, along, plen, WALK, walkPose, rest, blink, bagMesh, bake: g => bake(g), scene: () => scene });
+const scoot = () => SCO = SCO || makeScoot({ THREE, geo, grp, add, part, drop, M, RB, CYL, TOR, SPH, signPlane, person, personLook, along, gait, plen, WALK, walkPose, rest, blink, bagMesh, bake: g => bake(g), scene: () => scene });
 function syncScoot(p) { if (!(p.lg && p.lg.own) || typeof dlOf !== 'function') { if (SCO) SCO.clear(); return; } const x = dlOf(p); if (!x && !SCO && !dlOn(p)) return; scoot().sync(x, LGM && !S.lgArr, reduce()); }
 R3.dlState = () => SCO ? SCO.state() : { on: false };
-function animDiners(now, T) {
+function animDiners(now, T, dt) {
   if (!LGM) return;
+  CROWD.length = 0; for (const d of diners.values()) d.ms.forEach((m, k) => { if (m.P && d.ps[k].visible) CROWD.push(m); }); { const W = lgStaff3.get('w1'); if (W && W.visible) CROWD.push({ id: 0, x: W.position.x, z: W.position.z, v: LGW ? 1 : 0, yaw: W.rotation.y }); }
   animLgStaff(now, T); LGD.on = false; if (S.cur && S.cur.lg) lgSignSync(S.cur);
   for (const [id, d] of diners) {
     const x = d.x;
@@ -1182,13 +1179,12 @@ function animDiners(now, T) {
       if (d.ph === 'sit' || (d.ph === 'walk' && d.done && d.done[k])) { lgSit(o, d.ti, k);
         if (x && x.st === 'eat') { U.arms[k % 2 ? 1 : 0].rotation.x = -1.2 + Math.sin(T * 5 + k) * .35; }
         if (U.head) U.head.rotation.y = Math.sin(T * .7 + k * 2) * .3; blink(U, T, k + 5); return; }
-      const P = lgPath(d.ti, k % LG_SEATS, d.ph === 'leave'), len = plen(P), kk = Math.max(0, el) * WALK / len;
       if (el < 0) { o.visible = d.ph === 'leave'; if (d.ph === 'leave') lgSit(o, d.ti, k); else o.position.set(LG_OUT[0][0], 0, LG_OUT[0][1]); return; }
-      o.visible = true;
-      if (kk >= 1) { if (d.ph === 'walk') { (d.done = d.done || {})[k] = 1; lgSit(o, d.ti, k); } else { o.visible = false; (d.off = d.off || {})[k] = 1; } return; }
-      const [px, pz, ry] = along(P, kk); o.position.set(px, 0, pz); o.rotation.y = ry; const ph = T * 9; if (pz < -1.9 && Math.abs(px - LG_IN[0]) < .95) LGD.on = true;
-      U.legs.forEach((l, n) => l.rotation.x = Math.sin(ph + n * Math.PI) * .55); U.arms.forEach((a, n) => { a.rotation.x = Math.sin(ph + n * Math.PI + Math.PI) * .5; a.rotation.z = (n ? 1 : -1) * .12; });
-      U.body.position.y = Math.abs(Math.sin(ph)) * .05; if (U.head) U.head.rotation.y = d.mad ? Math.sin(T * 12) * .2 : 0; blink(U, T, k);
+      let m = d.ms[k]; if (!m) { const P = lgPath(d.ti, k % LG_SEATS, d.ph === 'leave'); m = d.ms[k] = new Mover(lgNav(), P[0][0], P[0][1], d.ph === 'leave' ? o.rotation.y : Math.atan2(P[1][0] - P[0][0], P[1][1] - P[0][1])); m.end = 1; m.to = P[P.length - 1]; m.vmax = d.mad ? 2 : WALK; m.set(P); if (el > 1.5 && d.ph === 'walk') { m.s = Math.min(m.L, (el - .6) * WALK); } }
+      o.visible = true; walkOn(m, dt);
+      if (!m.P) { if (d.ph === 'walk') { (d.done = d.done || {})[k] = 1; lgSit(o, d.ti, k); } else { o.visible = false; (d.off = d.off || {})[k] = 1; } return; }
+      o.position.set(m.x, 0, m.z); o.rotation.y = m.yaw; if (m.z < -1.9 && Math.abs(m.x - LG_IN[0]) < .95) LGD.on = true;
+      rest(o); U.body.position.y = 0; if (U.head) U.head.rotation.y = d.mad ? Math.sin(T * 12) * .2 : 0; blink(U, T, k);
     });
     if (d.gone && d.off && Object.keys(d.off).length >= d.ps.length) { d.ps.forEach(drop); diners.delete(id); continue; }
     if (d.ph === 'walk' && d.done && Object.keys(d.done).length >= d.ps.length) d.ph = 'sit';
@@ -1234,7 +1230,7 @@ const SARA = { q: [], cur: null, door: 0 }, WT = { q: [], cur: null, beep: 0 };
 const WALK = 1.5;                                        // metres a second
 function legsB(start) {                                  // a little plan of walks and stops
   const B = { L: [], at: [start[0], start[1]], c: '' };
-  B.go = P => { const Q = [B.at.slice()].concat(P); B.L.push({ P: Q, d: Math.max(.25, plen(Q) / WALK), c: B.c }); B.at = P[P.length - 1].slice(); return B; };
+  B.go = P => { const Q = [B.at.slice()].concat(P), l = B.L[B.L.length - 1]; if (l && l.P && l.c === B.c) { l.P = l.P.concat(P); l.d = Math.max(.25, plen(l.P) / WALK); } else B.L.push({ P: Q, d: Math.max(.25, plen(Q) / WALK), c: B.c }); B.at = P[P.length - 1].slice(); return B; };
   B.stay = (d, ry, act, box, on) => { B.L.push({ s: [B.at[0], B.at[1], ry], d, c: B.c, act, box, on }); return B; };
   B.hide = d => { B.L.push({ s: [B.at[0], B.at[1], 0], d, c: '', hide: 1 }); return B; };
   B.carry = c => { B.c = c; return B; };
@@ -1247,16 +1243,16 @@ function carryBox(o, kind) {                             // the box in her arms 
   U.box.visible = !!kind; if (kind) U.tag.material = M(kind === 'ship' ? '#E63946' : '#4D9BFF');
 }
 function playLeg(o, leg, k, T) {
-  const U = o.userData, ph = T * 9; let walking = false;
-  if (leg.P) { const [x, z, ry] = along(leg.P, k); o.position.set(x, 0, z); o.rotation.y = ry; walking = true; }
+  const U = o.userData;
+  if (leg.P) { const [x, z, ry] = along(leg.P, gait(k, leg.d)); o.position.set(x, 0, z); o.rotation.y = ry; }
   else { o.position.set(leg.s[0], 0, leg.s[1]); if (!leg.hide) o.rotation.y = leg.s[2]; }
   let box = leg.c; if (leg.act === 'pick') box = k > .45 ? leg.box : ''; else if (leg.act === 'put') box = k < .55 ? leg.box : '';
   carryBox(o, box);
   if (leg.act === 'cheer' || leg.act === 'scrub') { matePose(o, leg, k, T); return; }
   const reach = leg.act ? Math.sin(Math.min(1, k) * Math.PI) : 0;
-  U.legs.forEach((l, i) => l.rotation.x = walking ? Math.sin(ph + i * Math.PI) * .55 : 0);
-  U.arms.forEach((a, i) => { a.rotation.z = (i ? 1 : -1) * (box ? .04 : .12); a.rotation.x = box ? -1.15 - reach * .35 : walking ? Math.sin(ph + i * Math.PI + Math.PI) * .5 : -reach * 1.1; });
-  U.body.position.y = walking ? Math.abs(Math.sin(ph)) * .05 : 0;
+  U.legs.forEach(l => { l.rotation.x = 0; });
+  U.arms.forEach((a, i) => { a.rotation.z = (i ? 1 : -1) * (box ? .04 : .12); a.rotation.x = box ? -1.15 - reach * .35 : -reach * 1.1; });
+  U.body.position.y = 0;
   if (U.head) { U.head.rotation.y = 0; U.head.rotation.x = leg.act ? .25 * reach : 0; }
   blink(U, T, 3);
 }
@@ -1320,7 +1316,7 @@ function animMate(now, T) {
 }
 R3.mateBusy = () => !!MATE.cur;
 const runLegs = (C, t) => { let a = 0; for (const l of C.L) { if (t < a + l.d) return [l, (t - a) / l.d]; a += l.d; } return null; };
-const freeAt = (x, z) => { const [i, j] = nearFree(...cell(x, z)); return [GX0 + (i + .5) * GS, GZ0 + (j + .5) * GS]; };
+const freeAt = (x, z) => { const q = nav().near(x, z, .3); if (q) return q; const [i, j] = nearFree(...cell(x, z)); return [GX0 + (i + .5) * GS, GZ0 + (j + .5) * GS]; };
 function saraPlan(kind, o, J) {
   const H = o.userData.home; if (!H || !S.cur) return null;
   const L = layout(S.cur), dz = LAY.z1 - 1.0, IN = freeAt(-3.5, dz), OUT = [-4.55, dz], B = legsB(H);
@@ -1574,12 +1570,13 @@ function placeAnchors() {
 }
 
 /* ---------- customers walking: door -> a shelf -> the counter -> the door, timed by room.js (ROOM.walkers) ---------- */
+const stand = (x, z) => nav().near(x, z, .3) || [x, z];              // a place to stand: the body does not touch the shelf
 function shelfSpot(k) {                                // v18: in front of the shelf or the cabinet, wherever they stand now
   const L = layout(S.cur), fu = furnOn(S.cur).filter(f => f[4] && L.lay[f[0]]).map(f => f[0]), n = 3 + fu.length;   // v23: and the bought furniture
-  if (fu.length && k % n >= 3) { const q = fu[k % n - 3], f = LFOOT[q], [x, z] = LP(L, q, f.reach[0], f.reach[1]), c = poseOf(L, q); return [[x, z], Math.atan2(c.x - x, c.z - z)]; }
+  if (fu.length && k % n >= 3) { const q = fu[k % n - 3], f = LFOOT[q], [x, z] = LP(L, q, f.reach[0], f.reach[1]), c = poseOf(L, q); return [stand(x, z), Math.atan2(c.x - x, c.z - z)]; }
   const mid = k % (fu.length ? n : 3) === 2;
-  if (mid) return [LP(L, 'side', 1.05, 0), poseOf(L, 'side').ry - Math.PI / 2];
-  const i = k % 4; return [LP(L, 'shelf', -1.65 + i * 1.1, .75), poseOf(L, 'shelf').ry + Math.PI];
+  if (mid) return [stand(...LP(L, 'side', 1.05, 0)), poseOf(L, 'side').ry - Math.PI / 2];
+  const i = k % 4; return [stand(...LP(L, 'shelf', -1.65 + i * 1.1, .75)), poseOf(L, 'shelf').ry + Math.PI];
 }
 const queueSpot = k => { const L = layout(S.cur);
   if (k % 2 && L.lay.counter2 && ((staffOn(S.cur) && helperWorks(S.cur, 'h2')) || (typeof todMateOn === 'function' && todMateOn(S.cur)))) return [LP(L, 'counter2', -.1, 1.05), poseOf(L, 'counter2').ry + Math.PI];   // v27: Adam's till takes every second customer
@@ -1593,10 +1590,8 @@ function lineSpot(w, n) {
   for (let u = 1.35 + n * .82, k = 0; k < 6 && !at; k++) { const [x, z] = LP(L, id, (two ? -.1 : .35) + [0, .5, -.5, .9, -.9, 1.3][k], two ? u - .3 : u), [i, j] = cell(x, z); if (i > 0 && j > 0 && i < NX - 1 && j < NZ - 1 && !BLOCK[j * NX + i]) at = [x, z]; }
   return [at || freeAt(...LP(L, id, two ? -.1 : .35, 1.35 + n * .82)), ry];
 }
-function lineStep(w, q, k, now) {                       // their place in the queue (0 = at the till) and the way there
-  const n = linePos(w); if (q.slot === n) return; const cur = [q.o.position.x, q.o.position.z], [to, face] = lineSpot(w, n), L = q.legs; q.slot = n;
-  if (k < .59) { L[2][0] = route(cur, to); L[2][1] = Math.max(.44, k); } else q.step = { P: route(cur, to), t0: now };
-  L[3][3] = to; L[3][4] = face; L[4][0] = route(to, DOOR3);
+function lineStep(w, q) {                               // their place in the queue (0 = at the till)
+  const n = linePos(w); if (q.slot === n) return; [q.qp, q.qf] = lineSpot(w, n); q.slot = n;
 }
 R3.linePos = w => { const q = people.get(w); return q ? { n: lineOn(w) ? linePos(w) : -1, two: till2(w.k), x: +q.o.position.x.toFixed(2), z: +q.o.position.z.toFixed(2), bsk: !!(q.bsk && q.bsk.visible), bag: !!q.bag } : null; };      // for the tests
 let BSKM = null;
@@ -1620,33 +1615,46 @@ function bagMesh() {
   const g = new THREE.Group(), b = new THREE.Mesh(BAGG.b, BAGG.m), h = new THREE.Mesh(BAGG.h, BAGG.m2); b.position.y = -.17; h.position.y = -.03; g.add(b, h); g.position.set(0, -.5, .05); g.userData.keep = 1; return g;
 }
 R3.walker = (w, el) => {
-  let q = people.get(w); if (!q) { const c = w.c, lk = lookFor(c), o = person(lk); o.scale.setScalar(.85 + (hash(c.id) % 15) / 100); o.userData.tall = { teen: 1.14, adult: 1.3, grand: 1.22 }[lk.age] || 1; scene.add(o);
+  let q = people.get(w); if (!q) { const c = w.c, lk = lookFor(c), o = person(lk); o.scale.setScalar(.85 + (hash(c.id) % 15) / 100); o.userData.tall = { teen: 1.14, adult: 1.3, grand: 1.22 }[lk.age] || 1; o.visible = false; scene.add(o);
     let [sp, face] = shelfSpot(w.k); const [qp, qf] = queueSpot(w.k);
     const ls = w.live && w.live.pid && ((G._prod && G._prod.userData.slots) || []).find(z => z[0] === w.live.pid);   // v41: a live customer walks to the very thing they want
-    if (ls) { const v = new THREE.Vector3(); ls[1].getWorldPosition(v); const [i, j] = nearFree(...cell(v.x, v.z)); sp = [GX0 + (i + .5) * GS, GZ0 + (j + .5) * GS]; face = Math.atan2(v.x - sp[0], v.z - sp[1]); }
-    const a = route(DOOR3, sp), b = route(sp, qp), d = route(qp, DOOR3);
-    q = { o, legs: w.live && w.live.no ? [[a, 0, .3], [null, .3, .6, sp, face], [route(sp, DOOR3), .6, 1]] : [[a, 0, .26], [null, .26, .44, sp, face], [b, .44, .6], [null, .6, .78, qp, qf], [d, .78, 1]], w }; people.set(w, q); }
+    if (ls) { const v = new THREE.Vector3(); ls[1].getWorldPosition(v); sp = freeAt(v.x, v.z); face = Math.atan2(v.x - sp[0], v.z - sp[1]); }
+    q = { o, sp, face, qp, qf, w, st: -1, m: new Mover(nav(), DOOR3[0], DOOR3[1], 0) }; people.set(w, q); }
   const f = q.o.userData.tall || 1; q.el = el; el.classList.add('a3'); anchors.push({ el, o: q.o, hw: .4, hh: .9 * f, oy: 1.0 * f }); kick();   // v22: grown-ups are taller
 };
-function animPeople(now, T) {
+/* v51: everybody walks by themselves (walk3d.js): the clock of room.js and live.js only says where they should be by when. Three stages: to the shelf, to the till, to the door */
+const CROWD = [], HELPW = new Map(), leaving = q => q.st === 2 && q.m.P && q.m.left > .1;
+function crowd(dt) {                                    // whoever stands or walks in the shop, for keeping a distance
+  CROWD.length = 0; for (const q of people.values()) if (q.o.visible) CROWD.push(q.m);
+  for (const [id, o] of helpers) { if (!o.visible) { HELPW.delete(id); continue; } let c = HELPW.get(id); const x = o.position.x, z = o.position.z; if (!c) HELPW.set(id, c = { id: 0, x, z, v: 0, yaw: 0 }); c.v = Math.hypot(x - c.x, z - c.z) / Math.max(dt, .001); c.x = x; c.z = z; c.yaw = o.rotation.y; CROWD.push(c); }
+}
+function offAnchor(o) { const i = anchors.findIndex(a => a.o === o); if (i >= 0) anchors.splice(i, 1); }
+function walkOn(m, dt) { for (let t = dt; t > 0; t -= .04) m.step(Math.min(.04, t), CROWD); }      // small steps also when the pictures come slowly
+function animPeople(now, T, dt) {
+  crowd(dt); let door = false; const off = ROOM.edit || ED.on || WHM || LGM;
   for (const [w, q] of people) {
-    if (!ROOM.walkers.includes(w)) { drop(q.o); people.delete(w); const i = anchors.findIndex(a => a.o === q.o); if (i >= 0) anchors.splice(i, 1); continue; }
-    const k = Math.min(1, (now - w.t0) / w.dur), o = q.o, U = o.userData; let walking = false; const lv = w.live, line = !!(lv && lineOn(w));
-    if (line) lineStep(w, q, k, now);
-    for (const L of q.legs) if (k >= L[1] && k <= L[2]) { if (L[0]) { const [x, z, ry] = along(L[0], (k - L[1]) / (L[2] - L[1])); o.position.set(x, 0, z); o.rotation.y = ry; walking = true; } else { o.position.set(L[3][0], 0, L[3][1]); o.rotation.y = L[4]; } break; }
-    if (q.step) { const L = plen(q.step.P), e = L > .02 ? (now - q.step.t0) / 1000 * 1.1 / L : 1; if (e >= 1 || k > .78) q.step = null; else { const [x, z, ry] = along(q.step.P, e); o.position.set(x, 0, z); o.rotation.y = ry; walking = true; } }
-    if (lv && lv.hold) walking = false;                                                   // v49: they asked something and wait for the answer
-    const ph = T * 9 + w.k;
-    U.legs.forEach((l, i) => l.rotation.x = walking ? Math.sin(ph + i * Math.PI) * .55 : 0);
-    U.arms.forEach((a, i) => { a.rotation.x = walking ? Math.sin(ph + i * Math.PI + Math.PI) * .5 : 0; a.rotation.z = (i ? 1 : -1) * .12; });
-    U.body.position.y = walking ? Math.abs(Math.sin(ph)) * .05 : Math.max(0, Math.sin(T * 3 + w.k)) * .04;
-    if (k > .78 && k < .86) { U.arms[1].rotation.z = 2.6 + Math.sin(T * 12) * .3; }       // waves goodbye
-    if (k > .26 && k < .44) U.head.rotation.x = -.15 + Math.sin(T * 2) * .05; else U.head.rotation.x = 0;
+    const o = q.o, U = o.userData, m = q.m, gone = !ROOM.walkers.includes(w);
+    if (gone && (off || !leaving(q) || (q.late = (q.late || 0) + dt) > 9)) { drop(o); people.delete(w); offAnchor(o); continue; }      // their time is over: they still walk out of the door
+    if (gone && !q.out) { q.out = 1; offAnchor(o); }
+    const k = gone ? 1 : Math.min(1, (now - w.t0) / w.dur), lv = w.live, line = !gone && !!(lv && lineOn(w)), no = lv && lv.no; if (m.nav !== nav()) { m.nav = nav(); q.to = null; }
+    if (line) lineStep(w, q);
+    const st = k < (no ? .6 : .44) ? 0 : k < .78 && !no ? 1 : 2, t0 = [0, .44, no ? .6 : .78][st], t1 = [no ? .3 : .26, .6, 1][st], to = [q.sp, q.qp, DOOR3][st], face = [q.face, q.qf, null][st], jump = q.st < 0 || now - q.last > 1200, new1 = q.st !== st || q.to !== to; q.last = now;
+    if (jump) { const from = st === 0 ? DOOR3 : st === 1 || no ? q.sp : q.qp, f = (k - t0) / (t1 - t0); m.x = from[0]; m.z = from[1]; m.yaw = st ? m.yaw : 0; m.go(to, 1, face); if (m.P) { m.s = m.L * Math.max(0, Math.min(1, f)); const [x, z] = m.at(m.s); m.x = x; m.z = z; if (f >= 1) { m.P = null; m.yaw = face == null ? m.yaw : face; } } }      // the shop was drawn anew: go on from there
+    else if (new1) m.go(to, 1, face);
+    q.st = st; q.to = to; m.pri = st === 2 ? 1 : 0;                                       // who leaves goes first
+    if (lv && lv.hold) m.v = 0;                                                           // v49: they asked something and wait for the answer
+    else { const tl = (t1 - k) * w.dur / 1000 - .4; if (m.P) m.vmax = gone ? 1.7 : st === 1 && k >= t1 - .01 ? 1.2 : Math.max(.85, Math.min(HURRY, m.left / Math.max(.3, tl))); walkOn(m, dt); }
+    o.position.set(m.x, 0, m.z); o.rotation.y = m.yaw; const walking = m.v > .15;
+    if (Math.hypot(m.x - DOOR3[0], m.z - DOOR3[1]) < 1.1 && !off) door = true;
+    U.arms.forEach((a, i) => { a.rotation.x = 0; a.rotation.z = (i ? 1 : -1) * .12; }); U.body.position.y = 0;
+    if (!gone && st === 2 && k < t0 + .08) { U.arms[1].rotation.z = 2.6 + Math.sin(T * 12) * .3; }       // waves goodbye
+    U.head.rotation.x = st === 0 && !walking ? -.15 + Math.sin(T * 2) * .05 : 0;
     blink(U, T, w.k);
-    if (lv && !lv.no) { if (!q.bsk && !w.bag) { q.bsk = basketMesh(w); U.arms[0].add(q.bsk); } if (q.bsk) { q.bsk.visible = !w.bag; q.bsk.userData.its.visible = lv.st !== 'in'; U.arms[0].rotation.x = Math.min(U.arms[0].rotation.x, 0) * .3 - .35; q.bsk.rotation.x = -U.arms[0].rotation.x; } }      // v49: a basket, until they have paid
+    if (lv && !lv.no) { if (!q.bsk && !w.bag) { q.bsk = basketMesh(w); U.arms[0].add(q.bsk); } if (q.bsk) { q.bsk.visible = !w.bag; q.bsk.userData.its.visible = lv.st !== 'in'; U.arms[0].rotation.x = -.35; q.bsk.rotation.x = .35; } }      // v49: a basket, until they have paid
     if (w.bag && !q.bag) { q.bag = bagMesh(); U.arms[1].add(q.bag); }                     // v41: served: they leave with a shopping bag
-    o.visible = !ROOM.edit && !WHM && !LGM && k > .005 && k < .995;                         // while arranging, the shop is empty
+    o.visible = !off && !(st === 2 && !m.P) && k > .002;                                 // while arranging, the shop is empty
   }
+  G.atDoor = door;
 }
 const blink = (U, T, s) => { U.eyes.scale.y = ((T + s * .7) % 3.4) < .12 ? .15 : 1; };
 
@@ -1661,11 +1669,11 @@ function animPets(now, dt, T) {
       let to; q.nap = false;
       if (home && Math.random() < .22) { to = [home.x, home.z + .1]; q.nap = true; }
       else for (let i = 0; i < 20; i++) { const x = -3.6 + Math.random() * (LAY.x1 - .8 + 3.6), z = -1.6 + Math.random() * (LAY.z1 - .2 + 1.6), [a, b] = cell(x, z); if (!BLOCK[b * NX + a] && Math.hypot(x - o.position.x, z - o.position.z) > 1) { to = [x, z]; break; } }
-      if (to) { const nap = q.nap; const save = []; if (nap && home) { const [a, b] = cell(home.x, home.z); for (let di = -2; di <= 2; di++) for (let dj = -2; dj <= 2; dj++) { const n = (b + dj) * NX + a + di; if (n >= 0 && n < BLOCK.length) { save.push([n, BLOCK[n]]); BLOCK[n] = 0; } } }
-        q.path = route([o.position.x, o.position.z], to); save.forEach(([n, v]) => BLOCK[n] = v); q.len = plen(q.path); q.t = 0; }
+      if (to) { q.path = route([o.position.x, o.position.z], to, { rs: [.24, .12, .04], end: q.nap }); q.len = plen(q.path); q.t = 0; }
       if (q.el) { q.el.classList.add('walk'); q.el.classList.remove('nap'); }
     }
-    if (q.path) { q.t += dt * .7; const kk = q.len ? q.t / q.len : 1; const [x, z, ry] = along(q.path, kk); o.position.set(x, q.nap && kk >= 1 ? .12 : 0, z); o.rotation.y = ry;
+    if (q.path) { const s0 = Math.sin(o.rotation.y), c0 = Math.cos(o.rotation.y), inWay = (q.held || 0) < 2.5 && CROWD.some(c => { const x = c.x - o.position.x, z = c.z - o.position.z; return Math.hypot(x, z) < .62 && x * s0 + z * c0 > .1; });      // somebody in front: wait a moment
+      q.held = inWay ? (q.held || 0) + dt : 0; q.v = Math.max(0, Math.min(.75, (q.v || 0) + (inWay ? -3 : 1.6) * dt, Math.sqrt(Math.max(0, q.len - q.t) * 2) + .05)); q.t += dt * q.v; const kk = q.len ? (q.t + .004) / q.len : 1; const [x, z, ry] = along(q.path, kk); o.position.set(x, q.nap && kk >= 1 ? .12 : 0, z); o.rotation.y = ry;
       if (kk >= 1) { q.path = null; q.wait = now + (q.nap ? 7000 + Math.random() * 6000 : 1600 + Math.random() * 3800); if (q.el) { q.el.classList.remove('walk'); q.el.classList.toggle('nap', q.nap); } } }
     const moving = !!q.path, napping = q.nap && !moving && now < q.wait; o.userData.nap = napping;
     if (U.body) U.body.position.y = moving ? Math.abs(Math.sin(T * 10)) * .04 : Math.sin(T * 2) * .01;
@@ -1836,7 +1844,7 @@ function lgArrUp(e) {
 /* v32: turn the room (shop and lounge) from the front (0) to the side (1.45): the turn buttons step between 4 views, a swipe on the empty floor turns it freely.
    Only the two open sides of the room ever face the camera, so no wall hides the room. The tap areas follow (placeAnchors). Each room keeps its own view on this device. */
 const YAW = [0, .5, 1.0, 1.45], YMAX = 1.45;
-let yawCur = .5, yawT = .5, yawKey = '';
+let yawCur = .5, yawT = .5, yawKey = '', yawTm = 0;
 const yawRoom = () => WHM ? 'wh' : LGM ? 'lg' : 'shop';   // v34: the warehouse turns too
 const yawClamp = v => Math.max(0, Math.min(YMAX, v));
 function yawSync() {
@@ -1911,7 +1919,7 @@ function frameCam(T) {
     const x0 = LAY.x0 - .7, x1 = LAY.x1 + .6, cx = (x0 + x1) / 2, ty = h > w ? 1.7 : 1.62, th = Math.tan(cam.fov * Math.PI / 360), d = Math.max((x1 - x0) / 2 / (th * cam.aspect), h > w ? 0 : 3.05 / th) + 1.2, sw = Math.sin(T * .25) * .25;
     cam.view = null; cam.position.set(cx - 1.6 + sw, 2.5, -3.3 - d); cam.lookAt(cx, ty, -3.2); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); return;
   }
-  yawSync(); { const d = yawT - yawCur, m = Math.max(Math.abs(d) * .22, .015); yawCur = Math.abs(d) <= m ? yawT : yawCur + Math.sign(d) * m; }
+  yawSync(); { const n = Math.max(1, Math.min(5, (T - yawTm) * 40)), d = yawT - yawCur, m = Math.max(Math.abs(d) * (1 - .78 ** n), .015 * n); yawTm = T; yawCur = Math.abs(d) <= m ? yawT : yawCur + Math.sign(d) * m; }
   // the camera stands still, so the tap areas of still things do not move; the Arrange screen looks from higher up and further back (View: from the side)
   // v19: a bigger room: the camera looks at its middle and stands further back
   const B = WHM ? WHB : LGM ? LGB : LAY;                // v28: the lounge too                             // v24: the warehouse has its own room
@@ -1939,10 +1947,10 @@ function animWorld(now, T) {
   [...helpers.values()].forEach((o, i) => { const U = o.userData; if (o.visible && U.body) { U.body.position.y = Math.sin(T * 2 + i * 1.7) * .02; if (U.head) U.head.rotation.y = Math.sin(T * .5 + i) * .2; blink(U, T, 3 + i); } });
   if (G.whHelper && WHM) { const U = G.whHelper.userData; if (U.body) U.body.position.y = Math.abs(Math.sin(T * 3)) * .04; }
   if (G.fish) G.fish.forEach(f => { const p = T * .6 + f.userData.o; f.position.set(Math.sin(p) * .55, 1.1 + Math.sin(p * 2) * .12, Math.cos(p) * .15); f.rotation.y = Math.cos(p) > 0 ? 0 : Math.PI; });
-  if (G.parrot) { const tk = !!roomEl.querySelector('.pswing.talk'); G.parrot.rotation.z = Math.sin(T * 1.6) * (G.parrot.userData.S ? .06 : .25) * (tk ? 2 : 1); if (G.parrot.userData.S) G.parrot.userData.S.talk = tk; }
+  if (G.parrot) { const tk = !!roomEl.querySelector('.pswing.talk'); G.parrot.rotation.z = Math.sin(T * 1.6) * .06 * (tk ? 2 : 1); G.parrot.userData.S.talk = tk; }
   if (G.tree && G.tree.userData.bulbs) { const B = G.tree.userData.bulbs; B.cols.forEach((c, i) => B.im.setColorAt(i, ((T * 2 + i) | 0) % 3 ? c : B.dim)); B.im.instanceColor.needsUpdate = true; }
   if (G.lamps) G.lamps.forEach((l, i) => l.rotation.z = Math.sin(T * .8 + i) * .03);
-  const open = roomEl.classList.contains('dopen'); G.doorA = (G.doorA || 0) + ((open ? 1 : 0) - (G.doorA || 0)) * .15; if (G.door) G.door.rotation.y = G.doorA * 1.25;   // v28: the lounge can be drawn before the shop
+  const open = roomEl.classList.contains('dopen') || G.atDoor; G.doorA = (G.doorA || 0) + ((open ? 1 : 0) - (G.doorA || 0)) * .15; if (G.door) G.door.rotation.y = G.doorA * 1.25;   // v28: the lounge can be drawn before the shop
   if (G.coins) { const k = (now - G.coins.t0) / 1100; if (k > 1) { G.coins.g.visible = false; G.coins = null; } else G.coins.g.children.forEach((c, i) => { const q = Math.max(0, k - i * .08) / .8; c.visible = q > 0 && q < 1; c.position.set(.15 + q * (.45 + (i % 2 ? .15 : -.15)), .35 + Math.sin(q * Math.PI) * .6, .35 + q * 1.1); c.rotation.z = T * 6 + i; }); }
 }
 R3.coins = () => { if (!G.reg || reduce()) return; if (!G.coinG) { G.coinG = grp(0, 0, 0, G.reg); for (let i = 0; i < 5; i++) { const c = add(CYL(.11, .11, .03, 18), GLOW('#FFC86A'), 0, 0, 0, G.coinG); c.rotation.x = Math.PI / 2; } } G.coinG.visible = true; G.coins = { g: G.coinG, t0: performance.now() }; kick(); };
@@ -1971,16 +1979,16 @@ function loop(now) {
   const moving = busy || (!reduce() && !ED.on && !!(keeper || G.fish || G.tree || ST.ps.length));      // idle life: the keeper blinks, the fish swim (fewer pictures a second)
   const gap = RL ? (busy ? 14 : 30) : busy ? (R3.light ? 40 : 31) : 66;
   if (moving && now - fpsT < gap && need <= 0) { raf = requestAnimationFrame(loop); return; }
-  const dt = Math.min(.1, (now - clock.prev) / 1000); clock.prev = now;
+  const real = Math.min(1, (now - clock.prev) / 1000), dt = Math.min(.1, real); clock.prev = now;
   if (busy && lastT && now - lastT < 400) slow(now - lastT); lastT = busy ? now : 0; if (!RN || !R3.on) return;
   fpsT = now; clock.t += dt; const T = clock.t;
-  frameCam(T); camNear(dt); animParty(T); animWorld(now, T); animKids(T); animPeople(now, T); animPets(now, dt, T); animSara(now, T); animAdam(T); animMate(now, T); animWh(now, T); animDiners(now, T); animWalkBy(dt, T);
-  if (RL) RL.draw(dt); else RN.render(scene, cam); placeAnchors(); if (ED.on) edTagPlace(); need--; R3.frames = (R3.frames || 0) + 1;
+  frameCam(T); camNear(dt); animParty(T); animWorld(now, T); animKids(T); animPeople(now, T, real); animPets(now, dt, T); animSara(now, T); animAdam(T); animMate(now, T); animWh(now, T); animDiners(now, T, real); animWalkBy(dt, T);
+  stepPeople(Math.min(.3, real), cam); stepPets(dt); if (RL) RL.draw(dt); else RN.render(scene, cam); placeAnchors(); if (ED.on) edTagPlace(); need--; R3.frames = (R3.frames || 0) + 1;
   if (moving || need > 0) raf = requestAnimationFrame(loop);
 }
 
 /* ---------- mounting: called by roomMount() after each render() ---------- */
-R3.can = () => !R3.fail && pref() !== 'flat';
+R3.can = () => !R3.fail;
 R3.mount = room => {
   if (!R3.can() || !init()) { R3.on = false; return false; }
   roomEl = room; R3.on = true;
@@ -1988,7 +1996,7 @@ R3.mount = room => {
   const fit = () => { const w = room.clientWidth, h = room.clientHeight; if (!w || !h) return; const k = S.full ? Math.max(1, parseFloat(getComputedStyle(room).getPropertyValue('--fs')) || 1) : 1; RN.setPixelRatio(RL ? Math.min(Math.min(devicePixelRatio || 1, 2) * Math.min(k, 2), Math.sqrt(3.2e6 / (w * h))) * realK : Math.min(devicePixelRatio || 1, R3.light ? 1.25 : 2) * Math.min(k, 2)); RN.setSize(w, h, true); need = 2; kick(); };
   if (ro) ro.disconnect(); ro = new ResizeObserver(fit); ro.observe(room); fit(); R3.refit = fit;
   if (io) io.disconnect(); io = new IntersectionObserver(es => { visible = es[0].isIntersecting && !document.hidden; if (visible) kick(); }); io.observe(room);
-  for (const [w, q] of people) if (!ROOM.walkers.includes(w)) { drop(q.o); people.delete(w); }
+  for (const [w, q] of people) if (!ROOM.walkers.includes(w) && !leaving(q)) { drop(q.o); people.delete(w); }
   sync(); anchors.length = 0; bindAnchors(); if (LGM) R3.lgBind(); edMount(room); need = 3; kick();
   room.addEventListener('pointerdown', swDown); room.addEventListener('pointermove', swMove); room.addEventListener('pointerup', swUp); room.addEventListener('pointercancel', swUp);   // v32: swipe to turn
   room.addEventListener('wheel', zmWheel, { passive: false });                    // v34: the mouse wheel zooms
@@ -2246,6 +2254,7 @@ R3.petsOk = () => [...pets.values()].every(q => { const [i, j] = cell(q.o.positi
 R3.lgDoorState = () => ({ n: diners.size, a: +LGD.a.toFixed(2), on: LGD.on, ry: G.lgDoor ? +G.lgDoor.rotation.y.toFixed(2) : null, sign: G.lgSign ? G.lgSign.userData.k : '' });
 R3.doorState = () => G.door ? { ry: +G.door.rotation.y.toFixed(3), x: +G.door.position.x.toFixed(2) } : null;   // for the tests
 R3.sigs = () => Object.assign({}, built);
+R3.lgPaths = () => LG_T3.map((T, i) => { const P = lgPath(i, 0), I = P.filter(q => q[1] > -2.4 && Math.hypot(q[0] - T[0], q[1] - T[1]) > 1.6); return [I.length, Math.min(...I.map(q => lgNav().dist(...q)))]; });      // for the tests: the way to each table (points inside, nearest to a thing)
 R3.party = () => { const X = PARTY3 ? PARTY3.X : { ppl: [], fl: [], bl: [] }, bad = [];      // v44: for the tests: the party now on screen
   X.ppl.forEach((q, i) => { const { x, z } = q.o.position; if (x < -3.8 || z < -2.8 || z > 3 || LG_T3.some(t => !lgOff(t) && Math.hypot(t[0] - x, t[1] - z) < .75) || (z < -1.75 && x < .4)) bad.push([i, +x.toFixed(2), +z.toFixed(2)]); });
   return { on: !!X.on, ppl: X.ppl.length, candles: X.fl.length, flames: X.fl.filter(f => f.visible).length, bal: X.bl.length, conf: !!(X.im && X.im.visible), dim: +(X.dim || 0).toFixed(2), cam: +PCF.toFixed(2), pcam: +PNF.toFixed(2), light: R3.light, bad }; };
@@ -2255,5 +2264,4 @@ R3.pref = pref;
 /* tell room.js we are here: draw the shop again, now in 3D */
 R3.ready = true;
 /* loaded late (slow first visit, after the 4 second wait): switch to 3D now if this device can */
-try { if (!G3D && pref() !== 'flat') { const c = document.createElement('canvas'); G3D = !!(c.getContext('webgl2') || c.getContext('webgl')); } } catch (e) { /* stay classic */ }
 remount();

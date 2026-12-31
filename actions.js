@@ -259,9 +259,6 @@ const ACT = {
   pickHunt() { syncCust(); S.cdraft.hunt = !S.cdraft.hunt; render(); },
   modeSwap() { syncCust(); askPin(() => { S.cdraft.mode = S.cdraft.mode === 'cpu' ? 'manual' : 'cpu'; render(); }); },
   cancelCust() { setView('custs'); },
-  pickCm(d) { syncCust(); S.cdraft.mascot = d.k; render(); },
-  pickHat(d) { syncCust(); S.cdraft.hat = d.v; render(); },
-  pickBg(d) { syncCust(); S.cdraft.color = d.v; render(); },
   pickPers(d) { syncCust(); S.cdraft.pers = d.v; render(); },
   async saveCust() {
     syncCust();
@@ -278,7 +275,7 @@ const ACT = {
   },
   /* v17: the avatar maker */
   avOpen(d) {
-    if (!peopleOk()) return;
+    if (!peopleOk()) { if (no3d()) toast(t('no3d'), '🧊'); return; }
     if (d.w === 'cust') {
       syncCust(); const c = S.cdraft;
       S.av = { who: 'cust', name: c.name.trim(), look: PEOPLE.lookFor(c), tab: 0, ry: .35 };
@@ -736,7 +733,7 @@ const ACT = {
   },
   async aquaTap(d, el) {
     if (ROOM.edit) return;
-    fishFx(el); sfx.bubble();
+    sfx.bubble();
     if (S.cur.eq.aqua) await petPat(S.cur, 'pet_fish');
   },
   async parrotTap() {
@@ -746,15 +743,13 @@ const ACT = {
     if (S.cur.eq.cage) await petPat(S.cur, 'pet_parrot');
   },
   petSnd(d) { SFX.pets = d.v === '1'; try { localStorage.setItem('myshop.petsnd', SFX.pets ? '1' : '0'); } catch (e) { /* private mode */ } if (SFX.pets) sfx.pet('pet_cat'); const b = $('#ov .sheet'); if (b) b.querySelectorAll('[data-act=petSnd]').forEach(x => x.classList.toggle('sel', (x.dataset.v === '1') === SFX.pets)); },
-  treeTap(d, el) { if (ROOM.edit) return; treeFx(el); sfx.star(); },
+  treeTap(d, el) { if (ROOM.edit) return; sfx.star(); },
   aquaClean() { return aquaClean(S.cur); },
   async evtPick(d) { return ACT.treePick(d); },
-  lookPick(d) {                     // v16: 3D, 3D light or the classic room, kept on this device only
+  lookPick(d) {                     // v16: the graphics level, kept on this device only
     if (!R3D_LOOKS.includes(d.v)) return;
     try { localStorage.setItem(R3D_KEY, d.v); } catch (e) { /* private mode: only for this visit */ }
     if (window.ROOM3D && ROOM3D.restart) ROOM3D.restart();
-    ROOM.edit = false;                                     // v20: the old drag mode belongs to the classic room only
-    G3D = d.v !== 'flat' && !!(window.ROOM3D && ROOM3D.ready);
     sfx.pop(); sheet(decorHtml()); render();
   },
   async treePick(d) { S.cur.room.tree = d.v; sfx.star(); await saveP(); sheet(decorHtml()); render(); },
@@ -764,8 +759,7 @@ const ACT = {
       ROOM.edit = true; ROOM.walkers = []; if (S.full) { S.full = false; S.fmenu = false; S.fbell = false; S.fdraw = false; fullBar(); }   // v34: no render here (it used to turn the full view back on over the Arrange screen)
       ROOM3D.edStart(); setView('arrange'); return;
     }
-    ROOM.edit = true; render(); const el = $('#room'); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); },
-  roomEditDone() { ROOM.edit = false; sfx.pop(); render(); },
+    render(); },
   /* v19: the storage tray, Put away and ready-made layouts (Arrange screen) */
   async trayPut(d) {
     const p = S.cur, before = Object.keys(layItems(p)), ed = window.ROOM3D && ROOM3D.edState && ROOM3D.edState().lay; if (ed) p.room.lay = ed;   // v20: start from the places on screen

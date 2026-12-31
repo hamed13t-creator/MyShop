@@ -33,7 +33,6 @@ const CATS = [['toys', '🧸'], ['books', '📚'], ['clothes', '👕'], ['food',
 const WAR = { pct: 10, take: .6, claim: .12, days: 2 }, LUX = { rich: .3, corner: .25, stars: .1 };
 const DISCS = [0, 10, 20, 30, 50];
 const PERS = ['generous', 'regular', 'picky'];
-const HATS = ['', '🎩', '👑', '🧢', '🎀', '🤠', '🎧', '🎓'];
 const BGS = ['#F87171', '#FBBF24', '#34D399', '#60A5FA', '#A78BFA', '#F472B6', '#94A3B8'];
 const NAMES = {
   en: ['Sam', 'Mia', 'Leo', 'Zoe', 'Max', 'Ava', 'Noah', 'Lily'],

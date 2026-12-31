@@ -213,7 +213,7 @@ function lgStaffWork(p) {
   return ch;
 }
 function lgServeT(p, i) { const g = p.lg, x = g.tables[i]; x.sp = Math.max(0, 1 - (g.t - x.tk) / x.pat); x.st = 'eat'; x.te = g.t; }
-const lg3 = (k, a) => { try { if (S.view === 'lounge' && !S.lgQuiet && G3D && window.ROOM3D && ROOM3D[k]) ROOM3D[k](a); } catch (e) { } };
+const lg3 = (k, a) => { try { if (S.view === 'lounge' && !S.lgQuiet && window.ROOM3D && ROOM3D[k]) ROOM3D[k](a); } catch (e) { } };
 function lgNewGroup(p, meal, r) {
   const g = p.lg, ks = Object.keys(LG_KINDS).filter(k => LG_KINDS[k].meals.includes(meal)); if (ks.includes('family')) for (let f = 1; f < lgFamX(p); f++) ks.push('family');   // v36: the kids corner brings more families
   const kind = ks[Math.floor(r() * ks.length)], K = LG_KINDS[kind];
@@ -248,13 +248,13 @@ function lgDrawTab(p) {       // v31: the drawer's handle: tables that need the 
 }
 /* the tables: tap areas on the 3D tables (and the classic drawing without 3D) */
 function lgTablesHtml(p) {
-  const g = p.lg, d3 = G3D, off = g.own ? lgOffs(p) : [];
-  return '<div class="lgtabs' + (d3 ? '' : ' lg2d') + (g.tables.length > 4 ? ' t6' : '') + '">' + g.tables.map((x, i) => {
+  const g = p.lg, off = g.own ? lgOffs(p) : [];
+  return '<div class="lgtabs' + (g.tables.length > 4 ? ' t6' : '') + '">' + g.tables.map((x, i) => {
     if (off[i] && !x) return '<button class="lgtab lgoff" data-act="lgTable" data-t="' + i + '" hidden></button>';      // v42: this table is in the box
     const b = !x ? '' : x.st === 'order' ? '📋' : x.st === 'wait' ? (x.made.every(Boolean) ? '🍽️' : '⏳') : x.st === 'eat' ? '😋' : x.st === 'bill' ? '🧾' : x.st === 'in' ? '🚶' : x.mad ? '😠' : '👋';
-    return '<button class="lgtab' + (x ? ' busy st-' + x.st : '') + '" data-act="lgTable" data-t="' + i + '" aria-label="' + t('lgTable', { n: i + 1 }) + '">' + (d3 ? '' : '<i class="lgt2">🪑' + (x ? LG_KINDS[x.kind].e : '') + '🪑</i>') +
+    return '<button class="lgtab' + (x ? ' busy st-' + x.st : '') + '" data-act="lgTable" data-t="' + i + '" aria-label="' + t('lgTable', { n: i + 1 }) + '">' + 
       (b ? '<b class="lgbub">' + b + '</b>' : '') + '<small class="lgno">' + bdi(String(i + 1)) + '</small></button>';
-  }).join('') + (d3 && g.own ? lgFunBtns(p) : '') + '</div>';
+  }).join('') + (g.own ? lgFunBtns(p) : '') + '</div>';
 }
 function lgClockHtml(p) {
   const g = p.lg, m = lgMeal(Math.min(g.t, LG_DAY - 1)), pc = Math.min(100, g.t / LG_DAY * 100);

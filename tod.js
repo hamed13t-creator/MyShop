@@ -331,7 +331,7 @@ spawnWalker = function () {
   if (!(window.ROOM3D && ROOM3D.on) || !shown.length) return;                 // the classic room: visitors only walk by
   const n = todCount(p, 'served') >= 15 && todTwins(shown).length && Math.random() < .5 ? 2 : 1, f = todPickWish(shown, n);
   w.tod = { f, n, got: 0, st: 'in', pic: todFigPic(f) }; todWant(w);
-  w.dur = 12000; doorOpen(true);
+  w.dur = 15000; doorOpen(true);
 };
 const todKind = x => x.fig % LIB_TOD.length, todTwins = L => L.filter(x => L.some(y => y !== x && todKind(y) === todKind(x)));
 const todReach = x => { const e = gdVis('.rprod[data-id="' + x.id + '"]'); return !!e && gdFree(e); };                 // the child can tap it now: on the screen, nothing in front
@@ -404,18 +404,18 @@ const _todTabs = lgTablesHtml;
 lgTablesHtml = function (p) {
   if (!isTod(p)) return _todTabs.apply(this, arguments);
   const g = p.lg, T = todNorm(p), off = lgOffs(p);
-  return '<div class="lgtabs' + (G3D ? '' : ' lg2d') + (g.tables.length > 4 ? ' t6' : '') + '">' + g.tables.map((x, i) => {
+  return '<div class="lgtabs' + (g.tables.length > 4 ? ' t6' : '') + '">' + g.tables.map((x, i) => {
     if (off[i] && !x) return '<button class="lgtab lgoff" data-act="lgTable" data-t="' + i + '" hidden></button>';
     const b = T.dirty[i] && !x ? '🧽' : !x ? '' : x.st === 'wait' ? x.brg ? '🏃' : x.want.map((d, j) => x.made[j] ? '' : (TOD_FOOD.find(q => q[0] === d) || [0, '🍽️'])[1]).join('') : x.st === 'eat' ? '😋' : x.st === 'out' ? '👋' : '';
-    return '<button class="lgtab' + (x ? ' busy st-' + x.st : '') + (T.dirty[i] && !x ? ' tdirty' : '') + '" data-act="lgTable" data-t="' + i + '" aria-label="' + t('lgTable', { n: i + 1 }) + '">' + (G3D ? '' : '<i class="lgt2">🪑' + (x ? LG_KINDS[x.kind].e : '') + '🪑</i>') +
+    return '<button class="lgtab' + (x ? ' busy st-' + x.st : '') + (T.dirty[i] && !x ? ' tdirty' : '') + '" data-act="lgTable" data-t="' + i + '" aria-label="' + t('lgTable', { n: i + 1 }) + '">' + 
       (b ? '<b class="lgbub tbub">' + b + '</b>' : '') + '</button>';
-  }).join('') + (G3D ? lgFunBtns(p) : '') + '</div>';
+  }).join('') + lgFunBtns(p) + '</div>';
 };
 const _todLgArrHtml = lgArrHtml;
 lgArrHtml = function () {                          // v38: Arrange for little hands: pictures only
   if (!isTod()) return _todLgArrHtml.apply(this, arguments);
   return '<div class="lgtag" id="lgtag" hidden></div><div class="lgarrbar tarr"><button class="btn" data-act="lgArrUndo" id="lgundo" disabled hidden>↶</button><button class="btn" data-act="lgArrTurn" id="lgturn" disabled aria-label="' + t('arrTurn') + '">🔄</button><button class="btn" data-act="lgArrAway" id="lgaway" disabled aria-label="' + t('arrAway') + '">📦</button>' +
-    (G3D ? '<button class="btn" data-act="lgArrShop" aria-label="' + t('arrShop') + '">🏪</button>' : '') + '<button class="btn gold" data-act="lgArrDone" aria-label="' + t('done') + '">✔️</button></div>';
+    '<button class="btn" data-act="lgArrShop" aria-label="' + t('arrShop') + '">🏪</button>' + '<button class="btn gold" data-act="lgArrDone" aria-label="' + t('done') + '">✔️</button></div>';
 };
 
 /* ---------- Arrange for little hands: the shop's Arrange screen with pictures only, and a 🧸 button for the toys ---------- */
@@ -458,7 +458,7 @@ Object.assign(ACT, {
     if (!isTod()) return _todAqua.call(ACT, d, el);
     if (ROOM.edit) return; const p = S.cur;
     if (todAquaDirty(p)) { if (todRub('aqua', el, '🫧')) { todSelf('aqua'); await todTankDone(p); } else todTankSend(p); return; }
-    fishFx(el); sfx.bubble();
+    sfx.bubble();
   },
   async todWipe(d, el) {
     const p = S.cur, T = todNorm(p), i = +d.i; if (!T.spots[i]) return;

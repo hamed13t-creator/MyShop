@@ -23,26 +23,21 @@ function mas(k, s) {
   return '<svg viewBox="0 0 100 100" width="' + s + '" height="' + s + '" aria-hidden="true">' + (MASCOT_ART[k] || MASCOT_ART.fox) + '</svg>';
 }
 
-// Mascot inside a colored circle, with an optional hat (emoji) on top.
-function avatar(k, s, hat, bg) {
-  return '<span class="avt" style="width:' + s + 'px;height:' + s + 'px;' + (bg ? 'background:' + bg : '') + '">' + mas(k, Math.round(s * 0.82)) +
-    (hat ? '<i class="hat" style="font-size:' + Math.round(s * 0.44) + 'px">' + hat + '</i>' : '') + '</span>';
-}
-
 /* v17: faces. A customer (or a special customer) is shown as a little 3D picture of their look, drawn by people3d.js
-   (window.PEOPLE). Until it is ready the circle waits (data-pf is filled in a moment later); a phone without WebGL keeps the mascots. */
+   (window.PEOPLE). Until it is ready the circle waits (data-pf is filled in a moment later); a device without WebGL2 shows the first letter. */
 function tint(c) {
   const m = /^#([0-9a-f]{6})$/i.exec(c || ''); if (!m) return '#E2E8F0';
   const n = parseInt(m[1], 16); return 'rgb(' + [n >> 16, (n >> 8) & 255, n & 255].map(v => Math.round(v * .45 + 255 * .55)).join(',') + ')';
 }
 function cface(c, s) {
-  const P = window.PEOPLE;
-  if (!c || (P && P.ok === false)) return avatar(c && c.mascot, s, c && c.hat, c && c.color);
-  const st = 'width:' + s + 'px;height:' + s + 'px;background:' + tint(c.color), u = P && P.face(c);
+  const P = window.PEOPLE, st = 'width:' + s + 'px;height:' + s + 'px;background:' + tint(c && c.color);
+  if (!c || (P && P.ok === false)) return '<span class="avt pf" style="' + st + '">' + faceLetter(c, s) + '</span>';
+  const u = P && P.face(c);
   if (u) return '<span class="avt pf" style="' + st + '"><img src="' + u + '" alt=""></span>';
   const key = { id: c.id, name: c.name, look: c.look, color: c.color, vip: c.vip };
-  return '<span class="avt pf' + (P ? ' pfw' : '') + '" style="' + st + '" data-pf="' + esc(JSON.stringify(key)) + '">' + mas(c.mascot, Math.round(s * .82)) + '</span>';
+  return '<span class="avt pf pfw" style="' + st + '" data-pf="' + esc(JSON.stringify(key)) + '"></span>';
 }
+const faceLetter = (c, s) => '<b style="font-size:' + Math.round(s * .5) + 'px">' + esc(([...((c && c.name) || '')][0] || '🙂')) + '</b>';
 // an order's customer: the customer as they look now; a customer who was deleted keeps the look saved with the order
 function oface(o, s) {
   return cface(S.customers.find(c => c.id === o.cid) || { id: o.cid, name: o.cname, look: o.clook, color: o.ccol, mascot: o.cmas, hat: o.chat, vip: o.vip }, s);

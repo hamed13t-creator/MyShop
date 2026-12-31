@@ -189,13 +189,8 @@ function modeHtml(d) {             // manual or robot: chosen when the customer 
 function cformView() {
   const d = S.cdraft;
   return head(d.id ? t('editCustomer') : t('newCustomer'), null, 'cancelCust') +
-    (peopleOk() ? '<div class="hero">' + cface(d, 110) + '</div><button class="btn ghost avedit" data-act="avOpen" data-w="cust">👕 ' + t('avEdit') + '</button>' +
-      '<label>' + t('name') + '<input id="c_name" class="inp" maxlength="16" value="' + esc(d.name) + '"></label>' + modeHtml(d) :
-    '<div class="hero">' + avatar(d.mascot, 100, d.hat, d.color) + '</div>' +
+    '<div class="hero">' + cface(d, 110) + '</div>' + (peopleOk() ? '<button class="btn ghost avedit" data-act="avOpen" data-w="cust">👕 ' + t('avEdit') + '</button>' : '') +
     '<label>' + t('name') + '<input id="c_name" class="inp" maxlength="16" value="' + esc(d.name) + '"></label>' + modeHtml(d) +
-    '<label>' + t('chooseBuddy') + '</label><div class="mgrid">' + MASCOTS.map(k => '<button class="mc ' + (d.mascot === k ? 'sel' : '') + '" data-act="pickCm" data-k="' + k + '">' + mas(k, 52) + '</button>').join('') + '</div>' +
-    '<label>' + t('hat') + '</label><div class="hats">' + HATS.map(h => '<button class="' + (d.hat === h ? 'sel' : '') + '" data-act="pickHat" data-v="' + h + '">' + (h || '∅') + '</button>').join('') + '</div>' +
-    '<label>' + t('bgcolor') + '</label><div class="sw">' + BGS.map(c => '<button class="' + (d.color === c ? 'sel' : '') + '" style="background:' + c + '" data-act="pickBg" data-v="' + c + '" aria-label="' + c + '"></button>').join('') + '</div>') +
     '<label>' + t('personality') + '</label><div class="seg">' + PERS.map(x => '<button class="' + (d.pers === x ? 'sel' : '') + '" data-act="pickPers" data-v="' + x + '">' + t('pers_' + x) + '</button>').join('') + '</div>' +
     '<p class="muted small">' + t('persd_' + d.pers) + '</p>' +
     '<button class="btn big" data-act="saveCust">' + ic('check') + ' ' + t('save') + '</button>' +
@@ -579,7 +574,7 @@ function arrangeView() {
     '<div class="edbar">' + b('view', 'edView', 'view', t('arrView')) + b('lays', 'layouts', 'lays', t('arrLayouts')) + b('undo', 'edUndo', 'undo', t('arrUndo'), ' hidden') + b('dice', 'arDice', 'dice', t('arDice')) +
     b('turn', 'edTurn', 'tl', t('arrTurn'), ' data-v="1" hidden aria-label="↺ ' + t('arrTurn') + '"') + b('turn', 'edTurn', 'tr', t('arrTurn'), ' data-v="-1" hidden aria-label="↻ ' + t('arrTurn') + '"') +
     b('away', 'trayAway', 'away', t('arrAway'), ' hidden') +
-    (p.lg && p.lg.own && G3D ? '<button class="lgo" data-act="edToLg"><i>🍽️</i><b>' + t('arrLg') + '</b></button>' : '') +   // v34: arrange the lounge next
+    (p.lg && p.lg.own ? '<button class="lgo" data-act="edToLg"><i>🍽️</i><b>' + t('arrLg') + '</b></button>' : '') +   // v34: arrange the lounge next
     '<button class="go" data-act="edDone">' + ED_IC.done + '<b>' + t('done') + '</b></button></div>' +
     arStrip(p) + '<div id="arside">' + arSideHtml(p) + '</div>';      // v42: the box strip, the wish and style cards (arrange.js)
 }
@@ -599,12 +594,12 @@ function layoutsHtml() {
 }
 /* v24: the warehouse: its own little 3D room behind the side door, with the racks the kid buys, and a panel */
 function whView() {
-  const p = S.cur, F = S.whFull = sideOn() && G3D;      // v34: sideways, the warehouse fills the screen like the shop and the lounge (bar on top, the stock in a drawer)
+  const p = S.cur, F = S.whFull = sideOn();      // v34: sideways, the warehouse fills the screen like the shop and the lounge (bar on top, the stock in a drawer)
   document.body.classList.toggle('lgfull', !!F);
   return '<div class="whwrap' + (F ? ' lgwrap lgf whf' : '') + '">' + head('🏬 ' + t('whT'), '<span class="pill gold">' + ic('coin', 14) + ' ' + money(p.cash) + '</span>', 'toShop') +
     '<div class="whmain"><div class="whroomw"><div class="room whr" id="room" data-mode="wh"' + (p.room.door ? ' style="--door:' + esc(p.room.door) + '"' : '') + '><button class="whback" data-act="toShop">🏪 ' + t('backShop') + '</button>' +
     '<button class="whdoor whsdoor" data-act="toShop" aria-label="' + t('backShop') + '"></button>' +            // v34: tap the door to go back to the shop
-    (G3D && !F ? ucamHtml() : '') + (G3D ? '' : '<div class="wh2d">' + '📦'.repeat(Math.min(12, Math.ceil(whUsed(p) / 10))) + '</div>') + '</div></div>' +
+    (F ? '' : ucamHtml()) + '</div></div>' +
     (F ? '<div class="lgdraw' + (S.whDraw ? ' on' : '') + '" id="whdraw"><button class="fdt" data-act="whDraw" aria-expanded="' + !!S.whDraw + '"><i class="fdh"></i>' + whDrawTab(p) + '</button>' : '') +
     '<div class="whpanel">' + whPanelHtml(p) + '</div>' + (F ? '</div>' : '') + '</div></div>';
 }
