@@ -10,6 +10,8 @@ import { people as stepPeople, LOOK3 } from './kawaii.js';                      
 import { makeNav, Mover, HURRY } from './walk3d.js';                                 // the way round the shelves, and walking along it
 import { pets as stepPets, fish, bird } from './kawpets.js';                          // ... and animals
 import { makeFront } from './front3d.js';                                                // v43: glass fronts, the street, curtains
+import { makeJoin } from './join3d.js';                                                  // v52: corridor, swing doors, loading yard
+import { walkers, WHX, WHZ, DZ, DW, COR, X as STX, Z as STZ } from './cityplan.js';      // v52: where things stand in the street, who walks there
 import { studioLight, makeLook, skyDraw, boards, brickDraw } from './look3d.js';                                             // v46.2: light, textures, the free models
 import { makeItems } from './items3d.js';
 import { makeEvent } from './event3d.js';
@@ -162,7 +164,7 @@ function init() {
 /* v46.2: the light of each time of day: [sky light, its colour, sun, its colour, studio light]; the light look has no studio light, so its sky light is stronger */
 const LIGHTS = { day: [.62, '#FFFFFF', 3.0, '#FFF3E2', .43, 1.7], night: [.5, '#C9C2FF', .55, '#AFC3FF', .16, .8], dinner: [.65, '#E9D8FF', .75, '#AFC3FF', .2, 1.0] };
 function lightUp(k, lamp, dist) {
-  if (RL) { RL.light(WHM ? 'wh' : k, lamp, dist); return; }
+  if (RL) { RL.light(WHM && !isEve() ? 'wh' : !LGM && isEve() ? 'city' : k, lamp, dist); return; }
   const q = LIGHTS[k]; hemi.intensity = R3.light ? q[5] : q[0]; hemi.color.set(q[1]); sun.intensity = q[2]; sun.color.set(q[3]); if (probe) probe.intensity = q[4]; lampL.intensity = lamp; lampL.distance = dist;
 }
 const kick = () => { need = Math.max(need, 2); if (!raf && R3.on) raf = requestAnimationFrame(loop); };
@@ -171,7 +173,7 @@ R3.kick = kick;
 /* ---------- the room shell ---------- */
 const skyShape = () => { const w = roomEl ? roomEl.clientWidth || 4 : 4, h = roomEl ? roomEl.clientHeight || 3 : 3; return w > h * 1.25 ? 'w' : h > w * 1.25 ? 't' : 's'; };
 const sky = () => { const k = skyShape(), W = k === 't' ? 512 : 1024, H = k === 'w' ? 512 : 1024; const t = tex(W, H, (g, w, h) => skyDraw(g, w, h, isEve())); t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; G._bgk = k + isEve(); return t; };   // v46.2: with clouds
-const bgNow = () => { if (RL) return RL.sky(); if (G._bg && G._bgk === skyShape() + isEve()) return G._bg; if (G._bg) G._bg.dispose(); return G._bg = sky(); };
+const SKYC = new THREE.Color('#9FC4E8'), bgNow = () => { if (RL) return LGM ? RL.sky() : SKYC; if (G._bg && G._bgk === skyShape() + isEve()) return G._bg; if (G._bg) G._bg.dispose(); return G._bg = sky(); };
 function pattern(kind, base, w, h, rep) {
   const t = tex(256, 256, (g, W, H) => { g.fillStyle = base; g.fillRect(0, 0, W, H); const d = shade(base, .9);
     if (kind === 'stripes') { g.fillStyle = d; for (let x = 0; x < W; x += 64) g.fillRect(x, 0, 32, H); }
@@ -200,14 +202,15 @@ function themePlane(g, TH, k, w, h, x, y, z, left) {
 }
 function themeCorners(p) {                              // up to two free corners of the shop's floor for the theme's big things
   const L = layout(p), boxes = Object.keys(L.lay).filter(k => L.items[k] !== 'wall' && L.items[k] !== 'rug').map(k => layBox(L.items[k], L.lay[k])).filter(Boolean), out = [];
-  for (const [x, z] of [[LAY.x0 + .7, LAY.z1 - .7], [LAY.x1 - .7, LAY.z1 - .7], [LAY.x0 + .7, LAY.z0 + .7], [LAY.x1 - .6, 0]]) { const b = [x - .55, z - .55, x + .55, z + .55]; if (out.length < 2 && !boxes.some(q => layHit(q, b))) out.push([x, z]); }
+  for (const [x, z] of [[LAY.x0 + .8, LAY.z1 - .7], [LAY.x1 - .7, LAY.z1 - .7], [LAY.x0 + .7, LAY.z0 + .7], [LAY.x1 - .6, 0]]) { const b = [x - .55, z - .55, x + .55, z + .55]; if (out.length < 2 && !boxes.some(q => layHit(q, b))) out.push([x, z]); }
   return out;
 }
 /* ---------- v43: the glass front (front3d.js draws it, front.js keeps the choices) ---------- */
 let FRONT3 = null;
 let PARTY3 = null;                                         // v44: the live birthday party (party3d.js)
 const party3 = () => PARTY3 = PARTY3 || makeParty({ THREE, scene, grp, add, own, M, GLOW, RB, SPH, CYL, CONE, person, drop, light: () => R3.light, reduce, blink });
-const front3 = () => FRONT3 = FRONT3 || makeFront({ THREE, geo, grp, add, part, own, M, GLOW, RB, SPH, CYL, tex, plane, shade, signPlane, STAR, light: () => R3.light, look: LOOK, kit, RLn: () => RL });
+const front3 = () => FRONT3 = FRONT3 || makeFront({ THREE, geo, grp, add, part, own, M, GLOW, RB, SPH, CYL, tex, plane, shade, signPlane, STAR, light: () => R3.light, look: LOOK, kit, RLn: () => RL, bake: g => bake(g) });
+let JOIN = null; const join = () => JOIN = JOIN || makeJoin({ THREE, geo, grp, add, part, M, GLOW, SPH, kit, bake, signPlane, RLn: () => RL });
 const glassOn = p => typeof frontOf === 'function' && feat(p, 'room') && frontOf(p).on && !shopTheme(p) ? frontOf(p) : null;      // a magic theme paints the wall instead
 const lgGlass = p => typeof winOf === 'function' && p.lg && p.lg.own && winOf(p).on && !(isTod(p) && themeOf(lgDec(p).th)) ? winOf(p) : null;
 const ST = { on: false, t: 0, ps: [], key: '' };         // the look from the street, the people who walk by
@@ -223,65 +226,59 @@ function buildStreet(p, cs) {                            // only while the kid l
   return bake(g);
 }
 function syncWalkBy(p, lg) {                             // two people walk by behind the glass (not on the light look)
-  const xr = lg ? (LGG.terr ? LGG.tx1 : LGG.x1) : LAY.x1, on = !reduce() && (lg || (!R3.light && glassOn(p))) && !ROOM.edit && !S.lgArr, one = !ST.on && (roomEl.clientWidth < 480 || (lg && R3.light)), key = on ? (lg ? 'lg' : 'sh') + xr + one + isEve() : '';      // an upright phone draws the room small: fewer are enough
-  if (ST.key === key) return; ST.ps.forEach(q => drop(q.o)); ST.ps = []; ST.key = key; if (!on) return;
+  const xr = lg ? (LGG.terr ? LGG.tx1 : LGG.x1) : LAY.x1, on = !reduce() && (lg || !R3.light) && !ROOM.edit && !S.lgArr, one = !ST.on && (roomEl.clientWidth < 480 || (lg && R3.light)), key = on ? (lg ? 'lg' : 'sh' + !!RL + (G._block ? G._block.id : 0)) + xr + one + isEve() : '';      // an upright phone draws the room small: fewer are enough
+  if (ST.key === key) return; ST.ps.forEach(q => drop(q.o)); ST.ps = []; ST.key = key; ST.W = null; if (!on) return;
   if (lg) {                                              // v46: the lounge's street: people all along it, on both pavements, and a car now and then
     const Z = front3().LGST, x0 = Z.x0 + .3, x1 = xr + Z.over - .3, z0 = Z.z0;
     [[11, .75, -.75, .62], [37, -.6, -1.45, .3], [53, .55, -5.35, .15], [71, -.7, -5.35, .8], [29, .9, -1.15, .05]].slice(0, one ? 2 : xr > 7 ? 5 : 4).forEach(([s, v, z, f]) => { const o = person(personLook((hash(p.id) % 1000 + s) * 7919), {}); scene.add(o); ST.ps.push({ o, v, z: z0 + z, x0, x1, x: x0 + (x1 - x0) * f, s }); });
     if (!R3.light) [['#F4A261', 1.7, -3.15, 0], ['#4D9BFF', -1.5, -4.45, .5]].forEach(([c, v, z, f]) => { const o = grp(0, -.08, 0), k = front3().car(o, c, isEve()); k.rotation.y = v > 0 ? 0 : Math.PI; scene.add(bake(o)); ST.ps.push({ o, car: 1, v, z: z0 + z, x0: x0 + .8, x1: x1 - .8, x: x0 + (x1 - x0) * f, s: 0, wait: f * 6 }); });
     return;
   }
-  const x0 = LAY.x0 + .2, x1 = LAY.x1 + .2;
-  [[11, .75, -4.35, 0], [37, -.6, -5.1, .55]].slice(0, one ? 1 : 2).forEach(([s, v, z, f]) => { const o = person(personLook((hash(p.id) % 1000 + s) * 7919), {}); scene.add(o); ST.ps.push({ o, v, z, x0, x1, x: x0 + (x1 - x0) * f, s }); });
+  const w = G._block && G._block.userData.live; if (!w) return; ST.W = walkers(w.T, !RL);                                       // v52: both pavements and the zebra crossing (cityplan.js)
+  ST.W.splice(one ? 2 : RL ? 7 : 4); ST.W.forEach(q => { const o = person(personLook((hash(p.id) % 1000 + q.seed) * 7919), {}); scene.add(o); ST.ps.push({ o, w: q, s: q.seed, x: q.x }); });
 }
 function animWalkBy(dt, T) {
+  const L = G._block && G._block.userData.live; if (L && !LGM && !ED.on && !reduce()) { L.step(Math.min(.25, dt)); if (ST.W) ST.W.step(Math.min(.12, dt)); }
   for (const q of ST.ps) { const U = q.o.userData;
-    if (q.car) { if (q.wait > 0) { q.wait -= dt; q.o.visible = false; continue; } q.x += q.v * dt; const e = Math.min(1, Math.min(q.x - q.x0, q.x1 - q.x) / .5); if (e <= 0) { q.x = q.v > 0 ? q.x0 + .01 : q.x1 - .01; q.wait = 5 + (q.x * 97 % 5 + 5) % 5; } q.o.visible = !WHM; q.o.scale.setScalar(Math.max(.01, e)); q.o.position.set(q.x, 0, q.z); continue; }
+    if (q.w) { const w = q.w; q.x = w.x; q.o.position.set(w.x, w.y, w.z); q.o.rotation.y = w.yaw; q.o.scale.setScalar(w.fade); q.o.visible = !LGM; const c = w.z > -8.6; if (c !== q.sh) { q.sh = c; q.o.traverse(m => { if (m.isMesh) m.castShadow = c; }); } walkPose(q.o);      // over the road nobody sees their shadows
+      blink(U, T, q.s); continue; }
+    if (q.car) { if (q.wait > 0) { q.wait -= dt; q.o.visible = false; continue; } q.x += q.v * dt; const e = Math.min(1, Math.min(q.x - q.x0, q.x1 - q.x) / .5); if (e <= 0) { q.x = q.v > 0 ? q.x0 + .01 : q.x1 - .01; q.wait = 5 + (q.x * 97 % 5 + 5) % 5; } q.o.visible = true; q.o.scale.setScalar(Math.max(.01, e)); q.o.position.set(q.x, 0, q.z); continue; }
     q.x += q.v * dt; const L = q.x1 - q.x0; if (q.x > q.x1) q.x -= L; else if (q.x < q.x0) q.x += L;
-    const e = Math.min(1, Math.min(q.x - q.x0, q.x1 - q.x) / .35); q.o.scale.setScalar(Math.max(.01, e)); q.o.position.set(q.x, 0, q.z); q.o.rotation.y = q.v > 0 ? Math.PI / 2 : -Math.PI / 2; q.o.visible = !WHM;
+    const e = Math.min(1, Math.min(q.x - q.x0, q.x1 - q.x) / .35); q.o.scale.setScalar(Math.max(.01, e)); q.o.position.set(q.x, 0, q.z); q.o.rotation.y = q.v > 0 ? Math.PI / 2 : -Math.PI / 2; q.o.visible = true;
     walkPose(q.o); blink(U, T, q.s); }
 }
-R3.street = on => { on = !!on && !!S.cur && !WHM && !LGM && !!glassOn(S.cur); ST.on = on; SW.id = null; ZM.z = 1; ZM.px = ZM.pz = 0; sun.position.set(...(on ? [-8, 9, -13] : [-9, 7, 4])); sync(); RN.shadowMap.needsUpdate = true; need = 3; kick(); return on; };
-R3.streetState = () => ({ on: ST.on, glass: !!(S.cur && glassOn(S.cur)), lg: !!(S.cur && lgGlass(S.cur)), built: !!G._street, ps: ST.ps.filter(q => !q.car).length, cars: ST.ps.filter(q => q.car).length, goods: S.cur ? frontGoods(S.cur).length : 0, x: ST.ps.map(q => +q.x.toFixed(2)) });
+R3.street = on => { on = !!on && !!S.cur && !WHM && !LGM && !!glassOn(S.cur); ST.on = on; SW.id = null; ZM.z = 1; ZM.px = ZM.pz = 0; sync(); RN.shadowMap.needsUpdate = true; need = 3; kick(); return on; };
+R3.streetState = () => ({ on: ST.on, glass: !!(S.cur && glassOn(S.cur)), lg: !!(S.cur && lgGlass(S.cur)), built: !!G._street, ps: ST.ps.filter(q => !q.car).length, cars: ST.ps.filter(q => q.car).length + (LGM || !G._block ? 0 : G._block.userData.live.T.cars.length), goods: S.cur ? frontGoods(S.cur).length : 0, x: ST.ps.map(q => +q.x.toFixed(2)) });
 function buildShell(p, cs) {
   const g = grp(), r = p.room, wall = col(cs.wall), wall2 = col(cs.wall2), fl = col(cs.floor), fl2 = col(cs.floor2), eve = isEve();
   const W = LAY.x1 - LAY.x0, D = LAY.z1 - LAY.z0, cx = (LAY.x0 + LAY.x1) / 2 - .15, cz = (LAY.z0 + LAY.z1) / 2 - .15, kw = W / 8.5, kd = D / 6.5;   // v19: the room grows with the shop
   add(RB(W + .5, .6, D + .5, .3), M(fl2), cx, -.3, cz, g);
   const wb = r.wall && r.wall !== 'paint' ? own(new THREE.MeshStandardMaterial({ color: '#fff', roughness: .9, map: pattern(r.wall, wall, 9, 4.6, [4 * kw, 2.2]) })) : M(wall);
-  const wl = r.wall && r.wall !== 'paint' ? own(new THREE.MeshStandardMaterial({ color: '#fff', roughness: .9, map: pattern(r.wall, wall2, 7, 4.6, [3 * kd, 2.2]) })) : M(wall2);
+  const wl = r.wall && r.wall !== 'paint' ? own(new THREE.MeshStandardMaterial({ color: '#fff', roughness: .9, map: pattern(r.wall, wall2, 7, 4.6, [3, 2.2]) })) : M(wall2);
   // walls with plain faces for patterns: a rounded frame and a flat inner face
-  const GF = glassOn(p); G.frBack = null; if (GF) G.frBack = front3().shopWall(g, { W, cx, x1: LAY.x1, wall, wb, eve, fr: GF.fr });          // v43: the back wall is the shop window
+  const GF = glassOn(p); if (GF) front3().shopWall(g, { W, cx, x1: LAY.x1, wall, wb, eve, fr: GF.fr });          // v43: the back wall is the shop window
   else {
     add(RB(W + .5, 4.6, .4, .2), M(wall), cx, 2.3, -3.3, g);
     const bw = new THREE.Mesh(geo('plbw' + W, () => new THREE.PlaneGeometry(W + .1, 4.4)), wb); bw.position.set(cx + .1, 2.3, -3.095); bw.receiveShadow = true; g.add(bw);
     add(RB(W + .1, .9, .06, .03), M(shade(wall, .93)), cx + .1, .45, -3.06, g);
   }
-  // v34: the left wall has a real doorway for the warehouse door (staff only), so the lower wall no longer shows in it and the warehouse can be seen behind it
-  const dz = LAY.z1 - 1.0, gap = staffOn(p) ? [dz - .66, dz + .66] : null, GH = 2.5, z0 = cz + .1 - (D + .1) / 2, z1 = cz + .1 + (D + .1) / 2;
+  // v34: the left wall has a real doorway for the warehouse door (staff only). v52: it leads to the corridor; the wall ends behind it, from there on a low wall (join3d.js) lets the kid look in
+  const WE = 3.4, WD = WE - LAY.z0, wz = (LAY.z0 + WE) / 2 - .15, dz = DZ, gap = staffOn(p) ? [dz - .74, dz + .74] : null, GH = 2.56, z0 = wz + .1 - (WD + .1) / 2, z1 = wz + .1 + (WD + .1) / 2;
   const zs = (a, b) => gap ? [[a, gap[0]], [gap[1], b]] : [[a, b]];                   // the wall's stretches beside the doorway
-  zs(cz - (D + .5) / 2, cz + (D + .5) / 2).forEach(([a, b]) => add(RB(.4, 4.6, b - a, .2), M(wall2), -4.3, 2.3, (a + b) / 2, g));
+  zs(wz - (WD + .5) / 2, 3.45).forEach(([a, b]) => add(RB(.4, 4.6, b - a, .2), M(wall2), -4.3, 2.3, (a + b) / 2, g));
   if (gap) add(RB(.4, 4.6 - GH, gap[1] - gap[0] + .1, .05), M(wall2), -4.3, (4.6 + GH) / 2, dz, g);
   const lwSeg = (a, b, y0, y1) => { const m = new THREE.Mesh(uvPlane(b - a, y1 - y0, [(z1 - b) / (z1 - z0), (y0 - .1) / 4.4, (b - a) / (z1 - z0), (y1 - y0) / 4.4]), wl); m.position.set(-4.095, (y0 + y1) / 2, (a + b) / 2); m.rotation.y = Math.PI / 2; m.receiveShadow = true; g.add(m); };
   zs(z0, z1).forEach(([a, b]) => lwSeg(a, b, .1, 4.5)); if (gap) lwSeg(gap[0], gap[1], GH, 4.5);
   zs(z0, z1).forEach(([a, b]) => add(RB(.06, .9, b - a, .03), M(shade(wall2, .93)), -4.06, .45, (a + b) / 2, g));
   const TH = shopTheme(p); if (TH) {                       // v42: a magic theme covers both walls and the floor, with a few 3D things
-    themePlane(g, TH, 'wall', W + .1, 4.4, cx + .1, 2.3, -3.02, 0); themePlane(g, TH, 'wall', D + .1, 4.4, -4.02, 2.3, cz + .1, 1); themePlane(g, TH, 'floor', W, D, cx + .15, .008, cz + .15);
+    themePlane(g, TH, 'wall', W + .1, 4.4, cx + .1, 2.3, -3.02, 0); themePlane(g, TH, 'wall', WD + .1, 4.4, -4.02, 2.3, wz + .1, 1); themePlane(g, TH, 'floor', W, D, cx + .15, .008, cz + .15);
     TH.hang(g, Array.from({ length: Math.floor(W / .75) }, (_, i) => -3.7 + i * .75), -2.95, 4.5);
     themeCorners(p).forEach(([x, z], n) => TH.corner(grp(x, 0, z, g), n)); }
-  if (r.dado && !TH && feat(p, 'room')) dadoBands(g, r.dado, cs, W, D, cx, cz, gap, !!GF);              // v23: the lower wall the kid chose
-  if (staffOn(p)) {                                      // v24: the side door to the warehouse (left wall, at the front)
-    const sd = grp(-4.05, 0, LAY.z1 - 1.0, g), dc = col(cs.door || '#14B8A6'); sd.rotation.y = Math.PI / 2;     // v26: closed, in the shop door's colour, staff only
-    [[-.7, 1.25, .1, 2.55], [.7, 1.25, .1, 2.55], [0, 2.5, 1.5, .1]].forEach(([x, y, w, h]) => add(RB(w, h, .12, .03), M(shade(dc, 1.5)), x, y, .02, sd));
-    G.whPeek = whPeek(g, LAY.z1 - 1.0);                                                // v34: a bit of the warehouse behind the doorway (it shows while the door is open)
-    const hg = part(grp(.64, 0, .03, sd)); G.whLeaf = hg;                                // v27: the door swings on its hinge (it swings away into the warehouse)
-    add(RB(1.28, 2.4, .1, .06), M(dc), -.64, 1.2, 0, hg); add(SPH(.06, 10, 8), M('#FFC300'), -1.14, 1.15, .07, hg); add(RB(.9, 1.0, .02, .03), M(shade(dc, .9)), -.64, .75, .06, hg);
-    const eo = plane(.98, .62, tex(392, 248, (q, W, H) => { q.fillStyle = '#FFFFFF'; q.beginPath(); q.roundRect(4, 4, W - 8, H - 8, 26); q.fill(); q.strokeStyle = '#B91C1C'; q.lineWidth = 10; q.stroke();
-      q.fillStyle = '#B91C1C'; q.textAlign = 'center'; q.textBaseline = 'middle'; const L = t('empOnly').toUpperCase().split(' '), a = L.length > 1 ? [L.slice(0, -1).join(' '), L[L.length - 1]] : L;
-      a.forEach((w, i) => { fitText(q, w, W - 50, 84); q.fillText(w, W / 2, H / 2 + (i - (a.length - 1) / 2) * 92 + 4); }); }), hg); own(eo.material); eo.position.set(-.64, 1.72, .07);
-    signPlane(sd, 1.4, .38, '🏬 ' + t('whT'), '#264653', '#FFFFFF', 0, 2.85, .08); G.whDoor = grp(0, 1.2, .1, sd); G.whDoor.userData.part = true;
-  } else { G.whDoor = null; G.whLeaf = null; G.whPeek = null; }
+  if (r.dado && !TH && feat(p, 'room')) dadoBands(g, r.dado, cs, W, WD, cx, wz, gap, !!GF);              // v23: the lower wall the kid chose
+  G.whDoor = null; if (staffOn(p)) {                      // v24: the side door to the warehouse, staff only; v52: its two leaves swing (join3d.js)
+    const sd = grp(-4.05, 0, DZ, g); sd.rotation.y = Math.PI / 2; signPlane(sd, 1.4, .38, '🏬 ' + t('whT'), '#264653', '#FFFFFF', 0, 2.9, .08); G.whDoor = grp(0, 1.2, .1, sd); G.whDoor.userData.part = true; }
   if (!R3.light) {                                       // v46.2: soft shadows where the walls and the floor meet, a skirting board and a rail
-    const xa = -4.1, xb = LAY.x1 + .05, za = -3.08, zb = LAY.z1 - .1, y = .014, H = 4.45, e = .012, L = [[[xa, y, za], [xb, y, za], [0, 0, .75], GF ? .7 : 1], [[xa, y, za], [xa, y, gap ? gap[0] : zb], [.75, 0, 0]]]; if (gap) L.push([[xa, y, gap[1]], [xa, y, zb], [.75, 0, 0]]);
+    const xa = -4.1, xb = LAY.x1 + .05, za = -3.08, zb = 3.3, y = .014, H = 4.45, e = .012, L = [[[xa, y, za], [xb, y, za], [0, 0, .75], GF ? .7 : 1], [[xa, y, za], [xa, y, gap ? gap[0] : zb], [.75, 0, 0]]]; if (gap) L.push([[xa, y, gap[1]], [xa, y, zb], [.75, 0, 0]]);
     L.push([[xa + .06, .02, za + e], [xa + .06, H, za + e], [.8, 0, 0], .8], [[xa + e, .02, za + .06], [xa + e, H, za + .06], [0, 0, .8], .8]); LOOK.seams(g, L);
     if (!TH) { const sk = M(shade(wall, 1.08)), sk2 = M(shade(wall2, 1.08)); if (!GF) add(RB(W + .1, .14, .1, .02), sk, cx + .1, .07, -3.04, g); zs(z0, z1).forEach(([a, b]) => add(RB(.1, .14, b - a, .02), sk2, -4.04, .07, (a + b) / 2, g));
       if (!r.dado) { if (!GF) add(RB(W + .1, .07, .1, .02), sk, cx + .1, .92, -3.04, g); zs(z0, z1).forEach(([a, b]) => add(RB(.1, .07, b - a, .02), sk2, -4.04, .92, (a + b) / 2, g)); } }
@@ -305,21 +302,12 @@ function buildShell(p, cs) {
   return bake(g);
 }
 
-/* v34: what you see of the warehouse through the open side door: its tiled floor, its panelled walls, a rack with boxes and a light */
-function whPeek(g, dz) {
-  const k = part(grp(-4.3, 0, dz, g)); k.visible = false;
-  const ST = { stencilWrite: true, stencilRef: 1, stencilFunc: THREE.EqualStencilFunc }, PM = c => { const m = M0(c, ST); m.userData.keep = true; return m; };   // drawn only where the doorway is
-  const mask = new THREE.Mesh(geo('plpkm', () => new THREE.PlaneGeometry(1.32, 2.5)), own(new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, stencilWrite: true, stencilRef: 1, stencilZPass: THREE.ReplaceStencilOp })));
-  mask.material.userData.keep = true; mask.rotation.y = Math.PI / 2; mask.position.set(.21, 1.25, 0); mask.renderOrder = -1; k.add(mask);
-  const fl = floorTex('tiles', '#D9D4CC', '#C9C3BA'); fl.repeat.set(1, 1.5);
-  const f = new THREE.Mesh(geo('plpkf', () => new THREE.PlaneGeometry(2.4, 2.6)), own(new THREE.MeshStandardMaterial(Object.assign({ map: fl, roughness: .9 }, ST)))); f.rotation.x = -Math.PI / 2; f.position.set(-1.0, .006, 0); k.add(f);
-  add(RB(.2, 3, 2.6, .05), PM('#E8E1D5'), -2.2, 1.5, 0, k);                                          // the far wall
-  [-1, 1].forEach(s => add(RB(2.4, 3, .12, .04), PM('#DCD4C6'), -1.0, 1.5, s * 1.3, k));                // the side walls
-  const r = grp(-1.75, 0, -.25, k); r.rotation.y = Math.PI / 2; rack3(r, 9, ['#4D9BFF', '#F4A261', '#2A9D8F', '#E76F51'], PM);   // a rack full of boxes against the far wall
-  [[-.8, .55, 0], [-.75, .55, .36], [-.85, -.95, 0]].forEach(([x, z, y]) => add(RB(.38, .34, .38, .04), PM('#C8A06A'), x, .17 + y, z, k));
-  add(SPH(.1, 10, 8), PM('#FFF3C4'), -1.0, 2.75, 0, k);
-  k.traverse(o => { o.castShadow = false; });
-  return k;
+/* v52: the corridor, the swing doors, the yard (join3d.js); on the shop's leaf: employees only */
+function buildJoin(p, dc) {
+  const g = join().build({ x1: LAY.x1, door: staffOn(p), dc, eve: isEve() }), D = g.userData.D[0]; if (!D) return g;
+  const eo = plane(.5, .32, tex(392, 248, (q, W, H) => { q.fillStyle = '#FFFFFF'; q.beginPath(); q.roundRect(4, 4, W - 8, H - 8, 26); q.fill(); q.strokeStyle = '#B91C1C'; q.lineWidth = 10; q.stroke();
+    q.fillStyle = '#B91C1C'; q.textAlign = 'center'; q.textBaseline = 'middle'; const L = t('empOnly').toUpperCase().split(' '), a = L.length > 1 ? [L.slice(0, -1).join(' '), L[L.length - 1]] : L;
+    a.forEach((w, i) => { fitText(q, w, W - 50, 84); q.fillText(w, W / 2, H / 2 + (i - (a.length - 1) / 2) * 92 + 4); }); }), D.L[1]); own(eo.material); eo.position.set(-.36, 1.24, .06); return g;
 }
 /* ---------- furniture: back shelf, side cabinet, counter, door; coloured by the furniture material (--w1..--w4) ---------- */
 function wood(cs) { const a = col(cs.w1 || '#D69A5A'), b = col(cs.w2 || '#8A5527'), c = col(cs.w3 || '#A86A31'), d = col(cs.w4 || '#E8B57A'); return { plank: M(a), frame: M(b), body: M(c), light: M(d) }; }
@@ -538,9 +526,17 @@ const SIDE_P = j => [-3.65, .62 + (j >> 1) * .7, -.95 + (j & 1) * 1.2];
 const DOOR3 = [3.3, -2.75];
 
 /* ---------- a walking grid (0.25 m): what blocks people and pets ---------- */
-const GS = .25, GX0 = -4.1, GZ0 = -3.1, NX = 42, NZ = 34;            // v19: the grid of the biggest room (layout.js LNX, LNZ)
+const GS = .25, GX0 = -4.1, GZ0 = -3.1, NX = 42, NZ = 42;            // v19: the grid of the biggest room (layout.js LNX, LNZ)
 let BLOCK = new Uint8Array(NX * NZ), NAV = null;
 const nav = () => NAV || (NAV = makeNav({ nx: NX, nz: NZ, gs: GS, x0: GX0, z0: GZ0, block: (i, j) => BLOCK[j * NX + i] }));
+/* v52: one walking grid for the shop, the corridor and the warehouse: the helper walks all the way */
+const WNX = 45 + NX, WX0 = GX0 - 45 * GS; let NAVW = null, navwB = null;
+const navW = () => { if (NAVW && navwB === BLOCK) return NAVW; navwB = BLOCK;
+  const T = join().THINGS.slice(), at = (x, z, a, b) => { const [u, v] = W2(x, z); T.push([u - a, v - b, u + a, v + b]); }; for (let i = 0; i < (G.whRacks || 0); i++) at(...RACK_AT(i), .7, .34); (G.whPal || []).forEach(z => at(-3.35, z, .5, .5)); at(.55, 2.0, .5, .45); if (RL) { at(3.4, 2.0, .55, .55); at(3.55, -.6, .35, .5); at(1.0, -2.75, .15, .15); at(3.95, 1.0, .15, .15); }
+  const free = (x, z) => { const d1 = Math.abs(z - DZ) < .62, d2 = Math.abs(z - DW) < .62; return x > -4.6 ? d1 : x > COR.x0 ? z > COR.z0 + .15 && z < COR.z1 : x > WHX + 3.95 ? d2 : x > WHX - 3.9 && z > WHZ - 2.95 && z < WHZ + 3; };
+  return NAVW = makeNav({ nx: WNX, nz: NZ, gs: GS, x0: WX0, z0: GZ0, block: (i, j) => { const x = WX0 + (i + .5) * GS, z = GZ0 + (j + .5) * GS; if (i >= 45) return i === 45 && LAY.side && Math.abs(z - DZ) < .62 ? 0 : BLOCK[j * NX + i - 45]; return !free(x, z) || T.some(b => x > b[0] && x < b[2] && z > b[1] && z < b[3]); } });
+};
+const routeW = (a, b) => navW().path(a, b) || [a, b];
 function makeGrid(p) { const L = layout(p); BLOCK = layGrid(L.items, L.lay); NAV = null; }   // v18: from the layout (layout.js), the same 25 cm cells
 
 /* ---------- v18: the layout (layout.js keeps the rules; the Arrange screen changes ED.lay) ---------- */
@@ -770,7 +766,8 @@ function buildDecor(p, cs, L) {
 
 /* ---------- v24: the warehouse room (its own little room behind the side door) and the helpers in the shop ---------- */
 let WHM = false;                                        // the warehouse is on screen (the shop's things wait hidden)
-const WHB = { x0: -4, x1: 4, z0: -3, z1: 3 };
+const WHB = { x0: -4, x1: 4, z0: -3, z1: 3 };                 // in the warehouse's own metres; v52: it stands at WHX, WHZ, joined to the shop by the corridor
+const W2 = (x, z) => [WHX - x, WHZ + z];                         // the warehouse is drawn as a mirror image
 const RACK_AT = i => [-3.0 + (i % 4) * 1.55, i < 4 ? -2.45 : -.2];
 function rack3(g, boxes, hue, mf) {
   if (RL) { kit('Rack', g); for (let i = 0; i < boxes; i++) { const lv = (i / 3) | 0, h = i * 7 + (hue.length * 3); kit(['Carton', 'CartonB', 'Carton', 'CartonC', 'Tote'][h % 5], g, { x: -.4 + (i % 3) * .4, y: [.12, .77, 1.42, 2.07][lv], z: ((h * 5) % 7 - 3) * .008, ry: ((h * 3) % 7 - 3) * .02, tint: { tag: hue[i % hue.length], a: hue[i % hue.length] } }); } return; }
@@ -782,34 +779,26 @@ function rack3(g, boxes, hue, mf) {
 }
 function buildWh(p, cs) {
   const g = grp(), w = p.wh || {}, racks = staffOn(p) ? w.racks | 0 : 0, mx = RACK.max[w.big ? 1 : 0], used = whUsed(p), base = WH_CAP[tierIx(p)];
-  g.scale.x = -1;                                       // v34: drawn as a mirror image: the warehouse lies left of the shop, so its door back to the shop is on its right wall
+  g.position.set(WHX, 0, WHZ); g.scale.x = -1;                                       // v34: drawn as a mirror image: the warehouse lies left of the shop, so its door back to the shop is on its right wall
   const fl = RL ? RL.whFloor() : floorTex('tiles', '#D9D4CC', '#C9C3BA'); if (!RL) fl.repeat.set(4, 3);
   add(RB(8.5, .6, 6.5, .3), M('#B8B0A4'), 0, -.3, 0, g);
   const f = new THREE.Mesh(geo('plwhf', () => new THREE.PlaneGeometry(8, 6)), own(new THREE.MeshStandardMaterial({ map: fl, roughness: .9 }))); f.rotation.x = -Math.PI / 2; f.position.y = .004; f.receiveShadow = true; g.add(f);
-  if (!R3.light) LOOK.seams(g, [[[-3.98, .012, -2.98], [4, .012, -2.98], [0, 0, .7]], [[-3.98, .012, -2.98], [-3.98, .012, 2.9], [.7, 0, 0]], [[-3.94, .02, -2.98], [-3.94, 4.1, -2.98], [.7, 0, 0], .8], [[-3.99, .02, -2.94], [-3.99, 4.1, -2.94], [0, 0, .7], .8]]);
+  if (!R3.light) LOOK.seams(g, [[[-3.98, .012, -2.98], [4, .012, -2.98], [0, 0, .7]], [[-3.98, .012, -2.98], [-3.98, .012, .8], [.7, 0, 0]], [[-3.94, .02, -2.98], [-3.94, 4.1, -2.98], [.7, 0, 0], .8], [[-3.99, .02, -2.94], [-3.99, 4.1, -2.94], [0, 0, .7], .8]]);
   const wt = pattern('panels', '#E8E1D5', 9, 4.4, [5, 1]), wm = own(new THREE.MeshStandardMaterial({ color: '#fff', roughness: .9, map: wt }));
   // v27: the back wall has a real opening for the delivery door (x 1.45..4.05, up to 2.75 m), so the truck can be seen behind it
   add(RB(5.7, 4.2, .3, .15), M('#E8E1D5'), -1.4, 2.1, -3.15, g); add(RB(.2, 4.2, .3, .05), M('#E8E1D5'), 4.15, 2.1, -3.15, g); add(RB(2.6, 1.45, .3, .05), M('#E8E1D5'), 2.75, 3.475, -3.15, g);
-  add(RB(.3, 4.2, 6.5, .15), M('#DCD4C6'), -4.15, 2.1, 0, g);
+  [[-3.25, .8], [2.4, 3.25]].forEach(([a, b]) => add(RB(.3, 4.2, b - a, .05), M('#DCD4C6'), -4.15, 2.1, (a + b) / 2, g)); add(RB(.3, 1.6, 1.7, .05), M('#DCD4C6'), -4.15, 3.4, 1.6, g);      // v52: the swing door to the corridor
   const bwA = new THREE.Mesh(uvPlane(5.5, 4.1, [0, 0, 5.5 / 8.1, 1]), wm); bwA.position.set(-1.3, 2.05, -2.995); g.add(bwA);
   const bwC = new THREE.Mesh(uvPlane(2.6, 1.35, [5.5 / 8.1, 2.75 / 4.1, 2.6 / 8.1, 1.35 / 4.1]), wm); bwC.position.set(2.75, 3.425, -2.995); g.add(bwC);
   const eve = isEve();
   if (RL) { [-2.4, .6].forEach(x => kit('HighBay', g, { x, y: 3.25, z: .4 })); for (let i = 0; i < 8; i++) kit('Truss', g, { x: -3.5 + i, y: 4.18, z: -2.86, sz: 1.4 }); kit('Extinguisher', g, { x: 1.18, y: .95, z: -2.99 }); kit('PalletJack', g, { x: 3.4, z: 2.0, ry: .5 }); kit('Stepladder', g, { x: 3.55, z: -.6, ry: -Math.PI / 2, s: .95 }); [[1.0, -2.75], [3.95, 1.0]].forEach(([x, z]) => kit('Bollard', g, { x, z, s: .9 })); }      // v50: the fixtures of a real warehouse
-  // outside: a yard with a road where the truck backs in (only seen through the open door)
-  const yd = new THREE.Mesh(geo('plwhy', () => new THREE.PlaneGeometry(2.7, 9)), own(new THREE.MeshStandardMaterial({ color: eve ? '#3A4256' : '#6B7280', roughness: 1 }))); yd.rotation.x = -Math.PI / 2; yd.position.set(2.75, .002, -7.6);
-  const yg = part(grp(0, 0, 0, g)); yg.visible = false; G.whYard = yg; yg.add(yd); for (let i = 0; i < 4; i++) add(RB(.12, .01, .8, .01), M('#FACC15'), 2.75, .01, -4.0 - i * 1.6, yg);      // v46: only while the door is open (it stuck out like a dark ramp)
   // the delivery door (back wall, right) with yellow and black stripes and a sign; v27: it rolls up when the truck comes
   const roll = part(grp(2.75, 2.8, -2.95, g)); G.whRoll = roll;
   if (kit('Shutter', roll)) kit('DockFrame', g, { x: 2.75, z: -3.0 }); else { add(RB(2.7, 2.8, .1, .03), M('#1E2A5A'), 0, -1.4, 0, roll); for (let i = 0; i < 9; i++) add(RB(2.6, .04, .04, .01), M('#2C3B78'), 0, -2.55 + i * .3, .06, roll); }
   const st = plane(2.9, .26, tex(512, 46, (q, W, H) => { for (let x = -H; x < W; x += 40) { q.fillStyle = (x / 40) % 2 ? '#1F2937' : '#FACC15'; q.beginPath(); q.moveTo(x, H); q.lineTo(x + 20, 0); q.lineTo(x + 40, 0); q.lineTo(x + 20, H); q.fill(); } }), g); own(st.material); st.position.set(2.75, 2.95, RL ? -2.7 : -2.94); if (RL) st.scale.set(.96, .8, 1);
   signPlane(g, 1.9, .42, '🚚 ' + t('whDeliv'), '#F97316', '#FFFFFF', 2.75, 3.45, -2.93);
-  // the door back to the shop (left wall, front)
-  const dc = col(cs.door || '#14B8A6'), sd = grp(-3.97, 0, 1.6, g); sd.rotation.y = Math.PI / 2;   // v26: the shop door's colour
-  add(RB(1.4, 2.5, .04, .02), M('#3B2F25'), 0, 1.25, -.05, sd);                                       // v34: the doorway behind it
-  const lf = part(grp(.7, 0, .02, sd)); G.whSdLeaf = lf; if (!kit('DoorLeaf', lf, { sx: 1.09, sy: 1.04, tint: { a: dc } })) { add(RB(1.4, 2.5, .08, .04), M(dc), -.7, 1.25, 0, lf); add(SPH(.06, 10, 8), M('#FFC300'), -1.2, 1.2, .07, lf); }   // v34: it opens when Sara comes in or goes out
-  G.whShopDoor = grp(0, 1.25, .1, sd); G.whShopDoor.userData.part = true;                              // v34: tap it to go back to the shop
-  [[-.75, 1.3, .1, 2.7], [.75, 1.3, .1, 2.7], [0, 2.6, 1.6, .1]].forEach(([x, y, ww, hh]) => add(RB(ww, hh, .12, .03), M(shade(dc, 1.5)), x, y, .02, sd));
-  signPlane(sd, 1.3, .36, '🏪 ' + t('shopT'), '#14B8A6', '#FFFFFF', 0, 3.0, .06);
+  // the swing door to the corridor and the shop (join3d.js draws it); v34: tap it to go back to the shop
+  const sd = grp(-3.97, 0, 1.6, g); sd.rotation.y = Math.PI / 2; G.whShopDoor = grp(0, 1.25, .1, sd); G.whShopDoor.userData.part = true; signPlane(sd, 1.3, .36, '🏪 ' + t('shopT'), '#14B8A6', '#FFFFFF', 0, 3.0, .06);
   // pallets with the boxes the warehouse held before the racks (its base size), along the left wall
   const hue = S.products.map(x => '#' + new THREE.Color().setHSL((hash(x.id) % 360) / 360, .65, .6).getHexString()).concat(['#4D9BFF']);
   const inRk = Math.min(used, racks * RACK.box), onBase = Math.min(base, used - inRk), nb = Math.ceil(onBase / 10), np = Math.ceil(base / 40);   // v31: bought racks fill first; the floor only keeps what does not fit (Ak: boxes stayed on the floor)
@@ -825,12 +814,11 @@ function buildWh(p, cs) {
   // v34: supplies ordered but not here yet: a sign by the delivery door (they used to show as a "New" sign floating over a pallet that was never drawn)
   const coming = (p.inbox || []).reduce((a, o) => a + (o.n | 0), 0);
   if (coming) signPlane(g, 1.7, .34, '⏳ ' + t('whComing', { n: coming }), '#264653', '#FFFFFF', .45, 2.95, -2.93);
-  const h = staffOn(p) && helperWorks(p, 'h1') ? helperModel(p, 'h1') : null;
-  if (h) { h.userData.part = true; h.position.set(WH_OUT[0], 0, WH_OUT[1]); h.visible = false; g.add(h); const tr = grp(.55, 0, 2.0, g); tr.rotation.y = -.5; const KT = kit('Trolley', tr); if (!KT) { add(RB(.8, .06, .5, .02), M('#334155'), 0, .15, 0, tr); add(RB(.05, .9, .05, .02), M('#334155'), -.38, .6, 0, tr); }   // v34: Sara is in the shop until she comes in through the door
-    if (KT) kit('Carton', tr, { x: .1, y: .19 }); else { [-.3, .3].forEach(x => add(CYL(.07, .07, .05, 10), M('#111827'), x, .07, .22, tr).rotation.x = Math.PI / 2); add(RB(.4, .36, .4, .04), M('#C8A06A'), .1, .38, 0, tr); } G.whHelper = h;
+  if (staffOn(p) && helperWorks(p, 'h1')) { const tr = grp(.55, 0, 2.0, g); tr.rotation.y = -.5; const KT = kit('Trolley', tr); if (!KT) { add(RB(.8, .06, .5, .02), M('#334155'), 0, .15, 0, tr); add(RB(.05, .9, .05, .02), M('#334155'), -.38, .6, 0, tr); }
+    if (KT) kit('Carton', tr, { x: .1, y: .19 }); else { [-.3, .3].forEach(x => add(CYL(.07, .07, .05, 10), M('#111827'), x, .07, .22, tr).rotation.x = Math.PI / 2); add(RB(.4, .36, .4, .04), M('#C8A06A'), .1, .38, 0, tr); } 
     const tb = part(grp(0, 0, 0, tr)); G.whTrolley = tb; [[-.2, .38, 0], [.1, .76, 0]].forEach(([x, y, z]) => { const b = part(grp(x, y, z, tb)); if (!kit('CartonB', b, { y: -.17 })) add(RB(.38, .34, .38, .04), M('#D9B37D'), 0, 0, 0, b); b.visible = false; });   // each its own group, so it can show on its own   // v27: the boxes Sara brings from the truck
-    h.userData.home = [.9, 1.6, -.5]; } else { G.whHelper = null; G.whTrolley = null; }
-  G.whTruck = truck3(g, eve); G.whRacks = racks; G.whPal = [];
+    } else G.whTrolley = null;
+  G.whTruck = truck3(g, eve); G.whRacks = racks; G.whPal = []; NAVW = null;
   for (let k = 0; k < np; k++) { const pz = -1.6 + k * 1.05; if (pz > 1.0) break; if (!rkHit(-3.35, pz)) G.whPal.push(pz); }   // v34: where Sara can pick a box
   bake(g); g.traverse(o => { if (o.userData.sign) o.scale.x *= -1; });   // v34: the signs read the right way round in the mirrored room
   return g;
@@ -851,7 +839,7 @@ function syncHelpers(p, L) {
     if (!SARA.cur) { h1.position.set(h1.userData.home[0], 0, h1.userData.home[1]); h1.rotation.y = h1.userData.home[2]; } }   // v27: not while she is busy
   const h2 = helpers.get('h2'); if (h2 && L.lay.counter2) { const [x, z] = LP(L, 'counter2', 0, -.75), P = poseOf(L, 'counter2'); h2.position.set(x, .0, z); h2.rotation.y = P.ry; }
   const tm = helpers.get('tm'); if (tm) { tm.userData.home = mateHome(L); if (!MATE.cur) matePark(tm); }
-  helpers.forEach(o => { o.visible = !WHM && !LGM; });
+  helpers.forEach(o => { o.visible = !LGM; });
   if (ROOM.edit) { saraFire(SARA.cur); SARA.cur = null; SARA.q.splice(0).forEach(J => J.kind && saraFire({ J })); }
 }
 
@@ -1232,7 +1220,6 @@ function legsB(start) {                                  // a little plan of wal
   const B = { L: [], at: [start[0], start[1]], c: '' };
   B.go = P => { const Q = [B.at.slice()].concat(P), l = B.L[B.L.length - 1]; if (l && l.P && l.c === B.c) { l.P = l.P.concat(P); l.d = Math.max(.25, plen(l.P) / WALK); } else B.L.push({ P: Q, d: Math.max(.25, plen(Q) / WALK), c: B.c }); B.at = P[P.length - 1].slice(); return B; };
   B.stay = (d, ry, act, box, on) => { B.L.push({ s: [B.at[0], B.at[1], ry], d, c: B.c, act, box, on }); return B; };
-  B.hide = d => { B.L.push({ s: [B.at[0], B.at[1], 0], d, c: '', hide: 1 }); return B; };
   B.carry = c => { B.c = c; return B; };
   return B;
 }
@@ -1245,7 +1232,7 @@ function carryBox(o, kind) {                             // the box in her arms 
 function playLeg(o, leg, k, T) {
   const U = o.userData;
   if (leg.P) { const [x, z, ry] = along(leg.P, gait(k, leg.d)); o.position.set(x, 0, z); o.rotation.y = ry; }
-  else { o.position.set(leg.s[0], 0, leg.s[1]); if (!leg.hide) o.rotation.y = leg.s[2]; }
+  else { o.position.set(leg.s[0], 0, leg.s[1]); o.rotation.y = leg.s[2]; }
   let box = leg.c; if (leg.act === 'pick') box = k > .45 ? leg.box : ''; else if (leg.act === 'put') box = k < .55 ? leg.box : '';
   carryBox(o, box);
   if (leg.act === 'cheer' || leg.act === 'scrub') { matePose(o, leg, k, T); return; }
@@ -1317,49 +1304,60 @@ function animMate(now, T) {
 R3.mateBusy = () => !!MATE.cur;
 const runLegs = (C, t) => { let a = 0; for (const l of C.L) { if (t < a + l.d) return [l, (t - a) / l.d]; a += l.d; } return null; };
 const freeAt = (x, z) => { const q = nav().near(x, z, .3); if (q) return q; const [i, j] = nearFree(...cell(x, z)); return [GX0 + (i + .5) * GS, GZ0 + (j + .5) * GS]; };
-function saraPlan(kind, o, J) {
+const WH_T = [2.75, -2.25], WH_S = [-2.45, -.55], WH_H = [.9, 1.45];        // in the warehouse: at the lorry door, by the parcels, by the trolley
+function saraPlan(kind, o, J) {                          // v52: she really walks: through the swing doors and the corridor to the warehouse and back
   const H = o.userData.home; if (!H || !S.cur) return null;
-  const L = layout(S.cur), dz = LAY.z1 - 1.0, IN = freeAt(-3.5, dz), OUT = [-4.55, dz], B = legsB(H);
-  const walk = to => B.go(route(B.at, to).slice(1));
-  const through = back => { walk(IN); B.stay(.35, -Math.PI / 2).go([OUT]).hide(1.4); B.carry(back); B.stay(.45, Math.PI / 2).go([IN]); };
+  const L = layout(S.cur), B = legsB([o.position.x, o.position.z]), walk = to => { const P = routeW(B.at, to).slice(1); if (P.length && Math.hypot(to[0] - B.at[0], to[1] - B.at[1]) > .05) B.go(P); }, inW = q => walk(W2(...q)), P = poseOf(L, 'shelf');
+  const box = () => { const n = WT.vn = (WT.vn || 0) + 1, rk = []; for (let i = 1; i < Math.min(4, G.whRacks || 0); i++) rk.push(i);      // from a rack or from a pallet
+    if (rk.length && n % 2) { const [x, z] = RACK_AT(rk[n % rk.length]); inW([x, z + .78]); B.stay(1.0, Math.PI, 'pick', 'fill'); } else { const Q = G.whPal || []; inW([-2.45, Q.length ? Q[n % Q.length] : -.55]); B.stay(1.0, Math.PI / 2, 'pick', 'fill'); } B.carry('fill'); };
   if (kind === 'tidy') {                                 // v34: between jobs she brings a box from the warehouse and tidies the wall shelf
-    through('fill'); const P = poseOf(L, 'shelf'), sp = freeAt(...LP(L, 'shelf', -.9, .85));
-    walk(sp); B.carry(''); B.stay(1.8, P.ry + Math.PI, 'put', 'fill'); walk([H[0], H[1]]);
+    box(); walk(freeAt(...LP(L, 'shelf', -.9, .85))); B.carry(''); B.stay(1.8, P.ry + Math.PI, 'put', 'fill');
   } else if (kind === 'fill') {
     const s = J && J.pid && ((G._prod && G._prod.userData.slots) || []).find(q => q[0] === J.pid), v = s && s[1].getWorldPosition(new THREE.Vector3());      // v48: to the very shelf that runs low
-    through('fill'); const [sp, face] = v ? [freeAt(v.x, v.z), 0] : [freeAt(...LP(L, 'side', 1.05, 0)), poseOf(L, 'side').ry - Math.PI / 2];
-    walk(sp); B.carry(''); B.stay(1.6, v ? Math.atan2(v.x - B.at[0], v.z - B.at[1]) : face, 'put', 'fill'); B.L[B.L.length - 1].fire = .6; walk([H[0], H[1]]);
-  } else {
-    const cp = freeAt(...LP(L, 'counter', -1.0, 1.15)); walk(cp); B.stay(1.3, poseOf(L, 'counter').ry + Math.PI, 'pick', 'ship'); B.carry('ship');
-    through(''); walk([H[0], H[1]]);
+    if (J) { walk([COR.x0 + 1.1, 3.55]); B.stay(.7, -Math.PI / 2, 'pick', 'fill'); B.carry('fill'); } else box();                                             // customers wait: from the boxes that stand ready in the corridor
+    const [sp, face] = v ? [freeAt(v.x, v.z), 0] : [freeAt(...LP(L, 'side', 1.05, 0)), poseOf(L, 'side').ry - Math.PI / 2];
+    walk(sp); B.carry(''); B.stay(1.6, v ? Math.atan2(v.x - B.at[0], v.z - B.at[1]) : face, 'put', 'fill'); B.L[B.L.length - 1].fire = .6;
+  } else if (kind === 'ship') {
+    walk(freeAt(...LP(L, 'counter', -1.0, 1.15))); B.stay(1.3, poseOf(L, 'counter').ry + Math.PI, 'pick', 'ship'); B.carry('ship'); inW(WH_S); B.carry(''); B.stay(1.0, Math.PI / 2, 'put', 'ship');
   }
-  B.stay(.01, H[2]); return B.L;
+  walk([H[0], H[1]]); B.stay(.01, H[2]); return B.L;
+}
+/* the lorry comes: she waits by the door, then unloads new supplies onto her trolley, or loads the parcels */
+function lorryPlan(kind, o) {
+  const H = o.userData.home, B = legsB([o.position.x, o.position.z]), go = q => { const P = routeW(B.at, W2(...q)).slice(1); if (P.length) B.go(P); }, HW = W2(...WH_H), tb = W2(.55, 2.0), toTb = Math.atan2(tb[0] - HW[0], tb[1] - HW[1]);
+  go(kind === 'load' ? WH_S : WH_H); const d0 = legSum(B.L); B.stay(Math.max(.1, 5 - d0), kind === 'load' ? Math.PI / 2 : toTb); const c = legSum(B.L);
+  if (kind === 'unload') for (let i = 0; i < 2; i++) { go(WH_T); B.stay(.8, Math.PI, 'pick', 'fill'); B.carry('fill'); go(WH_H); B.carry(''); B.stay(.7, toTb, 'put', 'fill', 'tb' + i); }
+  else { B.stay(.8, Math.PI / 2, 'pick', 'ship'); B.carry('ship'); go(WH_T); B.carry(''); B.stay(.8, Math.PI, 'put', 'ship', 'pc'); }
+  const d = legSum(B.L); const P = routeW(B.at, [H[0], H[1]]).slice(1); B.go(P); B.stay(.01, H[2]); return { L: B.L, c, d };
 }
 /* 'fill' or 'ship'; v48: J = { pid, rate, cb }: which product, how fast she walks, what happens when she is at the shelf. true = she will do it */
 R3.sara = (kind, J) => {
   if (reduce() || SARA.q.length >= 3 || (J && (!R3.on || !helpers.has('h1')))) return false;
-  if (J && SARA.cur && SARA.cur.kind === 'tidy' && !SARA.cur.J) SARA.cur.L = SARA.cur.L.slice(0, 0);      // real work first
+  if (J && SARA.cur && SARA.cur.kind === 'tidy') SARA.cut = 1;      // real work first: she turns round where she is
   SARA.q.push(J ? Object.assign({ kind }, J) : kind); kick(); return true;
 };
 const saraFire = C => { if (C && C.J && !C.fired) { C.fired = 1; try { C.J.cb && C.J.cb(); } catch (e) { console.error(e); } } };
 const crewAdam = { on: false }; R3.adamWork = on => { crewAdam.on = !!on; if (on) kick(); };
 function animAdam(T) { const o = helpers.get('h2'); if (!o || !o.visible) return; const U = o.userData; if (crewAdam.on) { U.arms.forEach((a, i) => { a.rotation.x = -.95 + Math.sin(T * 11 + i * 2) * .16; a.rotation.z = (i ? 1 : -1) * -.12; }); U.head.rotation.x = .16; U.busy = 1; } else if (U.busy) { U.busy = 0; rest(o); U.head.rotation.x = 0; } blink(U, T, 5); }
-function animSara(now, T) {
-  const o = helpers.get('h1');
-  if (!SARA.cur && !SARA.q.length && o && o.visible && !WHM && !LGM && !ROOM.edit && !ED.on && !reduce() && o.userData.home) {   // v34: she is never just standing: every half minute or so she goes for a box
-    if (!SARA.next) SARA.next = now + 9000; else if (now > SARA.next) { SARA.q.push('tidy'); SARA.next = now + 22000 + Math.random() * 16000; }
+function animSara(now, T, dt) {
+  const o = helpers.get('h1'), can = o && !LGM && !ROOM.edit && !ED.on && o.userData.home;
+  if (WHM && WT.q.length && !WT.cur && SARA.cur && ['tidy', 'load', 'unload'].includes(SARA.cur.kind)) SARA.cut = 1;      // the next lorry: she comes from where she is
+  if (SARA.cut) { SARA.cut = 0; if (SARA.cur && !SARA.cur.J) { SARA.cur = null; if (o) rest(o); } }
+  if (!SARA.cur && !SARA.q.length && can && !reduce()) {   // v34: she is never just standing: every half minute or so she goes for a box (sooner while the kid is in the warehouse)
+    if (WHM && WT.q.length) { const kind = WT.q.shift(), Q = lorryPlan(kind, o); SARA.cur = { kind, L: Q.L, rate: 1, t0: now }; WT.cur = { kind, t0: now, c: Q.c, d: Q.d, done: {} }; }
+    else if (WHM) { if (now > (WT.next || (WT.next = now + 1200))) { SARA.q.push('tidy'); WT.next = now + 4000 + Math.random() * 5000; } }
+    else if (!SARA.next) SARA.next = now + 9000; else if (now > SARA.next) { SARA.q.push('tidy'); SARA.next = now + 22000 + Math.random() * 16000; }
   }
-  if (!SARA.cur && SARA.q.length && o && !WHM && !LGM && !ROOM.edit && !ED.on && o.userData.home) { const q = SARA.q.shift(), J = q.kind ? q : null, kind = J ? J.kind : q, L = saraPlan(kind, o, J); if (L) SARA.cur = { kind, L, J, rate: (J && J.rate) || 1, t0: now, d: legSum(L) }; else saraFire({ J }); }
-  let open = 0;
+  if (!WHM) WT.next = 0;
+  if (!SARA.cur && SARA.q.length && can) { const q = SARA.q.shift(), J = q.kind ? q : null, kind = J ? J.kind : q, L = saraPlan(kind, o, J); if (L) SARA.cur = { kind, L, J, rate: (J && J.rate) || 1, t0: now }; else saraFire({ J }); }
   if (SARA.cur) {
     const C = SARA.cur, ct = (now - C.t0) / 1000 * (C.rate || 1), r = o && runLegs(C, ct);
     if (C.J) { let a = 0; for (const l of C.L) { if (l.fire && ct >= a + l.d * l.fire) saraFire(C); a += l.d; } }
-    if (!o || !r) { saraFire(C); SARA.cur = null; SARA.next = Math.max(SARA.next || 0, now + 15000); if (o) { rest(o); const H = o.userData.home; if (H) { o.position.set(H[0], 0, H[1]); o.rotation.y = H[2]; } o.visible = !WHM && !LGM; } }
-    else { playLeg(o, r[0], r[1], T); o.visible = !WHM && !LGM && !r[0].hide; open = o.visible && Math.hypot(o.position.x + 4.05, o.position.z - (LAY.z1 - 1.0)) < 1.05 ? 1 : 0; }
+    if (!o || !r) { saraFire(C); SARA.cur = null; SARA.next = Math.max(SARA.next || 0, now + 15000); if (WHM) WT.next = now + 4000 + Math.random() * 5000; if (o) { rest(o); const H = o.userData.home; if (H) { o.position.set(H[0], 0, H[1]); o.rotation.y = H[2]; } } }
+    else { playLeg(o, r[0], r[1], T); o.visible = !LGM; const on = r[0].on, W = WT.cur; if (on && r[1] > .55 && W && !W.done[on]) { W.done[on] = 1; if (on === 'pc') G.whTruck.userData.pc.visible = true; else if (G.whTrolley) { const x = G.whTrolley.children[+on.slice(2)]; if (x) x.visible = true; } } }
   }
-  SARA.door += (open - SARA.door) * .18; if (SARA.door < .002) SARA.door = 0;
-  if (G.whLeaf) G.whLeaf.rotation.y = -1.45 * SARA.door;                 // it opens into the warehouse side, so it never hits the cabinet
-  if (G.whPeek) G.whPeek.visible = SARA.door > .02 && !WHM && !LGM;      // v34: the warehouse shows behind the open door
+  const D = (G._join && G._join.userData.D) || []; D.forEach((d, i) => { if (!d) return; const x = i ? WHX + 4.12 : -4.3, z = i ? DW : DZ, by = !!o && o.visible && Math.hypot(o.position.x - x, o.position.z - z) < 1.05; d.open(by, o && o.position.x > x ? 1 : -1, dt); });
+  SARA.door = D[0] ? Math.min(1, Math.abs(D[0].a) / 1.35) : 0;
 }
 
 /* the truck: its back comes to the opening of the warehouse */
@@ -1381,51 +1379,20 @@ function truck3(g, eve) {
   T.userData.sh = sh; T.userData.pc = pc; return T;
 }
 R3.whEv = kind => { if (reduce() || WT.q.length >= 3) return; WT.q.push(kind); kick(); };          // 'unload' (supplies came) or 'load' (a parcel goes out)
-const WH_A = [2.75, .75], WH_T = [2.75, -2.25], WH_S = [-2.6, -.55], WH_IN = [-3.2, 1.6], WH_OUT = [-4.45, 1.6], WH_D = [-3.97, 1.6];
-/* v34: Sara is in one place at a time: in the warehouse she comes in through the shop door, does her job and goes back out (she is never just standing there) */
-function whPlan(kind, H) {
-  const B = legsB(WH_OUT), face = (a, b) => Math.atan2(b[0] - a[0], b[1] - a[1]), toTruck = () => B.go([WH_A, WH_T]), back = () => B.go([WH_A, [H[0], H[1]]]);
-  B.go([WH_IN]);
-  if (kind === 'visit') {                                 // she fetches a box for the shelves: from a rack (along the lane by the truck door) or from a pallet
-    const n = (WT.vn = (WT.vn || 0) + 1), rk = []; for (let i = 1; i < Math.min(4, G.whRacks || 0); i++) rk.push(i);
-    if (rk.length && n % 2) { const [x, z] = RACK_AT(rk[n % rk.length]); B.go([WH_A, [2.75, z + .78], [x, z + .78]]); B.stay(1.0, Math.PI, 'pick', 'fill'); B.carry('fill'); B.go([[2.75, z + .78], WH_A, WH_IN]); }
-    else { const P = G.whPal || []; const pz = P.length ? P[n % P.length] : -.55; B.go([[-2.45, pz]]); B.stay(1.0, -Math.PI / 2, 'pick', 'fill'); B.carry('fill'); B.go([WH_IN]); }
-  } else if (kind === 'unload') { B.go([[H[0], H[1]]]); for (let i = 0; i < 2; i++) { toTruck(); B.stay(.8, Math.PI, 'pick', 'fill'); B.carry('fill'); back(); B.carry(''); B.stay(.7, face(H, [.55, 2.0]), 'put', 'fill', 'tb' + i); } B.go([WH_IN]); }
-  else { B.go([WH_S]); B.stay(.8, -Math.PI / 2, 'pick', 'ship'); B.carry('ship'); B.go([[H[0], H[1]]]); toTruck(); B.carry(''); B.stay(.8, Math.PI, 'put', 'ship', 'pc'); B.go([WH_A, WH_IN]); }
-  B.go([WH_OUT]); B.hide(.01); return B.L;
-}
-function animWh(now, T) {
-  const tr = G.whTruck, h = G.whHelper; if (!tr || !G.whRoll) return; if (G.whYard) G.whYard.visible = G.whRoll.scale.y < .995;
-  if (!WHM) { WT.next = 0; if (WT.cur && WT.cur.kind === 'visit') WT.cur = null; }
-  if (!WT.cur && WT.q.length && WHM && h) { const kind = WT.q.shift(), L = whPlan(kind, h.userData.home); WT.cur = { kind, L, t0: now, s: legSum(L), done: {} }; }
-  if (!WT.cur && WHM && h && !reduce() && now > (WT.next || (WT.next = now + 1200))) { const L = whPlan('visit', h.userData.home); WT.cur = { kind: 'visit', L, t0: now, s: legSum(L), done: {} }; }   // v34: now and then she comes for a box
-  const C = WT.cur;
-  whSdDoor(h);
-  if (C && C.kind === 'visit') {
-    tr.visible = false; G.whRoll.scale.y = 1; const r = runLegs(C, (now - C.t0) / 1000);
-    if (!r) { WT.cur = null; WT.next = now + 5000 + Math.random() * 6000; if (h) { rest(h); h.visible = false; } return; }
-    playLeg(h, r[0], r[1], T); h.visible = !r[0].hide; return;
-  }
-  if (!C) { tr.visible = false; G.whRoll.scale.y = 1; if (h) h.visible = false; return; }
-  const t = (now - C.t0) / 1000, a = 1.2, b = a + 3.2, c = b + .6, d = c + C.s, e = d + .6, f = e + 3.0, g2 = f + 1.2, ease = x => x * x * (3 - 2 * x), cl = x => Math.max(0, Math.min(1, x));
-  if (t > g2) { WT.cur = null; WT.next = now + 4000; tr.visible = false; G.whRoll.scale.y = 1; tr.userData.pc.visible = false; if (G.whTrolley) G.whTrolley.children.forEach(x => x.visible = false); if (h) { rest(h); h.visible = false; h.position.set(WH_OUT[0], 0, WH_OUT[1]); } return; }
+function animWh(now, T) {                                // the lorry at the loading door: it stands there while the kid is in the shop, and comes and goes while the kid is in the warehouse
+  const tr = G.whTruck, C = WT.cur; if (!tr || !G.whRoll) return;
+  if (!C) { tr.visible = !WHM; tr.position.z = -3.5; tr.userData.sh.scale.y = 1; G.whRoll.scale.y = 1; return; }
+  const t = (now - C.t0) / 1000, a = 1.2, b = a + 3.2, c = C.c, d = C.d, e = d + .6, f = e + 3.0, g2 = f + 1.2, ease = x => x * x * (3 - 2 * x), cl = x => Math.max(0, Math.min(1, x));
+  if (t > g2) { WT.cur = null; WT.next = now + 4000; tr.userData.pc.visible = false; if (G.whTrolley) G.whTrolley.children.forEach(x => x.visible = false); return; }
   G.whRoll.scale.y = 1 - .94 * (t < a ? ease(t / a) : t < f ? 1 : 1 - ease(cl((t - f) / 1.2)));
-  const zr = -3.05, far = -9.5; tr.visible = t > a * .5 && t < f + 1;
+  const zr = -3.05, far = -5.6; tr.visible = t > a * .5 && t < f + 1;
   tr.position.z = t < b ? far + (zr - far) * ease(cl((t - a) / (b - a))) : t < e ? zr : zr + (far - zr) * ease(cl((t - e) / (f - e)));
-  tr.userData.sh.scale.y = t < b ? 1 : t < c ? 1 - .94 * (t - b) / .6 : t < d ? .06 : t < e ? .06 + .94 * (t - d) / .6 : 1;
-  if (t > a && t < b && WT.beep < now && typeof sfx !== 'undefined' && sfx.backup) { sfx.backup(); WT.beep = now + 650; }
-  if (h) h.visible = t >= c && t < d && !(runLegs(C, t - c) || [{ hide: 1 }])[0].hide;
-  if (h && t >= c && t < d) { const r = runLegs(C, t - c); if (r) { playLeg(h, r[0], r[1], T); const on = r[0].on; if (on && r[1] > .55 && !C.done[on]) { C.done[on] = 1; if (on === 'pc') tr.userData.pc.visible = true; else if (G.whTrolley) { const x = G.whTrolley.children[+on.slice(2)]; if (x) x.visible = true; } } } }
-  else if (h && t >= d) rest(h);
+  tr.userData.sh.scale.y = t < c - .6 ? 1 : t < c ? 1 - .94 * (t - c + .6) / .6 : t < d ? .06 : t < e ? .06 + .94 * (t - d) / .6 : 1;
+  if (t > a && t < b && WHM && WT.beep < now && typeof sfx !== 'undefined' && sfx.backup) { sfx.backup(); WT.beep = now + 650; }
 }
-function whSdDoor(h) {                                   // v34: the door back to the shop opens while Sara goes through it
-  if (!G.whSdLeaf) return; const o = h && h.visible && WHM && Math.hypot(h.position.x - WH_D[0], h.position.z - WH_D[1]) < 1.1 ? 1 : 0;
-  G.whSdA = (G.whSdA || 0) + (o - (G.whSdA || 0)) * .2; if (G.whSdA < .002) G.whSdA = 0; G.whSdLeaf.rotation.y = 1.35 * G.whSdA;
-}
-R3.saraState = () => { const o = helpers.get('h1'); return { q: SARA.q.map(q => q.kind || q), cur: SARA.cur && SARA.cur.kind, door: +SARA.door.toFixed(2), leaf: G.whLeaf ? +G.whLeaf.rotation.y.toFixed(2) : null, vis: !!o && o.visible, box: !!(o && o.userData.box && o.userData.box.visible), x: o ? +o.position.x.toFixed(2) : null, z: o ? +o.position.z.toFixed(2) : null,
-  wq: WT.q.slice(), wcur: WT.cur && WT.cur.kind, truck: !!(G.whTruck && G.whTruck.visible), tz: G.whTruck ? +G.whTruck.position.z.toFixed(2) : null, roll: G.whRoll ? +G.whRoll.scale.y.toFixed(2) : null,
-  pc: !!(G.whTruck && G.whTruck.userData.pc.visible), tb: G.whTrolley ? G.whTrolley.children.filter(x => x.visible).length : 0, wx: G.whHelper ? +G.whHelper.position.x.toFixed(2) : null, wz: G.whHelper ? +G.whHelper.position.z.toFixed(2) : null,
-  wbox: !!(G.whHelper && G.whHelper.userData.box && G.whHelper.userData.box.visible), ad: !!G.adSign, stars: !!G.starBoard }; };   // for the tests
+R3.saraState = () => { const o = helpers.get('h1'), D = (G._join && G._join.userData.D) || [], x = o ? o.position.x : 0, in2 = !!o && o.visible && x < WHX + 4.1; return { q: SARA.q.map(q => q.kind || q), cur: SARA.cur && SARA.cur.kind, door: +SARA.door.toFixed(2), leaf: D[0] ? +D[0].a.toFixed(2) : null, leaf2: D[1] ? +D[1].a.toFixed(2) : null, vis: !!o && o.visible, box: !!(o && o.userData.box && o.userData.box.visible), x: o ? +x.toFixed(2) : null, z: o ? +o.position.z.toFixed(2) : null,
+  wq: WT.q.slice(), wcur: WT.cur && WT.cur.kind, truck: !!(G.whTruck && G.whTruck.visible), tz: G.whTruck ? +G.whTruck.position.z.toFixed(2) : null, roll: G.whRoll ? +G.whRoll.scale.y.toFixed(2) : null, pc: !!(G.whTruck && G.whTruck.userData.pc.visible), tb: G.whTrolley ? G.whTrolley.children.filter(x => x.visible).length : 0,
+  in: in2, wx: in2 ? +(WHX - x).toFixed(2) : null, wz: in2 ? +(o.position.z - WHZ).toFixed(2) : null, clear: o ? +navW().dist(x, o.position.z).toFixed(2) : null, ad: !!G.adSign, stars: !!G.starBoard }; };   // for the tests
 R3.queueSpot = k => queueSpot(k);
 
 /* ---------- the keeper, customers, VIP and pets (kept between renders) ---------- */
@@ -1450,19 +1417,20 @@ function syncKeeper(p, cs) {
 
 /* ---------- sync the scene with the profile; only what changed is rebuilt ---------- */
 function sig(o) { return JSON.stringify(o); }
+let useZ = 0;                                            // how far to the front the shop's floor is in use
+let CSS0 = null; const FOGD = new THREE.Fog('#C9DBE8', 38, 120), FOGE = new THREE.Fog('#2A2C52', 38, 130);
 function sync() {
   const p = S.cur; if (!p || !roomEl) return;
   const cs0 = getComputedStyle(roomEl), cs = {}; ['--a1', '--wall', '--wall2', '--floor', '--floor2', '--door', '--w1', '--w2', '--w3', '--w4'].forEach(k => cs[k.slice(2)] = cs0.getPropertyValue(k).trim());
   const eve = isEve(), r = p.room;
   WHM = roomEl.dataset.mode === 'wh'; LGM = roomEl.dataset.mode === 'lounge';
   const SHOP = ['shell', 'furn', 'extra', 'banner', 'prod', 'decor', 'signs'];
-  SHOP.forEach(k => { if (G['_' + k]) G['_' + k].visible = !WHM && !LGM; }); if (keeper) keeper.visible = !WHM; if (G.vip) G.vip.visible = !WHM && !LGM;
+  SHOP.concat('wh', 'join', 'block', 'face').forEach(k => { if (G['_' + k]) G['_' + k].visible = !LGM; }); if (WHM && CSS0) Object.assign(cs, CSS0); else if (!LGM) CSS0 = Object.assign({}, cs); if (G.vip) G.vip.visible = !LGM;      // the warehouse's page has no shop colours of its own
   if (G._lg) G._lg.visible = LGM; if (G._lgb) G._lgb.visible = LGM; diners.forEach(d => d.ps.forEach(o => { o.visible = LGM; })); lgStaff3.forEach(o => { o.visible = LGM; });
   if (PARTY3 && !LGM) PARTY3.sync(null);
   if (WHM || LGM) ST.on = false; if (G._street) G._street.visible = false; ST.ps.forEach(q => { q.o.visible = false; });
   if (LGM) {                                            // v28: the lounge
-    if (G._wh) G._wh.visible = false;
-    const lq = p.lg ? (lgDec(p), LGG) : lgGeo(null); LGB.x1 = lq.terr ? lq.tx1 : lq.x1;                 // v30: the camera takes in the terrace (v35: and the bigger lounge)
+    scene.fog = null; cam.far = 80; const lq = p.lg ? (lgDec(p), LGG) : lgGeo(null); LGB.x1 = lq.terr ? lq.tx1 : lq.x1;                 // v30: the camera takes in the terrace (v35: and the bigger lounge)
     const ls = sig([window.TOD_ART && TOD_ART.id, p.lg && p.lg.own, p.lg && p.lg.terr, p.lg && p.lg.sz, isEve(), S.lang, R3.light, p.lg && lgDec(p), typeof lgPartyOn === 'function' && p.lg && lgPartyOn(p) && [lgPartyTabs(), lgPartyTabs().map(i => !!p.lg.tables[i])], evtTheme(p)]);           // v33: and its decor
     if (built.lg !== ls || !G._lg) { drop(G._lg); diners.forEach(d => d.ps.forEach(drop)); diners.clear(); G._lg = buildLounge(p); G._lg.userData.pk = 'lg'; scene.add(G._lg); built.lg = ls; RN.shadowMap.needsUpdate = true; R3.lastChanged = ['lg']; }
     const lm = p.lg && typeof lgMeal === 'function' ? lgMeal(Math.min(p.lg.t || 0, LG_DAY - 1)) : null, bs = sig([lm && lm.id, p.lg && p.lg.menu, S.lang, curCode(), document.dir]);
@@ -1475,17 +1443,10 @@ function sync() {
     PLB = [hemi.intensity, sun.intensity, lampL.intensity];
     return true;
   }
-  if (WHM) {                                            // v24: the warehouse room
-    const ws = sig([p.wh, cs.door, isEve(), staffOn(p), whUsed(p), whCap(p), tierIx(p), (p.inbox || []).length, S.products.map(x => x.id), helperWorks(p, 'h1') && helperLook(p, 'h1'), S.lang, R3.light]);
-    if (built.wh !== ws || !G._wh) { drop(G._wh); G._wh = buildWh(p, cs); G._wh.userData.pk = 'wh'; scene.add(G._wh); built.wh = ws; RN.shadowMap.needsUpdate = true; R3.lastChanged = ['wh']; }
-    G._wh.visible = true; scene.background = bgNow(); if (keeper) keeper.visible = false;
-    lightUp('day', 3, 7);
-    for (const [, q] of pets) q.o.visible = false; helpers.forEach(o => { o.visible = false; });
-    return true;
-  }
-  if (G._wh) G._wh.visible = false;
-  const L = layout(p), SH = shelves();
-  const parts = {
+  const L = layout(p), SH = shelves(); useZ = Math.min(LAY.z1, Math.max(LAY.x1 - 1, ...Object.keys(L.lay).map(k => { const b = layBox(L.items[k], L.lay[k]); return b ? b[3] + .3 : 0; })));
+  const F = glassOn(p), dc = col(cs.door || '#14B8A6'), parts = {
+    wh: sig([p.wh, cs.door, eve, staffOn(p), whUsed(p), whCap(p), tierIx(p), (p.inbox || []).length, S.products.map(x => x.id), helperWorks(p, 'h1'), S.lang, R3.light]),      // v52: always there, next door
+    join: sig([LAY.x1, staffOn(p), dc, eve, R3.light, S.lang]), block: sig([LAY.x1, eve, R3.light]),
     shell: sig([cs.wall, cs.wall2, cs.floor, cs.floor2, r.wall, r.floor, eve, p.skin, R3.light, LAY.size, r.dado, shopTheme(p) && [r.th, themeCorners(p)], glassOn(p) && glassOn(p).fr, r.dado === 'wood' && [cs.w2, cs.w3], feat(p, 'room'), staffOn(p), S.lang, staffOn(p) && cs.door]),
     furn: sig([!!glassOn(p), cs.w1, cs.w2, cs.w3, cs.w4, cs.door, eve, R3.light, L.lay.shelf, L.lay.side, L.lay.counter, evtTheme(p), feat(p, 'room'), dealCorner(p), p.eq.counter, p.eq2.counter, S.lang, ROOM.edit]),
     banner: sig([p.shopName, p.eq.sign, tierOf(p).id, tierIx(p), cs.a1]),
@@ -1494,26 +1455,27 @@ function sync() {
     signs: sig([adsOn(p) && adsActive(p, gameDay(p)).map(a => a.id), adsOn(p) && rvCount(p) > 0 && round1(p.rr || 4), S.lang, L.lay.counter, LAY.x1, R3.light, ROOM.edit]),
     decor: sig([window.TOD_ART && TOD_ART.id, wallLayout(p), p.eq, p.eq2, p.homes, r.items, r.rug, r.rugk, treeTheme(p), aquaDirty(p), cs.w3, feat(p, 'room'), R3.light, document.dir, Object.keys(L.lay).filter(k => !['shelf', 'side', 'counter'].includes(k)).map(k => [k, L.lay[k]]), ROOM.edit]),
   };
+  if (RL) parts.face = sig([!!F, LAY.x1, F && F.aw && col(p.awn || cs.a1), eve]);
   if (ST.on && !glassOn(p)) ST.on = false;
   if (ST.on) parts.street = sig([frontOf(p), frontGoods(p).map(x => [x.id, x.cat, x.lib, x.fig, !!x.img, x.img && photoUrl(x)]), p.awn, cs.a1, cs.wall, p.shopName, eve, LAY.size, R3.light, Object.keys(L.lay).map(k => L.lay[k])]);
-  const B = { street: () => buildStreet(p, cs), shell: () => buildShell(p, cs), furn: () => buildFurniture(p, cs, L), extra: () => buildExtra(p, cs, L), banner: () => buildBanner(p, cs), prod: () => buildProducts(p, L), decor: () => buildDecor(p, cs, L), signs: () => buildSigns(p, L) };
+  const B = { wh: () => buildWh(p, cs), join: () => buildJoin(p, dc), block: () => RL ? RL.block({ RN, scene, x0: LAY.x0, x1: LAY.x1 + .1, eve }) : front3().block({ x1: LAY.x1, eve }), face: () => join().face({ x0: LAY.x0, x1: LAY.x1 + .1, aw: F && F.aw ? col(p.awn || cs.a1) : '' }), street: () => buildStreet(p, cs), shell: () => buildShell(p, cs), furn: () => buildFurniture(p, cs, L), extra: () => buildExtra(p, cs, L), banner: () => buildBanner(p, cs), prod: () => buildProducts(p, L), decor: () => buildDecor(p, cs, L), signs: () => buildSigns(p, L) };
   let changed = false; R3.lastChanged = [];
-  for (const k in parts) if (built[k] !== parts[k]) { R3.lastChanged.push(k); drop(G['_' + k]); G['_' + k] = B[k](); G['_' + k].userData.pk = k; scene.add(G['_' + k]); built[k] = parts[k]; changed = true; }
+  for (const k in parts) if (built[k] !== parts[k]) { R3.lastChanged.push(k); if (G['_' + k] && G['_' + k].userData.live && G['_' + k].userData.live.free) G['_' + k].userData.live.free(); drop(G['_' + k]); G['_' + k] = B[k](); G['_' + k].userData.pk = k; scene.add(G['_' + k]); built[k] = parts[k]; changed = true; }
   scene.background = bgNow();
   const opn = p.open !== false && !ROOM.edit;                 // v18: the shop is closed while the kid arranges it
   G.doorSign.material.map = G._dsOpen === opn && G.doorSign.material.map ? G.doorSign.material.map : (G._dsOpen = opn, doorSignTex(opn)); G.doorSign.material.needsUpdate = true;
-  lightUp(eve ? 'night' : 'day', eve ? 12 : 3, eve ? 9 : 7);
-  if (p.open === false) { hemi.intensity *= .7; sun.intensity *= .6; if (probe) probe.intensity *= .7; }
+  lightUp(eve ? 'night' : ST.on && RL ? 'street' : 'day', eve ? 12 : 3, eve ? 9 : 7); if (RL) { cam.far = 170; scene.fog = eve ? FOGE : FOGD; }
+  if (p.open === false && !WHM) { hemi.intensity *= .7; sun.intensity *= .6; if (probe) probe.intensity *= .7; }
   syncKeeper(p, cs); place(keeper, keeperAt(L)); keeper.visible = true;
   if (changed) { makeGrid(p); RN.shadowMap.needsUpdate = true; }
-  if (G._street) G._street.visible = ST.on; if (G.frBack) G.frBack.visible = !ST.on; if (G.lamps) G.lamps.forEach(l => { l.visible = !ST.on; });
+  G._join.userData.end.visible = !WHM; if (G._street) G._street.visible = ST.on; G._wh.children.forEach(c => { if (c !== G.whTruck && !c.isLight) c.visible = !ST.on; }); if (G.lamps) G.lamps.forEach(l => { l.visible = !ST.on; });
   syncPets(p); syncHelpers(p, L); syncWalkBy(p, false);
   return changed;
 }
 function syncPets(p) {
   const want = new Map(); floorThings(p).filter(f => !f.home && f.d.slot === 'pet').forEach(f => want.set(f.k, f));
   for (const [k, q] of pets) if (!want.has(k) || q.id !== want.get(k).d.id) { drop(q.o); pets.delete(k); }
-  for (const [, q] of pets) { q.o.visible = !ROOM.edit && !WHM && !LGM; if (ROOM.edit) q.path = null; }          // v18: pets wait outside while the kid arranges
+  for (const [, q] of pets) { q.o.visible = !ROOM.edit && !LGM; if (ROOM.edit) q.path = null; }          // v18: pets wait outside while the kid arranges
   for (const [k, f] of want) { if (pets.has(k)) continue; const o = petModel(f.d.id); let st = p.room.pos[k] ? to3(p.room.pos[k]) : DEF3[k]; { const [i, j] = nearFree(...cell(st[0], st[1])); st = [GX0 + (i + .5) * GS, GZ0 + (j + .5) * GS]; } o.position.set(st[0], 0, st[1]); o.visible = !ROOM.edit; scene.add(o); pets.set(k, { o, id: f.d.id, path: null, wait: performance.now() + 800 + Math.random() * 2000, nap: false }); }
 }
 
@@ -1564,7 +1526,7 @@ function placeAnchors() {
     const k = [_b.min.x, _b.min.y, _b.max.x - _b.min.x, _b.max.y - _b.min.y].map(v => Math.round(v * 2) / 2), key = k.join();
     if (a.key !== key) { a.key = key; const s = a.el.style; s.left = k[0] + 'px'; s.top = k[1] + 'px'; s.width = k[2] + 'px'; s.height = k[3] + 'px'; }
     const hid = a.o.visible === false; if (a.el.hidden !== hid) a.el.hidden = hid;
-    _v.set(0, a.oy, 0); a.o.localToWorld(_v); const z = String(10 + Math.max(0, Math.min(45, Math.round(45 - (_v.distanceTo(cam.position) - 8) * 4))) + (a.big ? 0 : 1));   // nearer things are tapped first
+    _v.set(0, a.oy, 0); a.o.localToWorld(_v); const z = String(10 + Math.max(0, Math.min(45, Math.round(45 - (_v.distanceTo(cam.position) - camAt + 6.4) * 4))) + (a.big ? 0 : 1));   // nearer things are tapped first
     if (a.el.style.zIndex !== z) a.el.style.zIndex = z;
   }
 }
@@ -1891,7 +1853,7 @@ function zmMove(e) {
   if (!ZM.ps.has(e.pointerId)) return false; ZM.ps.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (ZM.ps.size !== 2 || !ZM.p0) return false;
   const q = zmPair(), P = ZM.p0; zmSet(P.z * P.d / Math.max(20, q.d));
-  const h = roomEl.clientHeight || 300, wpp = 2 * cam.position.distanceTo(new THREE.Vector3(0, 1.3, 0)) * Math.tan(cam.fov * Math.PI / 360) / h, dx = (q.x - P.x) * wpp, dy = (q.y - P.y) * wpp;
+  const h = roomEl.clientHeight || 300, wpp = 2 * camAt * Math.tan(cam.fov * Math.PI / 360) / h, dx = (q.x - P.x) * wpp, dy = (q.y - P.y) * wpp;
   const r = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0); r.y = 0; r.normalize(); const f = new THREE.Vector3(-r.z, 0, r.x);   // the ground's right and its far side
   ZM.px = P.px - r.x * dx + f.x * dy; ZM.pz = P.pz - r.z * dx + f.z * dy; need = Math.max(need, 2); kick(); return true;
 }
@@ -1913,28 +1875,42 @@ function swMove(e) {
   need = Math.max(need, 2); kick();
 }
 function swUp(e) { zmUp(e); if (LED.drag) { lgArrUp(e); return; } if (SW.id !== e.pointerId) return; SW.id = null; if (SW.moved) yawSave(); }
+let camClear = false, camAt = 14.4, glide = null, camWas = '';
 function frameCam(T) {
   const w = roomEl.clientWidth || 400, h = roomEl.clientHeight || 280; cam.aspect = w / h;
   if (ST.on) {                                             // v43: from the pavement: the whole front, a little from the side
-    const x0 = LAY.x0 - .7, x1 = LAY.x1 + .6, cx = (x0 + x1) / 2, ty = h > w ? 1.7 : 1.62, th = Math.tan(cam.fov * Math.PI / 360), d = Math.max((x1 - x0) / 2 / (th * cam.aspect), h > w ? 0 : 3.05 / th) + 1.2, sw = Math.sin(T * .25) * .25;
-    cam.view = null; cam.position.set(cx - 1.6 + sw, 2.5, -3.3 - d); cam.lookAt(cx, ty, -3.2); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); return;
+    const x0 = LAY.x0 - .7, x1 = LAY.x1 + .6, cx = (x0 + x1) / 2, ty = h > w ? 1.7 : 1.9, lo = STZ.front + .5; let th = Math.tan(Math.PI / 12), d; const need2 = () => Math.max((x1 - x0) / 2 / (th * cam.aspect), h > w ? 0 : 3.05 / th) + .4, sw = Math.sin(T * .25) * .25;
+    for (let f = 30; f <= 62; f += 2) { th = Math.tan(f * Math.PI / 360); cam.fov = f; d = need2(); if (-3.3 - d > lo) break; }      // v52: she stands on the far pavement; an upright phone has to look from further back: then the houses there are left out
+    camClear = -3.3 - d <= lo; cam.view = null; cam.position.set(cx - 1.6 + sw, 2.3, -3.3 - d); cam.lookAt(cx - .2, ty, -3.2); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); return;
   }
-  yawSync(); { const n = Math.max(1, Math.min(5, (T - yawTm) * 40)), d = yawT - yawCur, m = Math.max(Math.abs(d) * (1 - .78 ** n), .015 * n); yawTm = T; yawCur = Math.abs(d) <= m ? yawT : yawCur + Math.sign(d) * m; }
+  cam.fov = 30; camClear = false; yawSync(); { const n = Math.max(1, Math.min(5, (T - yawTm) * 40)), d = yawT - yawCur, m = Math.max(Math.abs(d) * (1 - .78 ** n), .015 * n); yawTm = T; yawCur = Math.abs(d) <= m ? yawT : yawCur + Math.sign(d) * m; }
   // the camera stands still, so the tap areas of still things do not move; the Arrange screen looks from higher up and further back (View: from the side)
   // v19: a bigger room: the camera looks at its middle and stands further back
-  const B = WHM ? WHB : LGM ? LGB : LAY;                // v28: the lounge too                             // v24: the warehouse has its own room
+  const arr = ED.on && edArr(), B = WHM ? WHB : LGM ? LGB : arr || ROOM.edit || w > 700 ? LAY : { x0: LAY.x0, x1: LAY.x1, z0: LAY.z0, z1: useZ };      // v52: on a small screen the empty floor in front may lie off the picture: the things stay big enough to tap
+                // v28: the lounge too                             // v24: the warehouse has its own room
   const ex = B.x1 - 4.4, ez = B.z1 - 3.4, k = 1 + (ex + ez) * .075;
-  const arr = ED.on && edArr(), a = WHM ? -yawCur : yawCur, d = (arr ? 20.5 : 13.5) * k, C0 = arr ? [.15, 1.1, .1] : WHM ? [.3, 1.5, -.3] : [-.3, 1.5, -.3], C = [C0[0] + ex / 2, C0[1], C0[2] + ez / 2], hh = (arr ? 6.2 * 20.5 / 13.5 : 5) * k;   // v34: Arrange turns like the shop; the warehouse is seen from the other side (it lies left of the shop)
+  const a = WHM ? -yawCur : yawCur, d = (arr ? 20.5 : 13.5) * k, C0 = arr ? [.15, 1.1, .1] : WHM ? [.3, 1.5, -.3] : [-.3, 1.5, -.3], OX = WHM ? WHX : 0, OZ = WHM ? WHZ : 0, C = [C0[0] + ex / 2 + OX, C0[1], C0[2] + ez / 2 + OZ], hh = (arr ? 6.2 * 20.5 / 13.5 : 5) * k;   // v34: Arrange turns like the shop; the warehouse is seen from the other side (it lies left of the shop)
   cam.view = null; cam.position.set(C[0] + Math.sin(a) * d, C[1] + hh, C[2] + Math.cos(a) * d); cam.lookAt(C[0], C[1], C[2]); cam.updateProjectionMatrix();
   const strip = document.body.classList.contains('aron') && h >= window.innerHeight - 2 ? Math.min(.3, 104 / h) : 0;          // v42: while arranging sideways the room stands above the box strip
   // v23: a wide screen (phone sideways) showed only part of a big room: step back until the whole floor and the walls fit
-  const V = new THREE.Vector3(), pts = [[B.x0 - .25, -.6, B.z1 + .25], [B.x1 + .25, -.6, B.z1 + .25], [B.x1 + .25, -.6, B.z0], [B.x0, 4.6, B.z0], [B.x1, 4.6, B.z0], [B.x0, 4.6, B.z1]];
+  const V = new THREE.Vector3(), pts = [[B.x0 - .25, -.6, B.z1 + .25], [B.x1 + .25, -.6, B.z1 + .25], [B.x1 + .25, -.6, B.z0], [B.x0, 4.6, B.z0], [B.x1, 4.6, B.z0], [B.x0, 4.6, WHM || LGM ? B.z1 : 3.4]].map(q => [q[0] + OX, q[1], q[2] + OZ]);
   const off = () => Math.max(...pts.map(q => { V.set(q[0], q[1], q[2]).project(cam); return Math.max(Math.abs(V.x) / .97, Math.abs(V.y) / (.96 - strip)); }));
   cam.updateMatrixWorld();
   for (let m = 1.04, i = 0; i < 20 && off() > 1; i++, m += .04) { cam.position.set(C[0] + Math.sin(a) * d * m, C[1] + hh * m, C[2] + Math.cos(a) * d * m); cam.lookAt(C[0], C[1], C[2]); cam.updateMatrixWorld(); }
   // v34: zoom in (pinch, the wheel or the + - buttons) and move around a zoomed room with two fingers
   if (strip) cam.setViewOffset(w, h, 0, Math.round(strip * h * .42), w, h);
-  if (ZM.z < .999) { zmClamp(B); const X = C[0] + ZM.px, Z = C[2] + ZM.pz; cam.position.set(X + (cam.position.x - C[0]) * ZM.z, C[1] + (cam.position.y - C[1]) * ZM.z, Z + (cam.position.z - C[2]) * ZM.z); cam.lookAt(X, C[1], Z); cam.updateMatrixWorld(); }
+  if (ZM.z < .999) { zmClamp(WHM || LGM ? B : LAY); const X = C[0] + ZM.px, Z = C[2] + ZM.pz; cam.position.set(X + (cam.position.x - C[0]) * ZM.z, C[1] + (cam.position.y - C[1]) * ZM.z, Z + (cam.position.z - C[2]) * ZM.z); cam.lookAt(X, C[1], Z); cam.updateMatrixWorld(); }
+  camAt = cam.position.distanceTo(_v.set(C[0], C[1], C[2]));
+  /* v52: the shop and the warehouse are one building: the camera flies from one to the other */
+  const k2 = yawRoom(); if (camWas !== k2) { glide = !reduce() && !ED.on && CAMP.k && camWas && ((camWas === 'shop' && k2 === 'wh') || (camWas === 'wh' && k2 === 'shop')) ? { t: T, p: CAMP.p.clone(), q: CAMP.q.clone() } : null; camWas = k2; }
+  if (glide) { const u = (T - glide.t) / 1.1; if (u >= 1 || u < 0) glide = null; else { const e = u * u * (3 - 2 * u); cam.position.lerpVectors(glide.p, cam.position, e); _q.copy(cam.quaternion); cam.quaternion.slerpQuaternions(glide.q, _q, e); cam.updateMatrixWorld(); need = Math.max(need, 1); } }
+  else { CAMP.p.copy(cam.position); CAMP.q.copy(cam.quaternion); CAMP.k = 1; }
+}
+/* the sun stands over whatever is on the screen, so its shadows stay fine there */
+const CAMP = { p: new THREE.Vector3(), q: new THREE.Quaternion(), k: 0 }, _q = new THREE.Quaternion(); let sunKey = '';
+function sunAt() {
+  const k = LGM ? 'lg' + !!RL : ST.on ? 'st' : (WHM ? 'wh' : 'shop') + LAY.x1 + !!RL; if (k === sunKey + '') return; sunKey = k; const d = ST.on ? [-8, 9, -13] : RL ? [-9, 12, 8] : [-9, 7, 4], c = LGM ? [0, 0] : ST.on ? [0, -6] : WHM ? [WHX + 1, WHZ - .5] : [LAY.x1 / 2 - 2, 2.2], q = sun.shadow.camera, w = (RL ? 11 : 8) + (ST.on ? 3 : 0) + (LGM || WHM ? 0 : 1.2);
+  sun.position.set(c[0] + d[0], d[1], c[1] + d[2]); sun.target.position.set(c[0], 0, c[1]); if (!sun.target.parent) scene.add(sun.target); sun.target.updateMatrixWorld(); if (LGM) sun.position.set(-9, 7, 4); lampL.position.set(WHM ? WHX : -.8, 4.1, WHM ? WHZ - .8 : -1.3); sun.shadow.normalBias = RL ? ST.on ? .07 : .02 : 0; Object.assign(q, { left: -w, right: w, top: w, bottom: -w, far: 44 }); q.updateProjectionMatrix(); RN.shadowMap.needsUpdate = true;
 }
 function animWorld(now, T) {
   const K = keeper && keeper.userData;
@@ -1945,7 +1921,6 @@ function animWorld(now, T) {
     blink(K, T, 0); }
   if (G.vip && G.vip.visible) { const V = G.vip.userData; V.body.position.y = Math.max(0, Math.sin(T * 3.2)) * .1; blink(V, T, 2); }
   [...helpers.values()].forEach((o, i) => { const U = o.userData; if (o.visible && U.body) { U.body.position.y = Math.sin(T * 2 + i * 1.7) * .02; if (U.head) U.head.rotation.y = Math.sin(T * .5 + i) * .2; blink(U, T, 3 + i); } });
-  if (G.whHelper && WHM) { const U = G.whHelper.userData; if (U.body) U.body.position.y = Math.abs(Math.sin(T * 3)) * .04; }
   if (G.fish) G.fish.forEach(f => { const p = T * .6 + f.userData.o; f.position.set(Math.sin(p) * .55, 1.1 + Math.sin(p * 2) * .12, Math.cos(p) * .15); f.rotation.y = Math.cos(p) > 0 ? 0 : Math.PI; });
   if (G.parrot) { const tk = !!roomEl.querySelector('.pswing.talk'); G.parrot.rotation.z = Math.sin(T * 1.6) * .06 * (tk ? 2 : 1); G.parrot.userData.S.talk = tk; }
   if (G.tree && G.tree.userData.bulbs) { const B = G.tree.userData.bulbs; B.cols.forEach((c, i) => B.im.setColorAt(i, ((T * 2 + i) | 0) % 3 ? c : B.dim)); B.im.instanceColor.needsUpdate = true; }
@@ -1975,15 +1950,15 @@ document.addEventListener('click', () => R3.hold(250), true);   // after a tap t
 function loop(now) {
   raf = 0; if (!R3.on || !roomEl || !roomEl.isConnected || !visible) return;
   if (now < holdT) { setTimeout(kick, holdT - now + 5); return; }
-  const busy = !reduce() && ((G.kp && G.kp.length) || people.size || pets.size || G.coins || roomEl.classList.contains('dopen') || Math.abs((G.doorA || 0) - .5) < .49 || SARA.cur || SARA.q.length || crewAdam.on || MATE.cur || MATE.q.length || SARA.door > 0 || WT.cur || (WHM && WT.q.length) || (LGM && (diners.size || (SCO && SCO.busy()) || LGD.a > 0 || LGW || (PARTY3 && PARTY3.X.on) || camMoving())) || yawMoving() || (ST.on && !R3.light));
+  const busy = !reduce() && ((G.kp && G.kp.length) || people.size || pets.size || G.coins || roomEl.classList.contains('dopen') || Math.abs((G.doorA || 0) - .5) < .49 || SARA.cur || SARA.q.length || crewAdam.on || MATE.cur || MATE.q.length || SARA.door > .01 || WT.cur || (WHM && WT.q.length) || (LGM && (diners.size || (SCO && SCO.busy()) || LGD.a > 0 || LGW || (PARTY3 && PARTY3.X.on) || camMoving())) || yawMoving() || (ST.on && !R3.light));
   const moving = busy || (!reduce() && !ED.on && !!(keeper || G.fish || G.tree || ST.ps.length));      // idle life: the keeper blinks, the fish swim (fewer pictures a second)
   const gap = RL ? (busy ? 14 : 30) : busy ? (R3.light ? 40 : 31) : 66;
   if (moving && now - fpsT < gap && need <= 0) { raf = requestAnimationFrame(loop); return; }
   const real = Math.min(1, (now - clock.prev) / 1000), dt = Math.min(.1, real); clock.prev = now;
   if (busy && lastT && now - lastT < 400) slow(now - lastT); lastT = busy ? now : 0; if (!RN || !R3.on) return;
   fpsT = now; clock.t += dt; const T = clock.t;
-  frameCam(T); camNear(dt); animParty(T); animWorld(now, T); animKids(T); animPeople(now, T, real); animPets(now, dt, T); animSara(now, T); animAdam(T); animMate(now, T); animWh(now, T); animDiners(now, T, real); animWalkBy(dt, T);
-  stepPeople(Math.min(.3, real), cam); stepPets(dt); if (RL) RL.draw(dt); else RN.render(scene, cam); placeAnchors(); if (ED.on) edTagPlace(); need--; R3.frames = (R3.frames || 0) + 1;
+  frameCam(T); camNear(dt); animParty(T); animWorld(now, T); animKids(T); animPeople(now, T, real); animPets(now, dt, T); animSara(now, T, real); animAdam(T); animMate(now, T); animWh(now, T); animDiners(now, T, real); animWalkBy(dt, T);
+  stepPeople(Math.min(.3, real), cam); stepPets(dt); sunAt(); { const c = !LGM && G._block && G._block.userData.live; if (c) { c.look(ST.on, camClear); if (ST.on && c.mirror) c.mirror(cam, [G._shell, G._furn, G._face, G._street, G._join, G._wh]); } } if (RL) RL.draw(dt, LGM); else RN.render(scene, cam); placeAnchors(); if (ED.on) edTagPlace(); need--; R3.frames = (R3.frames || 0) + 1;
   if (moving || need > 0) raf = requestAnimationFrame(loop);
 }
 
@@ -2259,7 +2234,7 @@ R3.party = () => { const X = PARTY3 ? PARTY3.X : { ppl: [], fl: [], bl: [] }, ba
   X.ppl.forEach((q, i) => { const { x, z } = q.o.position; if (x < -3.8 || z < -2.8 || z > 3 || LG_T3.some(t => !lgOff(t) && Math.hypot(t[0] - x, t[1] - z) < .75) || (z < -1.75 && x < .4)) bad.push([i, +x.toFixed(2), +z.toFixed(2)]); });
   return { on: !!X.on, ppl: X.ppl.length, candles: X.fl.length, flames: X.fl.filter(f => f.visible).length, bal: X.bl.length, conf: !!(X.im && X.im.visible), dim: +(X.dim || 0).toFixed(2), cam: +PCF.toFixed(2), pcam: +PNF.toFixed(2), light: R3.light, bad }; };
 R3.realState = () => RL ? Object.assign({ on: true, k: realK }, RL.stats()) : { on: false, want: R3.real, fail: !!R3.realFail };
-R3.state = () => ({ real: R3.real, frames: R3.frames || 0, lgX1: LGB.x1, lgTabsN: (G.lgTabs || []).length, on: R3.on, light: R3.light, calls: RN ? RN.info.render.calls : 0, tris: RN ? RN.info.render.triangles : 0, parts: Object.keys(built), people: people.size, pets: pets.size, anchors: anchors.length, wh: WHM, lg: LGM, diners: [...diners.values()].map(d => ({ ph: d.ph, n: d.ps.length, vis: d.ps.filter(o => o.visible).length })), lgBuilt: !!(G._lg && G._lg.visible), lgStaff: [...lgStaff3.keys()].filter(k => lgStaff3.get(k).visible), lgW: !!LGW, lgTabs: G.lgTabs ? G.lgTabs.length : 0, whBuilt: !!(G._wh && G._wh.visible), helpers: [...helpers.keys()].filter(k => helpers.get(k).visible), whDoor: !!G.whDoor, whFlip: G._wh ? G._wh.scale.x : null, peek: G.whPeek ? G.whPeek.visible : null, sdLeaf: G.whSdLeaf ? +G.whSdLeaf.rotation.y.toFixed(2) : null, whHelperVis: !!(G.whHelper && G.whHelper.visible), lgParty: !!G.lgParty, lgPfin: G.lgPfin || null, lgFun: (G.lgFl || []).filter(o => o.userData.fun).length });   // v34
+R3.state = () => ({ real: R3.real, frames: R3.frames || 0, lgX1: LGB.x1, lgTabsN: (G.lgTabs || []).length, on: R3.on, light: R3.light, calls: RN ? RN.info.render.calls : 0, tris: RN ? RN.info.render.triangles : 0, parts: Object.keys(built), people: people.size, pets: pets.size, anchors: anchors.length, wh: WHM, lg: LGM, diners: [...diners.values()].map(d => ({ ph: d.ph, n: d.ps.length, vis: d.ps.filter(o => o.visible).length })), lgBuilt: !!(G._lg && G._lg.visible), lgStaff: [...lgStaff3.keys()].filter(k => lgStaff3.get(k).visible), lgW: !!LGW, lgTabs: G.lgTabs ? G.lgTabs.length : 0, whBuilt: WHM && !!(G._wh && G._wh.visible), helpers: [...helpers.keys()].filter(k => helpers.get(k).visible), whDoor: !!G.whDoor, whFlip: G._wh ? G._wh.scale.x : null, lgParty: !!G.lgParty, lgPfin: G.lgPfin || null, lgFun: (G.lgFl || []).filter(o => o.userData.fun).length });   // v34
 R3.pref = pref;
 /* tell room.js we are here: draw the shop again, now in 3D */
 R3.ready = true;

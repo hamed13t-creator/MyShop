@@ -1,7 +1,8 @@
 /* MyShop v43: the glass front of the shop and the lounge, the street outside, the look from the street (sign, awning, window display) and the curtains and blinds.
    makeFront(K) gets room3d.js's drawing kit; front.js keeps the choices and the buttons. */
+import { city, Z, ZEB } from './cityplan.js';
 export function makeFront(K) {
-  const { THREE, geo, grp, add, part, own, M, GLOW, RB, SPH, CYL, tex, plane, shade, signPlane, STAR, light, look, kit, RLn } = K;
+  const { THREE, geo, grp, add, part, own, M, GLOW, RB, SPH, CYL, tex, plane, shade, signPlane, STAR, light, look, kit, RLn, bake } = K;
   const DS = THREE.DoubleSide, keep = m => { m.userData.keep = true; return own(m); };
   const pane = (w, h, mat, x, y, z, g) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.geometry.userData.own = true; m.position.set(x, y, z); g.add(m); return m; };
   const glassM = o => RLn() ? RLn().glassMat(o) : keep(new THREE.MeshStandardMaterial({ color: '#CFEFFF', roughness: .05, metalness: .1, transparent: true, opacity: o == null ? .16 : o, depthWrite: false, side: DS }));
@@ -30,30 +31,37 @@ export function makeFront(K) {
   }
   const BX = (w, h, d) => geo('fbx' + [w, h, d].map(v => v.toFixed(3)).join(), () => new THREE.BoxGeometry(w, h, d));        // plain boxes: the street has many small parts, and nobody sees their edges
   /* the pavement, the road, the houses, trees, lamps and cars; local axes: x along the street, the shop side at z = z0, the road further back */
-  function street(g, x0, x1, z0, eve, o) {
-    o = o || {}; const W = x1 - x0, cx = (x0 + x1) / 2, S = grp(0, 0, 0, g), low = light(), back = part(grp(0, 0, 0, S));      // back: hidden while the kid looks from over the road
-    add(BX(W, .5, 2.3, .1), M(eve ? '#7C7F92' : '#D9D2C5'), cx, -.27, z0 - 1.15, S);
-    if (!low) for (let x = x0 + .6; x < x1; x += 1.1) add(BX(.03, .01, 2.2, .005), M(eve ? '#666A80' : '#BDB5A6'), x, -.012, z0 - 1.15, S);
-    add(BX(W, .4, 3, .06), M(eve ? '#434A6E' : '#6B7280'), cx, -.34, z0 - 3.8, S);
-    for (let x = x0 + .7; x < x1 - .5; x += 1.7) if (o.zebra == null || Math.abs(x - o.zebra) > 1.15) add(BX(.8, .02, .12, .01), M('#F8FAFC'), x, -.13, z0 - 3.8, S);
-    add(BX(W, .5, .9, .05), M(eve ? '#7C7F92' : '#D9D2C5'), cx, -.27, z0 - 5.7, S);
-    if (!low) look.houses(grp(x0, -.02, z0 - 6.05, back), W, eve, o.k || 0);
-    else { const H = houses(W, eve, o.k || 0), m = keep(new THREE.MeshBasicMaterial({ map: H.t, transparent: true, side: DS })); pane(W, H.h, m, cx, H.h / 2, z0 - 6.05, back); }
-    const inner = x => x > x0 + 1.1 && x < x1 - 1.1 ? back : S;             // the middle ones would hide the window from over the road
-    const RL = RLn(); if (RL) { kit('Manhole', S, { x: cx + .6, y: -.133, z: z0 - 3.2 }); [x0 + 1.2, x1 - 1.4].forEach(x => kit('Drain', S, { x, y: -.13, z: z0 - 2.45 })); kit('Bin', S, { x: x0 + 1.9, y: -.02, z: z0 - 2.0 }); kit('Hydrant', S, { x: x1 - 2.0, y: -.02, z: z0 - 5.5 }); }      // v50
-    const tree = x => { if (RL) { kit(Math.round(x * 10) % 2 ? 'TreeB' : 'TreeA', inner(x), { x, y: -.012, z: z0 - 2.0, s: 1.35, ry: x * 2.3 }); return; } const t = grp(x, 0, z0 - 2.0, inner(x)), c = M(eve ? '#2B7048' : '#4CB55C'); add(CYL(.08, .1, 1.1, 8), M('#7A4A2A'), 0, .55, 0, t); (low ? [[0, 1.6, 0, .55]] : [[0, 1.62, 0, .5], [.34, 1.4, .08, .34], [-.33, 1.42, -.06, .36], [.05, 1.32, .32, .3], [-.05, 1.4, -.32, .32], [.18, 1.95, .05, .32], [-.2, 1.9, .08, .27]]).forEach(([a, b, c2, r], i) => add(SPH(r, low ? 8 : 12, low ? 6 : 8), i % 3 === 2 ? M(eve ? '#34845A' : '#6BCB6E') : c, a, b, c2, t)); add(CYL(.34, .3, .18, 14), M('#8A5527'), 0, .09, 0, t); };
-    const lamp = x => { if (RL) { kit('Lamp', inner(x), { x, y: -.02, z: z0 - 2.05 }); return; } const t = grp(x, 0, z0 - 2.05, inner(x)); add(CYL(.04, .06, 2.6, 8), M('#334155'), 0, 1.3, 0, t); add(SPH(.17, 12, 10), eve ? GLOW('#FFD98A') : M('#FFF7E0'), 0, 2.7, 0, t); };
-    const stripe = x => { for (let i = 0; i < 5; i++) add(BX(1.3, .02, .3, .01), M(eve ? '#C9CEDD' : '#F8FAFC'), x, -.128, z0 - 2.62 - i * .56, S); };   // a zebra crossing
-    const bench = x => { if (RL) { kit('Bench', S, { x, y: -.02, z: z0 - 1.95 }); return; } const b = grp(x, 0, z0 - 1.95, S), c = M('#A9744A'), l = M('#334155'); [-.45, .45].forEach(a => add(BX(.07, .4, .36, .02), l, a, .2, 0, b)); add(BX(1.2, .07, .42, .02), c, 0, .42, 0, b); add(BX(1.2, .3, .06, .02), c, 0, .7, -.2, b); };
-    const flowers = x => { const b = grp(x, 0, z0 - 5.55, S); if (RL) { kit('Planter', b, { sx: 1.3, sy: .75 }); for (let i = 0; i < 5; i++) kit(i % 2 ? 'Bush' : 'Flowers', b, { x: -.48 + i * .24, y: .29, s: i % 2 ? .75 : 1, ry: i * 2, tint: { fl: ['#FFD166', '#E58BA0', '#F7F3EA'][i % 3] } }); return; } add(BX(1.3, .26, .36, .05), M('#8A5527'), 0, .1, 0, b); for (let i = 0; i < (low ? 3 : 5); i++) { add(SPH(.13, 8, 6), M(eve ? '#2B7048' : '#40916C'), -.48 + i * .24, .28, 0, b); add(SPH(.07, 8, 6), M(['#FFD166', '#F4A3B5', '#FFFFFF'][i % 3]), -.48 + i * .24, .4, .04, b); } };
+  function street(g, x0, x1, z0, eve, o) {                 // o.p: how deep our pavement, the road and the far pavement are
+    o = o || {}; const [pn, pr, pf] = o.p || [2.3, 3, .9], kn = z0 - pn, md = kn - pr / 2, kf = kn - pr, hz = kf - pf + .15, W = x1 - x0, cx = (x0 + x1) / 2, S = grp(0, 0, 0, g), low = light(), back = part(grp(0, 0, 0, S));      // back: hidden while the kid looks from over the road
+    add(BX(W, .5, pn, .1), M(eve ? '#7C7F92' : '#D9D2C5'), cx, -.27, z0 - pn / 2, S);
+    if (!low) for (let x = x0 + .6; x < x1; x += 1.1) add(BX(.03, .01, pn - .1, .005), M(eve ? '#666A80' : '#BDB5A6'), x, -.012, z0 - pn / 2, S);
+    add(BX(W, .4, pr, .06), M(eve ? '#434A6E' : '#6B7280'), cx, -.34, md, S);
+    for (let x = x0 + .7; x < x1 - .5; x += 1.7) if (o.zebra == null || Math.abs(x - o.zebra) > 1.15) add(BX(.8, .02, .12, .01), M('#F8FAFC'), x, -.13, md, S);
+    add(BX(W, .5, pf, .05), M(eve ? '#7C7F92' : '#D9D2C5'), cx, -.27, kf - pf / 2, S);
+    if (!low) look.houses(grp(x0, -.02, hz, back), W, eve, o.k || 0);
+    else { const H = houses(W, eve, o.k || 0), m = keep(new THREE.MeshBasicMaterial({ map: H.t, transparent: true, side: DS })); pane(W, H.h, m, cx, H.h / 2, hz, back); }
+    const inner = x => x > (o.in0 == null ? x0 + 1.1 : o.in0) && x < (o.in1 == null ? x1 - 1.1 : o.in1) ? back : S;             // the middle ones would hide the window from over the road
+    const RL = RLn(); if (RL) { kit('Manhole', S, { x: cx + .6, y: -.133, z: md + .6 }); [x0 + 1.2, x1 - 1.4].forEach(x => kit('Drain', S, { x, y: -.13, z: kn - .15 })); kit('Bin', S, { x: x0 + 1.9, y: -.02, z: kn + .3 }); kit('Hydrant', S, { x: x1 - 2.0, y: -.02, z: kf - .2 }); }      // v50
+    const tree = x => { if (RL) { kit(Math.round(x * 10) % 2 ? 'TreeB' : 'TreeA', inner(x), { x, y: -.012, z: kn + .3, s: 1.35, ry: x * 2.3 }); return; } const t = grp(x, 0, kn + .3, inner(x)), c = M(eve ? '#2B7048' : '#4CB55C'); add(CYL(.08, .1, 1.1, 8), M('#7A4A2A'), 0, .55, 0, t); (low ? [[0, 1.6, 0, .55]] : [[0, 1.62, 0, .5], [.34, 1.4, .08, .34], [-.33, 1.42, -.06, .36], [.05, 1.32, .32, .3], [-.05, 1.4, -.32, .32], [.18, 1.95, .05, .32], [-.2, 1.9, .08, .27]]).forEach(([a, b, c2, r], i) => add(SPH(r, low ? 8 : 12, low ? 6 : 8), i % 3 === 2 ? M(eve ? '#34845A' : '#6BCB6E') : c, a, b, c2, t)); add(CYL(.34, .3, .18, 14), M('#8A5527'), 0, .09, 0, t); };
+    const lamp = x => { if (RL) { kit('Lamp', inner(x), { x, y: -.02, z: kn + .25 }); return; } const t = grp(x, 0, kn + .25, inner(x)); add(CYL(.04, .06, 2.6, 8), M('#334155'), 0, 1.3, 0, t); add(SPH(.17, 12, 10), eve ? GLOW('#FFD98A') : M('#FFF7E0'), 0, 2.7, 0, t); };
+    const stripe = x => { for (let i = 0; i < Math.round(pr / .58); i++) add(BX(1.3, .02, .3, .01), M(eve ? '#C9CEDD' : '#F8FAFC'), x, -.128, kn - .32 - i * .56, S); };   // a zebra crossing
+    const bench = x => { if (RL) { kit('Bench', S, { x, y: -.02, z: kn + .35 }); return; } const b = grp(x, 0, kn + .35, S), c = M('#A9744A'), l = M('#334155'); [-.45, .45].forEach(a => add(BX(.07, .4, .36, .02), l, a, .2, 0, b)); add(BX(1.2, .07, .42, .02), c, 0, .42, 0, b); add(BX(1.2, .3, .06, .02), c, 0, .7, -.2, b); };
+    const flowers = x => { const b = grp(x, 0, kf - .25, S); if (RL) { kit('Planter', b, { sx: 1.3, sy: .75 }); for (let i = 0; i < 5; i++) kit(i % 2 ? 'Bush' : 'Flowers', b, { x: -.48 + i * .24, y: .29, s: i % 2 ? .75 : 1, ry: i * 2, tint: { fl: ['#FFD166', '#E58BA0', '#F7F3EA'][i % 3] } }); return; } add(BX(1.3, .26, .36, .05), M('#8A5527'), 0, .1, 0, b); for (let i = 0; i < (low ? 3 : 5); i++) { add(SPH(.13, 8, 6), M(eve ? '#2B7048' : '#40916C'), -.48 + i * .24, .28, 0, b); add(SPH(.07, 8, 6), M(['#FFD166', '#F4A3B5', '#FFFFFF'][i % 3]), -.48 + i * .24, .4, .04, b); } };
     if (o.zebra != null) stripe(o.zebra); if (!low) { (o.benches || []).forEach(bench); (o.flowers || []).forEach(flowers); }
     (o.trees || []).forEach(tree); (o.lamps || []).forEach(lamp);
-    (o.cars || []).forEach(([x, c]) => { car(back, c, eve).position.set(x, 0, z0 - 3.4); });
     return back;
   }
   const car = (g, c, eve) => { if (!light()) { const q = grp(0, 0, 0, g); look.car(q, c); return q; } const k = grp(0, 0, 0, g); add(RB(2, .5, .9, .16), M(c), 0, .3, 0, k); add(RB(1.15, .45, .8, .16), M(c), -.05, .72, 0, k); add(RB(1.0, .3, .82, .06), M(eve ? '#FFE9B0' : '#BFE8FF'), -.05, .74, 0, k); [-.6, .6].forEach(a => { const w = add(CYL(.2, .2, .94, 16), M('#1F2433'), a, .05, 0, k); w.rotation.x = Math.PI / 2; }); [-.3, .3].forEach(a => add(SPH(.08, 8, 6), eve ? GLOW('#FFF3B0') : M('#FFF7E0'), .98, .3, a, k)); return k; };
   const AR = 3.12;                                        // the glass ends here; the wall goes on above it (shelf sign, clock, posters)
 
+  /* v52: the street of the shop and the warehouse in the usual looks (Realistic: city.js), with cars that drive. o: { x1: the shop's right side, eve } */
+  function block(o) {
+    const g = grp(), x0 = -19, x1 = o.x1 + 7, low = light(), eve = o.eve, G = M(eve ? '#2B5A3E' : '#A9D18E'), P = M(eve ? '#7C7F92' : '#D9D2C5'), back = street(g, x0, x1, Z.shop, eve, { k: 1, p: [Z.shop - Z.kerbN, Z.kerbN - Z.kerbF, 2.6], zebra: ZEB, trees: [-17.8, -9.8, -4.1, 7.6, x1 - 1], lamps: [-16.2, -7, -.7, 9], benches: [-1.8], flowers: [-14.5, -9, -2.4, 6.5], in0: -5, in1: o.x1 + 1 });
+    add(BX(o.x1 + 22, .3, 3), P, (o.x1 + 3 - 19) / 2, -.17, 8.9, g); add(BX(x1 + 19, .3, 4), G, (x1 - 19) / 2, -.2, 12.2, g); add(BX(3, .3, 11.2), P, o.x1 + 1.75, -.17, 1.95, g); add(BX(x1 - o.x1 - 3.2, .3, 14), G, (x1 + o.x1 + 3.2) / 2, -.19, 3.4, g); add(BX(3.6, .3, 14), G, -17.2, -.19, 3.4, g);      // the way round the building, grass beside it
+    for (let i = 0; i < (low ? 7 : 15); i++) add(SPH(.34 + i % 3 * .05, 8, 6), M(eve ? '#2B7048' : i % 2 ? '#4CB55C' : '#3E9E53'), -16 + i * (low ? 3.6 : 1.7), .18, 10.7 + i % 2 * .2, g);
+    const T = city(true), C = T.cars.map(c => { const q = part(grp(0, 0, 0, g)); car(q, c.c || '#FFC629', eve); return [c, q]; }), step = dt => { T.step(dt); C.forEach(([c, q]) => { q.position.set(c.x, -.02, c.z); q.rotation.y = c.yaw; const e = Math.min(1, Math.min(c.x - x0 - 1.2, x1 - 1.2 - c.x) / .8); q.visible = e > .02; q.scale.setScalar(Math.max(.02, e)); }); };
+    for (let i = 0; i < 90; i++) T.step(1 / 30); step(1 / 30); g.userData.live = { T, step, look(street, clear) { back.visible = !clear; } }; return bake(g);
+  }
   /* the shop: the back wall as one big window with the door in it (inside view) */
   function shopWall(g, o) {                               // o: { W, cx, x1, wall, wb, eve, fr }
     const { W, cx, x1, wall, wb, eve, fr } = o;
@@ -62,7 +70,6 @@ export function makeFront(K) {
     add(RB(.4, 4.6, .4, .15), M(wall), -4.3, 2.3, -3.3, g); add(RB(.22, 4.6, .4, .1), M(wall), x1 + .15, 2.3, -3.3, g);
     const k = grp(0, 0, -3.2, g); glaze(k, -4.05, 2.5, .42, AR, 1.35, fr); if (x1 > 4.6) glaze(k, 4.1, x1 + .05, .42, AR, 1.35, fr);
     add(RB(1.5, .06, .5, .02), M('#CFC6B8'), 3.3, -.01, -3.3, g);
-    return street(g, -4.6, x1 + .4, -3.55, eve, { cars: [[-1.3, '#E63946'], [Math.min(x1 - 1.2, 3.4), '#2A9D8F']], trees: [-4.1, 2.0], lamps: [Math.min(x1 - .3, 5.6), -.7] });
   }
   function glassDoor(door, c) {
     const F = M(c); [-.6, .6].forEach(x => add(RB(.1, 2.6, .12, .03), F, x, 1.3, 0, door)); [[2.53, .14], [.12, .24], [1.2, .08]].forEach(([y, h]) => add(RB(1.3, h, .12, .03), F, 0, y, 0, door));
@@ -72,11 +79,10 @@ export function makeFront(K) {
   function outside(g, o) {                                // o: { x0, x1, z0, z1, wall, eve, name, sign, aw, goods: [draw(group)], block(x) }
     const { x0, x1, z0, z1, wall, eve } = o, W = x1 - x0, cx = (x0 + x1) / 2;
     add(RB(W + .5, 4.6, .2, .05), M(shade(wall, .97)), cx, 2.3, z1 + .3, g); add(RB(.2, 4.6, z1 - z0, .05), M(shade(wall, .92)), x1 + .3, 2.3, (z0 + z1) / 2, g);
-    if (!light()) look.facade(g, { W: W + .5, cx, y: AR, h: 4.6, z: -3.52, wall, trim: '#FFF7EA' });                                // v46.2: bricks, a cornice and corner stones
-    const RL = RLn(); if (RL) { for (let i = 0; i < 12; i++) kit('Gutter', g, { x: x0 - .2 + (i + .5) * (W + .4) / 12, y: 4.62, z: -3.5, ry: Math.PI, sx: (W + .4) / 12 }); [x0 - .12, x1 + .16].forEach(x => { for (let i = 0; i < 4; i++) kit('Downpipe', g, { x, y: i * 1.15, z: -3.5, ry: Math.PI, sy: 1.15 }); }); [-1.6, 0, 1.6].forEach(x => kit('WallLamp', g, { x: cx - .1 + x, y: 4.34, z: -3.55, ry: Math.PI })); kit('AcUnit', g, { x: x1 + .4, y: 3.2, z: .4, ry: Math.PI / 2 }); kit('Vent', g, { x: x1 + .4, y: 2.2, z: -1.6, ry: Math.PI / 2 }); kit('Aboard', g, { x: 2.0, z: -4.3, ry: .3 }); }
-    if (o.aw && RL) { const n = 16, w = (W + .3) / n; for (let i = 0; i < n; i++) kit('AwningCloth', g, { x: cx - .1 + (i - n / 2 + .5) * w, y: 3.12, z: -3.52, sx: w, ry: Math.PI, tint: { a: i % 2 ? '#F6F1E6' : o.aw } }); } else if (o.aw) { const aw = grp(cx - .1, 3.1, -3.52, g), n = 16, w = (W + .3) / n; for (let i = 0; i < n; i++) { const c = M(i % 2 ? '#FFFFFF' : o.aw), x = (i - n / 2 + .5) * w, a = add(RB(w + .01, .04, 1.0, .01), c, x, -.14, -.42, aw); a.rotation.x = -.42; const f = add(CYL(w / 2, w / 2, .04, 28), c, x, -.335, -.875, aw); f.scale.z = .62; f.rotation.x = Math.PI / 2; } }
-    signPlane(g, 4.4, .8, '★ ' + o.name + ' ★', o.sign, '#FFFFFF', cx - .1, 3.8, -3.6).rotation.y = Math.PI;
-    if (eve) [-1, 1].forEach(s => { const q = new THREE.PointLight('#FFD8A0', 34, 11, 1.3); q.position.set(cx + s * W * .27, 3.0, -.5); g.add(q); const q2 = new THREE.PointLight('#FFE3B0', 16, 8, 1.3); q2.position.set(cx + s * W * .27, 2.4, -6.4); g.add(q2); });
+    if (!RLn()) { if (!light()) look.facade(g, { W: W + .5, cx, y: AR, h: 4.6, z: -3.52, wall, trim: '#FFF7EA' });                 // v46.2: bricks, a cornice and corner stones (Realistic: join3d.js draws the front)
+      if (o.aw) { const aw = grp(cx - .1, 3.1, -3.52, g), n = 16, w = (W + .3) / n; for (let i = 0; i < n; i++) { const c = M(i % 2 ? '#FFFFFF' : o.aw), x = (i - n / 2 + .5) * w, a = add(RB(w + .01, .04, 1.0, .01), c, x, -.14, -.42, aw); a.rotation.x = -.42; const f = add(CYL(w / 2, w / 2, .04, 28), c, x, -.335, -.875, aw); f.scale.z = .62; f.rotation.x = Math.PI / 2; } } }
+    signPlane(g, 4.4, .8, '★ ' + o.name + ' ★', o.sign, '#FFFFFF', cx - .1, RLn() ? 3.95 : 3.8, RLn() ? -3.78 : -3.6).rotation.y = Math.PI;
+    if (eve) [-1, 1].forEach(s => { const q = new THREE.PointLight('#FFD8A0', RLn() ? 16 : 34, 11, 1.3); q.position.set(cx + s * W * .27, 3.0, -.5); g.add(q); const q2 = new THREE.PointLight('#FFE3B0', RLn() ? 5 : 16, 8, 1.3); q2.position.set(cx + s * W * .27, RLn() ? 4.6 : 2.4, -6.4); g.add(q2); });
     let i = 0; for (let x = -3.35; x < 2.3 && i < o.goods.length; x += .94) {              // little tables behind the glass, only where nothing else stands
       if (o.block(x)) continue; const b = grp(x, 0, -2.86, g); add(RB(.84, .1, .52, .04), M('#D69A5A'), 0, .78, 0, b); [-.3, .3].forEach(a => add(RB(.08, .74, .36, .02), M('#8A5527'), a, .38, 0, b));
       const s = grp(0, .84, 0, b); s.rotation.y = Math.PI; o.goods[i++](s); }
@@ -154,9 +160,9 @@ export function makeFront(K) {
   const LGST = { x0: -7.0, z0: -3.4, over: 2.65 };
   function loungeStreet(g, o) {                           // o: { xr: the right end of the building or terrace, terr, eve }
     const { xr, eve } = o, x0 = LGST.x0, x1 = xr + LGST.over, z0 = LGST.z0, low = light(), at = (a, b) => a > x1 - .8 ? [] : b;
-    street(g, x0, x1, z0, eve, { k: 1, zebra: 2.7, trees: [-5.9, ...at(5.4, [5.4]), ...at(10.6, [10.6])], lamps: [-3.6, .9, ...at(7.6, [7.6]), ...at(12.6, [12.6])], benches: [-1.4, ...at(9.2, [9.2])], flowers: [-4.4, .2, ...at(6.2, [6.2]), ...at(11, [11])], cars: low ? [[-2.6, '#F4A261']] : [] });
+    street(g, x0, x1, z0, eve, { k: 1, zebra: 2.7, trees: [-5.9, ...at(5.4, [5.4]), ...at(10.6, [10.6])], lamps: [-3.6, .9, ...at(7.6, [7.6]), ...at(12.6, [12.6])], benches: [-1.4, ...at(9.2, [9.2])], flowers: [-4.4, .2, ...at(6.2, [6.2]), ...at(11, [11])] }); if (low) car(g, '#F4A261', eve).position.set(-2.6, 0, z0 - 3.4);
     sidePave(g, x0, -4.35, x0 + .5, 1, eve, low); sidePave(g, o.terr ? xr - .1 : xr + .26, x1, x1 - .5, -1, eve, low);       // v46.1: the pavement goes round both corners (the right one used to stop in the air)
     add(BX(1.3, .06, .34, .02), M('#CFC6B8'), 2.7, -.005, -3.3, g);                                                              // the doorstep
   }
-  return { car, loungeStreet, terrace, LGST, shopWall, glassDoor, outside, loungeWall, street, curtain, H: AR };
+  return { car, block, loungeStreet, terrace, LGST, shopWall, glassDoor, outside, loungeWall, street, curtain, H: AR };
 }

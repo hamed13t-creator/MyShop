@@ -5,7 +5,7 @@ Needs: Python 3.11+ with `bpy` 5.3.1, `numpy`, `scipy`, `scikit-image`, `Pillow`
 
 | Files | What they make |
 |---|---|
-| `kit.py`, `kit_shop.py`, `kit_wh.py`, `kit_lounge.py`, `kit_street.py`, `kit_auto.py`, `mdump.mjs` | furniture, building parts, props, and smooth versions of the game's own toys, food and cars: `real/k/*.glb`. Run `kit.sh` (about 20 s) |
+| `kit.py`, `kit_shop.py`, `kit_wh.py`, `kit_lounge.py`, `kit_street.py`, `kit_city.py` (v52), `kit_auto.py`, `mdump.mjs` | furniture, building parts, props, and smooth versions of the game's own toys, food and cars: `real/k/*.glb`. Run `kit.sh` (about 20 s) |
 | `tex_rooms.py`, `node/enc.mjs` | pictures, then KTX2: `real/s/` |
 | `node/opt.mjs` | smaller GLBs (quantised, EXT_meshopt_compression) |
 | `node/entry.js` | esbuild bundle of the three.js r170 add-ons: `real/lib.js` (three itself stays `three.module.min.js`) |
