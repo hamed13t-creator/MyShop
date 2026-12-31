@@ -53,7 +53,7 @@ export function makeJoin(K) {
   function face(o) {
     const g = grp(), { x0, x1 } = o, W = x1 - x0, z = -3.52, FR = '#F4F2EC'; box(g, x0 - .28, x0 + .1, 0, 5.0, z - .16, z + .3, 'paint', FR); box(g, x1 - .1, x1 + .28, 0, 5.0, z - .16, z + .3, 'paint', FR); box(g, x0 - .28, x1 + .28, 4.55, 5.0, z - .16, z + .3, 'paint', FR); box(g, x0 + .1, x1 - .1, 3.3, 4.55, z - .06, z + .2, 'plastic', '#414B57'); box(g, x0 + .1, x1 - .1, 3.18, 3.3, z - .14, z + .12, 'wood', '#B47B48');
     const s = Math.round(W * 5.4); for (let i = 0; i < s; i++) { const x = x0 + .16 + i * (W - .32) / (s - 1); box(g, x - .035, x + .035, 3.3, 4.55, z - .1, z - .06, 'wood', '#B98254'); }
-    const n = Math.round(W * 1.88 / 2) * 2, a0 = x0 + .15, w = (W - .3) / n; if (o.aw) for (let i = 0; i < n; i++) kit('AwnBay', g, { x: a0 + (i + .5) * w, y: 3.24, z: z - .12, sx: w, ry: PI, tint: { a: i % 2 ? '#FBF8F0' : o.aw } });
+    const n = Math.round(W * 1.88 / 2) * 2, a0 = x0 + .15, w = (W - .3) / n; if (o.aw) for (let i = 0; i < n; i++) if (!kit('AwnBay', g, { x: a0 + (i + .5) * w, y: 3.24, z: z - .12, sx: w, ry: PI, tint: { a: i % 2 ? '#FBF8F0' : o.aw } })) box(g, a0 + i * w, a0 + (i + 1) * w, 0, .04, -.95, 0, 'paint', i % 2 ? '#FBF8F0' : o.aw).position.set(a0 + (i + .5) * w, 3.0, z - .56), g.children[g.children.length - 1].rotation.x = -.45;
     [x0 + 1.6, ZEB - 1.95].forEach(x => planter(g, { x, z: z - .5, sx: .8 })); box(g, ZEB - .85, ZEB + .85, -.02, .015, z - .95, z - .1, 'carpet', '#4B5B57'); return done(g);
   }
   return { build, face, planter, box, done, THINGS };

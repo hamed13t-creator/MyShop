@@ -2,7 +2,7 @@
    Names: SM_<thing>; material MAT_<surface>.<colour name>.<colour>. The vertex colours hold the baked shade (red) and the worn edges (green).
    Everything still goes through room3d.js's bake(), so a whole room part stays one draw call. */
 import { THREE, model } from './realkit.js';
-const KIT = new Map(), AUTO = new Map(), MATS = new Map(), PACKS = ['shop', 'wh', 'lounge', 'street', 'auto', 'city'];
+const KIT = new Map(), AUTO = new Map(), MATS = new Map(), PACKS = ['shop', 'wh', 'lounge', 'street', 'auto', 'city', 'river'];
 const plain = a => { const n = a.count, s = a.itemSize, F = new Float32Array(n * s); for (let i = 0; i < n; i++) for (let k = 0; k < s; k++) F[i * s + k] = a.getComponent(i, k); return new THREE.BufferAttribute(F, s); };
 export async function loadKit() {
   if (KIT.size) return;

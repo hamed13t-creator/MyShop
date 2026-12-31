@@ -1,4 +1,4 @@
-/* MyShop v50: the special things of the Realistic look: glass, water with moving light, table cloths, the scuffed warehouse floor, dust in the light, the ground and trees around the building. */
+/* MyShop v50: the special things of the Realistic look: glass, water with moving light, table cloths, the scuffed warehouse floor, dust in the light. */
 import { THREE, patch, TIME } from './realkit.js';
 import { surf, codeOf, roomMat } from './realmat.js';
 import { kit } from './realkit3.js';
@@ -47,22 +47,4 @@ export function motes(scene, k, eve) {
     MO = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uTime: TIME, uK: { value: 1 }, uC: { value: new THREE.Color('#FFE9C8') } }, vertexShader: 'uniform float uTime; attribute vec2 aM; varying float vA; void main() { vec3 p = position + vec3(sin(uTime * .11 + aM.x) * .5, sin(uTime * .07 + aM.x * 2.) * .35, cos(uTime * .09 + aM.x * 1.7) * .5); vA = (.5 + .5 * sin(uTime * .8 * aM.y + aM.x * 5.)) * aM.y; vec4 q = modelViewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * q; gl_PointSize = clamp(16. * aM.y / -q.z, 1., 5.); }', fragmentShader: 'uniform float uK; uniform vec3 uC; varying float vA; void main() { float d = length(gl_PointCoord - .5) * 2.; gl_FragColor = vec4(uC, 1.) * smoothstep(1., .1, d) * vA * uK * .22; }' }));
     MO.frustumCulled = false; MO.raycast = () => {}; MO.renderOrder = 5; MO.name = 'FX_Dust'; }
   MO.material.uniforms.uK.value = eve ? k * .5 : k; if (MO.parent !== scene) scene.add(MO);
-}
-/* the ground the building stands on: paving, then grass that fades into the picture behind it, with trees and bushes round the far side */
-export function around() {
-  const G = new THREE.Group(); G.name = 'SM_Ground'; const disc = (r0, r1, y, cls, color, a0, a1, key) => { const m = surf(cls, { color }); m.transparent = true; const f = m.onBeforeCompile; m.onBeforeCompile = s => { f(s); s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `#include <opaque_fragment>\n gl_FragColor.a = 1. - smoothstep(${a0}, ${a1}, length(vO.xz) + (fbm(vO * .8) - .5) * ${key === 'gr' ? '3.' : '.3'});`); }; m.customProgramCacheKey = () => 'ground' + key;
-    const g = new THREE.CircleGeometry(r1, 72); g.rotateX(-Math.PI / 2); const q = new THREE.Mesh(g, m); q.position.y = y; q.receiveShadow = true; q.renderOrder = key === 'gr' ? -3 : -2; q.raycast = () => {}; G.add(q); };
-  disc(0, 30, -.2, 'grass', '#7E9A58', '17.', '29.', 'gr'); disc(0, 9.6, -.17, 'paving', '#B9B0A1', '9.2', '9.5', 'pv');
-  const T = new THREE.Group(), put = (n, a, r, s) => kit(n, T, { x: Math.sin(a) * r, y: -.2, z: Math.cos(a) * r, s, ry: a * 7, skip: 1 });
-  for (let i = 0; i < 15; i++) { const a = Math.PI + (i - 7) * .3 + Math.sin(i * 5) * .07; put(i % 2 ? 'TreeA' : 'TreeB', a, 14.5 + (i * 7 % 5) * 1.1, 2.0 + (i * 3 % 4) * .22); } for (let i = 0; i < 16; i++) put('Bush', Math.PI + (i - 7.5) * .28, 12.4 + (i * 5 % 4) * .5, 2.2 + i % 3 * .5);
-  mergeStatic(T, G); let last = 9, Z = new THREE.Matrix4().makeScale(0, 0, 0);
-  G.userData.clear = cam => { const a = Math.atan2(cam.position.x, cam.position.z); if (Math.abs(a - last) < .03) return; last = a; const x = Math.sin(a), z = Math.cos(a);      // no tree between the eye and the room
-    G.children.forEach(o => { if (!o.isInstancedMesh) return; o.userData.at.forEach((m, i) => o.setMatrixAt(i, m.elements[12] * x + m.elements[14] * z > 1 ? Z : m)); o.instanceMatrix.needsUpdate = true; }); };
-  return G;
-}
-function mergeStatic(T, G) {                            // every tree is an instance of the same few meshes: 2 kinds of trees and a bush = a handful of draw calls
-  T.updateMatrixWorld(true); const by = new Map(); T.children.forEach(o => { const k = o.name; if (!by.has(k)) by.set(k, []); by.get(k).push(o); });
-  by.forEach((L, k) => { L[0].children.forEach((c, i) => { if (/iron/.test(c.material.userData.mc) || (c.material.userData.mc === 'metal')) return; const g = c.geometry, n = g.attributes.position.count, C = new Float32Array(n * 3), X = new Uint8Array(n * 4), out = [0, 0, 0]; codeOf(g, c.material, new THREE.Matrix4(), out); const q = c.material.color; for (let v = 0; v < n; v++) { C[v * 3] = q.r; C[v * 3 + 1] = q.g; C[v * 3 + 2] = q.b; X[v * 4] = out[0]; X[v * 4 + 1] = out[1]; X[v * 4 + 2] = 90; X[v * 4 + 3] = g.attributes.ao.getX(v) * 255; }
-    const b = new THREE.BufferGeometry(); b.setAttribute('position', g.attributes.position); b.setAttribute('normal', g.attributes.normal); b.setIndex(g.index); b.setAttribute('color', new THREE.BufferAttribute(C, 3)); b.setAttribute('aX', new THREE.BufferAttribute(X, 4)); b.setAttribute('aE', new THREE.BufferAttribute(new Uint8Array(n), 1, true));
-    const im = new THREE.InstancedMesh(b, roomMat(false), L.length); L.forEach((o, j) => im.setMatrixAt(j, o.matrixWorld)); im.receiveShadow = true; im.castShadow = false; im.raycast = () => {}; im.name = 'SM_' + k + 'Far'; im.frustumCulled = false; im.userData.at = L.map(o => o.matrixWorld.clone()); G.add(im); }); });
 }

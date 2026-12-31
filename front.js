@@ -41,6 +41,19 @@ function streetDraw() {
   const b = c.querySelector('.stbody'), sc = b ? b.scrollLeft : 0, tab = c.dataset.tab; c.innerHTML = streetHtml(S.cur); c.dataset.tab = S.street.tab; if (tab === S.street.tab) c.querySelector('.stbody').scrollLeft = sc;
   if (!ROOM3D.streetState().on) ROOM3D.street(true); frPill();
 }
+/* ---------- v53: the lounge from its balcony (the river) and from the street ---------- */
+const RV_TABS = [['river', '🌊'], ['road', '👀']], rvCan = () => { const p = S.cur; return !!p && S.view === 'lounge' && !S.lgArr && !!(p.lg && p.lg.own) && !!(window.ROOM3D && ROOM3D.on && ROOM3D.lgView); };
+function riverDraw() {
+  let b = $('#rvpill'), c = $('#rvview'); const can = rvCan(), on = can && !!S.river;
+  if (!on && S.river) { S.river = null; if (window.ROOM3D && ROOM3D.lgView) ROOM3D.lgView(''); }
+  if (c && !on) { c.remove(); document.body.classList.remove('street'); }
+  if (!can || on) { if (b) b.remove(); } else if (!b) { b = document.createElement('button'); b.id = 'rvpill'; b.dataset.act = 'river'; b.dataset.v = 'river'; b.innerHTML = '🌊 <span>' + t('rvT') + '</span>'; b.setAttribute('aria-label', t('rvT')); document.body.appendChild(b); }
+  if (!on) return;
+  document.body.classList.add('street'); if (!c) { c = document.createElement('div'); c.id = 'rvview'; document.body.appendChild(c); }
+  const k = S.river.k; c.innerHTML = '<div class="sthd"><b>' + (k === 'river' ? '🌊 ' + t('rvT') : '👀 ' + t('frStreet')) + '</b><small>' + t(k === 'river' ? 'rvH' : 'rvRoadH') + '</small></div><button class="stx" data-act="riverOff" aria-label="' + t('rvBack') + '">🍽️</button>' +
+    '<div class="stbar rvbar"><div class="sttabs">' + RV_TABS.map(([v, e]) => '<button class="' + (v === k ? 'sel' : '') + '" data-act="river" data-v="' + v + '" aria-pressed="' + (v === k) + '">' + e + ' <span>' + t(v === 'river' ? 'rvT' : 'frStreet') + '</span></button>').join('') + '</div></div>';
+  if (ROOM3D.lgViewState().k !== k) ROOM3D.lgView(k);
+}
 /* the round-ended button at the bottom left: from the street (shop), curtains open or closed (lounge) */
 function frPill() {
   let b = $('#frpill'); const p = S.cur, shop = !!p && S.view === 'shop' && S.full && !S.street && frontCan(p) && frontOf(p).on, lg = !!p && S.view === 'lounge' && !S.lgArr && p.lg && p.lg.own && !isTod(p) && winOf(p).on && !!winOf(p).k && document.body.classList.contains('lgfull');
@@ -48,8 +61,8 @@ function frPill() {
   if (!b) { b = document.createElement('button'); b.id = 'frpill'; document.body.appendChild(b); }
   const w = lg ? winOf(p) : null; b.dataset.act = shop ? 'street' : 'curtOpen'; b.innerHTML = shop ? '👀 <span>' + t('frStreet') + '</span>' : '🪟 <span>' + t(w.open ? 'curClose' : 'curOpen') + '</span>'; b.setAttribute('aria-label', b.textContent.trim());
 }
-const _frRender = render; render = function () { const r = _frRender.apply(this, arguments); streetDraw(); return r; };
-const _frBack = handleBack; handleBack = function () { if (S.street && !$('#ov')) { ACT.streetOff(); return; } return _frBack.apply(this, arguments); };
+const _frRender = render; render = function () { const r = _frRender.apply(this, arguments); streetDraw(); riverDraw(); return r; };
+const _frBack = handleBack; handleBack = function () { if (S.street && !$('#ov')) { ACT.streetOff(); return; } if (S.river && !$('#ov')) { ACT.riverOff(); return; } return _frBack.apply(this, arguments); };
 
 /* ---------- the Decor sheets ---------- */
 const frSwatch = c => '<button class="' + c.cl + '" style="background:' + c.c + '" data-act="' + c.a + '" data-v="' + c.c + '" aria-label="' + c.c + '"></button>';
@@ -91,6 +104,8 @@ function gfxHtml() {
 Object.assign(ACT, {
   street() { const p = S.cur; if (!p) return; if (!frontCan(p)) { toast(t('frNo3d'), '🪟'); return; } if (!frontOf(p).on) return; closeSheet(); S.fmenu = false; S.fdraw = false; S.street = { tab: 'win' }; sfx.whoosh(); if (S.view !== 'shop') ACT.toShop(); render(); },
   streetOff() { S.street = null; if (window.ROOM3D && ROOM3D.street) ROOM3D.street(false); sfx.whoosh(); render(); },
+  river(d) { if (!rvCan()) return; S.lgDraw = false; S.river = { k: d.v === 'road' ? 'road' : 'river' }; sfx.whoosh(); render(); },
+  riverOff() { S.river = null; if (window.ROOM3D && ROOM3D.lgView) ROOM3D.lgView(''); sfx.whoosh(); render(); },
   frTab(d) { if (!S.street) return; S.street.tab = d.v; sfx.tick(); streetDraw(); },
   async frGood(d) {
     const p = S.cur, F = frontOf(p); let L = (F.dsp || frontGoods(p).map(x => x.id)).filter(id => S.products.some(x => x.id === id && x.qty > 0 && displayed(x)));

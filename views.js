@@ -25,7 +25,7 @@ function pickerView() {
     '<button class="ibtn" data-act="lang">' + ic('globe') + ' ' + (S.lang === 'en' ? 'العربية' : 'English') + '</button>' +
     '<button class="ibtn" data-act="parent" aria-label="' + t('parent') + '">' + ic('lock') + '</button></div></header>' +
     '<h1>' + t('chooseProfile') + '</h1><div class="profiles">' + cards +
-    '<button class="pcard add" data-act="newProfile">' + ic('plus', 34) + '<b>' + t('addProfile') + '</b></button></div>' + installBlock();
+    '<button class="pcard add" data-act="newProfile">' + ic('plus', 34) + '<b>' + t('addProfile') + '</b></button></div>' + updBtn() + installBlock();
 }
 
 const lvlGrid = (cur, act, id) => '<div class="lvls">' + LEVELS.map(k => '<button class="' + (cur === k ? 'sel' : '') + '" data-act="' + act + '" data-v="' + k + '"' + (id ? ' data-id="' + id + '"' : '') + '>' + t('lvl_' + k) + '<small>' + t('lvlAge_' + k) + '</small></button>').join('') + '</div>';

@@ -864,12 +864,12 @@ Object.assign(I18N.ar, {
   lgFunOne: 'لديك واحد بالفعل.', lgPartyNoteA: 'المطعم: عائلة {f} تطلب حفلة عيد ميلاد', lgPartyNoteB: 'المطعم: حفلة عيد ميلاد {k} اليوم ({m})'
 });
 Object.assign(I18N.en, {   // v36: app updates
-  updT: 'App updates', updH: 'New versions download by themselves when the app is online. This version:', updCheck: 'Check for updates', updChecking: 'Checking…', updNow: 'Update now',
+  updBtn: 'Update', updT: 'App updates', updH: 'New versions download by themselves when the app is online. This version:', updCheck: 'Check for updates', updChecking: 'Checking…', updNow: 'Update now',
   updReady: 'A new version of the app is ready', updLater: 'Later', updNone: 'You have the newest version ({v}).', updGetting: 'Downloading the new version… the app restarts by itself.',
   updErr: 'No internet: try again later.', updNoSw: 'This browser cannot update the app by itself. Reload the page.'
 });
 Object.assign(I18N.ar, {
-  updT: 'تحديثات التطبيق', updH: 'تُحمَّل الإصدارات الجديدة وحدها عندما يكون التطبيق متصلاً. هذا الإصدار:', updCheck: 'ابحث عن تحديثات', updChecking: 'جارٍ البحث…', updNow: 'حدّث الآن',
+  updBtn: 'تحديث', updT: 'تحديثات التطبيق', updH: 'تُحمَّل الإصدارات الجديدة وحدها عندما يكون التطبيق متصلاً. هذا الإصدار:', updCheck: 'ابحث عن تحديثات', updChecking: 'جارٍ البحث…', updNow: 'حدّث الآن',
   updReady: 'إصدار جديد من التطبيق جاهز', updLater: 'لاحقاً', updNone: 'لديك أحدث إصدار ({v}).', updGetting: 'جارٍ تحميل الإصدار الجديد… سيُعاد تشغيل التطبيق وحده.',
   updErr: 'لا يوجد إنترنت: حاول لاحقاً.', updNoSw: 'هذا المتصفح لا يستطيع تحديث التطبيق وحده. أعد تحميل الصفحة.'
 });
@@ -1010,6 +1010,7 @@ Object.assign(I18N.ar, {   // v42: the box, the style meter, wishes, missions, m
 });
 Object.assign(I18N.en, {   // v43: the glass front, the street, curtains, graphics
   frT: 'Shop front', frGlass: 'Glass', frWall: 'Wall', frStreet: 'From the street', frStreetH: 'Your shop as customers see it', frWinH: 'Pick up to 6 things for the window. Customers choose them a little more often.',
+  rvT: 'River view', rvH: 'On the balcony. Slide your finger to look around.', rvRoadH: 'Your lounge as the guests see it', rvBack: 'Back into the lounge',
   frBack: 'Back into the shop', frT_win: 'Window', frT_sign: 'Sign', frT_aw: 'Awning', frT_glass: 'Frame', frFull: 'The window holds {n} things. Take one out first.',
   frNo3d: 'The street needs the 3D look. Change it in Graphics.', frWallOn: 'The front is a wall now. Decor brings the glass back.', winT: 'Windows and curtains', cur_curtain: 'Curtains', cur_roller: 'Roller blinds', cur_slats: 'Slat blinds',
   curCol: 'Colour and design', curPat_plain: 'Plain', curPat_stripe: 'Stripes', curPat_dots: 'Dots', curPat_star: 'Stars', curPat_zel: 'Zellige',
@@ -1018,6 +1019,7 @@ Object.assign(I18N.en, {   // v43: the glass front, the street, curtains, graphi
 });
 Object.assign(I18N.ar, {   // v43: the glass front, the street, curtains, graphics
   frT: 'واجهة المتجر', frGlass: 'زجاج', frWall: 'جدار', frStreet: 'من الشارع', frStreetH: 'متجرك كما يراه الزبائن', frWinH: 'اختر حتى 6 أشياء للواجهة. يختارها الزبائن أكثر قليلًا.',
+  rvT: 'منظر النهر', rvH: 'على الشرفة. مرّر إصبعك لتنظر حولك.', rvRoadH: 'مطعمك كما يراه الضيوف', rvBack: 'العودة إلى المطعم',
   frBack: 'العودة إلى المتجر', frT_win: 'الواجهة', frT_sign: 'اللافتة', frT_aw: 'المظلة', frT_glass: 'الإطار', frFull: 'الواجهة تتسع لـ {n} أشياء. أخرج واحدًا أولًا.',
   frNo3d: 'الشارع يحتاج إلى الشكل ثلاثي الأبعاد. غيّره من الرسومات.', frWallOn: 'الواجهة الآن جدار. يعيد الديكور الزجاج.', winT: 'النوافذ والستائر', cur_curtain: 'ستائر', cur_roller: 'ستائر لفّافة', cur_slats: 'ستائر شرائح',
   curCol: 'اللون والنقش', curPat_plain: 'سادة', curPat_stripe: 'خطوط', curPat_dots: 'نقاط', curPat_star: 'نجوم', curPat_zel: 'زليج',

@@ -1,9 +1,9 @@
 /* v49: the lounge's delivery scooter and its rider, the phone and the packed bag on the counter (what happens is decided in dlv.js).
-   The scooter comes along the road from the left, parks by the pavement; the rider takes a few steps through the door and waits by the counter;
+   The scooter comes along the edge of the road from the left and parks on the pavement, beside the zebra crossing; the rider takes a few steps through the door and waits by the counter;
    with the bag they walk back, sit down and ride off to the right. */
 export function makeScoot(K) {
   const { THREE, geo, grp, add, part, drop, M, RB, CYL, TOR, SPH, signPlane, person, personLook, along, gait, plen, WALK, walkPose, rest, blink, bagMesh, bake } = K;
-  const PARK = [3.95, -5.88], SPOT = [1.9, -2.3], WAY = [[3.75, -5.4], [3.0, -4.3], [2.7, -3.6], [2.7, -2.75], SPOT], DRIVE = 2.6, OFF = .35, ROAD = -.14;
+  const PARK = [5.5, -5.9], LANE = -6.72, UP = 1.8, SPOT = [1.9, -2.3], WAY = [[5.2, -5.35], [3.0, -4.3], [2.7, -3.6], [2.7, -2.75], SPOT], DRIVE = 2.6, OFF = .35, ROAD = -.14;
   let A = null, DESK = null;
   function scooter() {
     const v = grp(0, 0, 0), R = M('#E63946', { roughness: .35 }), D = M('#2B2F3A'), W = M('#FFFFFF'), C = M('#C7CDD8', { metalness: .6, roughness: .3 });
@@ -29,11 +29,13 @@ export function makeScoot(K) {
     else { K.scene().add(P); U.legs.forEach(l => { l.rotation.x = l.rotation.z = 0; }); rest(P); }
   }
   function make(x) {
-    A = { id: x.id, st: x.st, t0: performance.now(), k: grp(PARK[0], ROAD, PARK[1]), P: rider(x.seed), seatG: null, moving: true };
+    A = { id: x.id, st: x.st, t0: performance.now(), k: grp(PARK[0], 0, PARK[1]), P: rider(x.seed), seatG: null, moving: true };
     const v = scooter(); A.k.add(v); A.seatG = grp(-.28, .32, 0, A.k); A.seatG.rotation.y = Math.PI / 2; K.scene().add(A.k); seat(true);
     if (x.st !== 'come') inside();
   }
-  function inside() { seat(false); A.P.position.set(SPOT[0], 0, SPOT[1]); A.P.rotation.y = .25; A.k.position.set(PARK[0], ROAD, PARK[1]); A.in = true; A.moving = false; }
+  /* x along the street; the last steps before the parking place (and the first ones after it) lead over the kerb */
+  function ride(x, T) { const d = x - PARK[0], u = Math.min(1, Math.abs(d) / UP), k = u * u * (3 - 2 * u); A.k.position.set(x, ROAD * k + (d && T ? Math.abs(Math.sin(T * 14)) * .012 : 0), PARK[1] + (LANE - PARK[1]) * k); A.k.rotation.y = -Math.sign(d) * u * (1 - u) * 6 * (LANE - PARK[1]) / UP; }
+  function inside() { seat(false); A.P.position.set(SPOT[0], 0, SPOT[1]); A.P.rotation.y = .25; ride(PARK[0]); A.in = true; A.moving = false; }
   function clear() { if (A) { drop(A.P); drop(A.k); A = null; } if (DESK) { drop(DESK.g); DESK = null; } }
   function desk() {                                       // on the glass cake window: a red phone; the bag when it is packed
     const g = part(grp(-1.32, 1.66, -2.12)), ph = grp(0, 0, 0, g), R = M('#E63946', { roughness: .35 }), D = M('#1F2433');
@@ -54,19 +56,19 @@ export function makeScoot(K) {
   function anim(now, T, x0, x1) {
     if (DESK) { DESK.h.rotation.z = DESK.ring ? Math.sin(T * 38) * .1 * (Math.sin(T * 2.2) > 0 ? 1 : 0) : 0; DESK.h.position.y = .15 + (DESK.ring && Math.sin(T * 2.2) > 0 ? .02 : 0); }
     if (!A) return false; const el = (now - A.t0) / 1000, go = plen(WAY) / (WALK * 1.15), P = A.P;
-    const at = (path, k) => { const [x, z, ry] = along(path, gait(k, go)); P.position.set(x, z < -5.7 ? ROAD : 0, z); P.rotation.y = ry; walkPose(P, T); return z > -4.4 && z < -2.3 && Math.abs(x - 2.7) < .95; };
-    const ride = x => { A.k.position.x = x; A.k.position.y = ROAD + Math.abs(Math.sin(T * 14)) * .012; A.k.scale.setScalar(Math.max(.01, Math.min(1, (x - x0) / .5, (x1 - x) / .5))); };
+    const at = (path, k) => { const [x, z, ry] = along(path, gait(k, go)); P.position.set(x, 0, z); P.rotation.y = ry; walkPose(P, T); return z > -4.4 && z < -2.3 && Math.abs(x - 2.7) < .95; };
+    const go1 = x => { ride(x, T); A.k.scale.setScalar(Math.max(.01, Math.min(1, (x - x0) / .5, (x1 - x) / .5))); };
     blink(P.userData, T, 3);
     if (A.st === 'come' || (A.st === 'bill' && !A.in)) {
-      if (el < DRIVE) { const k = 1 - Math.pow(1 - el / DRIVE, 2); ride(x0 + (PARK[0] - x0) * k); return false; }
-      ride(PARK[0]); A.k.position.y = ROAD; if (el < DRIVE + OFF) return false;
+      if (el < DRIVE) { const k = 1 - Math.pow(1 - el / DRIVE, 2); go1(x0 + (PARK[0] - x0) * k); return false; }
+      ride(PARK[0]); A.k.scale.setScalar(1); if (el < DRIVE + OFF) return false;
       if (A.sit) seat(false); const k = (el - DRIVE - OFF) / go; if (k < 1) return at(WAY, k); inside(); return false;
     }
     if (A.st === 'bill') { P.userData.head.rotation.y = Math.sin(T * .8) * .3; P.userData.arms[1].rotation.x = -.5; return false; }
     if (el < .5) return false;
     const k = (el - .5) / go; if (k < 1) return at(WAY.slice().reverse(), k);
     if (!A.sit) { if (A.bag) A.bag.visible = false; seat(true); } const d = el - .5 - go - OFF; if (d < 0) return false;
-    const q = d / DRIVE; ride(PARK[0] + (x1 - PARK[0]) * q * q); if (q >= 1) { drop(A.P); drop(A.k); A = null; } return false;
+    const q = d / DRIVE; go1(PARK[0] + (x1 - PARK[0]) * q * q); if (q >= 1) { drop(A.P); drop(A.k); A = null; } return false;
   }
   return { sync, anim, clear, busy: () => !!((A && A.moving) || (DESK && DESK.ring && DESK.g.visible)), rider: () => A && A.P, desk: () => DESK && DESK.g, state: () => ({ on: !!A, st: A ? A.st : '', in: !!(A && A.in), sit: !!(A && A.sit), x: A ? +A.P.getWorldPosition(new THREE.Vector3()).x.toFixed(2) : null, k: A ? +A.k.position.x.toFixed(2) : null, ring: !!(DESK && DESK.ring), bag: !!(DESK && DESK.bag.visible) }) };
 }
