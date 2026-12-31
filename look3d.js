@@ -47,7 +47,7 @@ const TINT = { Plant_Green: '#4DAE4B', DarkGreen: '#2F9E58', PaleGreen: '#8CCB63
 export function makeLook(K) {
   const { THREE, geo, RB, M, GLOW, grp, add, shade, tex, light } = K;
   const b64 = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; };
-  function geoOf(name, i) {                               // flat triangles with soft normals where the angle between them is small
+  function geoOf(name, i) { const RL = K.RLn(), q = RL && RL.autoGeo(name, i); if (q) return q;                               // flat triangles with soft normals where the angle between them is small
     return geo('md' + name + i, () => { const m = MODELS[name].m[i], V = new Int16Array(b64(m[2])), T = new Uint16Array(b64(m[3])), n = T.length, P = new Float32Array(n * 3), N = new Float32Array(n * 3), F = [], at = new Map();
       const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
       for (let t = 0; t < n; t += 3) { [a, b, c].forEach((v, k) => { v.fromArray(V, T[t + k] * 3).multiplyScalar(1 / 32000); v.toArray(P, (t + k) * 3); }); F.push(b.clone().sub(a).cross(c.clone().sub(a))); for (let k = 0; k < 3; k++) { const q = T[t + k]; if (!at.has(q)) at.set(q, []); at.get(q).push(t / 3); } }
@@ -55,12 +55,12 @@ export function makeLook(K) {
       for (let t = 0; t < n; t++) { const f = (t / 3) | 0; s.set(0, 0, 0); at.get(T[t]).forEach(j => { if (U[j].dot(U[f]) > .55) s.add(F[j]); }); s.normalize(); s.toArray(N, t * 3); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.computeBoundingSphere(); return g; });
   }
-  const matOf = (m, o) => { const t = o.tint && (typeof o.tint === 'function' ? o.tint(m[0], m[1]) : o.tint[m[0]]); return t && t.isMaterial ? t : /^Light$/.test(m[0]) && o.glow ? GLOW(o.glow) : M(t || TINT[m[0]] || m[1]); };
+  const matOf = (m, o, name) => { const RL = K.RLn(), t = o.tint && (typeof o.tint === 'function' ? o.tint(m[0], m[1]) : o.tint[m[0]]); return t && t.isMaterial ? t : /^Light$/.test(m[0]) && o.glow ? GLOW(o.glow) : RL ? RL.mat(RL.autoClass(name, m[0]), t || TINT[m[0]] || m[1]) : M(t || TINT[m[0]] || m[1]); };
   /* one model: h = its height or w = its longest side (metres), tint = { material: colour }, ry; it stands on y = 0, centred */
   const FRIES = g => { add(RB(.32, .26, .18, .03), M('#E63946'), 0, .13, 0, g); [-.1, 0, .1].forEach(x => add(RB(.035, .2, .185, .005), M('#FFFFFF'), x, .12, 0, g)); for (let i = 0; i < 14; i++) { const m = add(RB(.036, .3, .036, .006), M(i % 3 ? '#FFD23F' : '#F5B921'), (i % 7 - 3) * .043, .27 + (i * 5 % 7) * .013, i < 7 ? -.04 : .035, g); m.rotation.set((i < 7 ? -1 : 1) * .07, 0, -(i % 7 - 3) * .055); } return g; };      // v47: the pack's box is empty, so ours is full
-  const MD = (name, par, o) => { o = o || {}; const D = MODELS[name], g = grp(o.x || 0, o.y || 0, o.z || 0, par); if (name === 'Fries') { g.scale.setScalar((o.h || (o.w || .4) * 1.2) / .5); g.rotation.y = o.ry || 0; return FRIES(g); } g.scale.setScalar(o.h ? o.h / D.d[1] : (o.w || 1)); g.rotation.y = o.ry || 0; D.m.forEach((m, i) => add(geoOf(name, i), matOf(m, o), 0, 0, 0, g)); return g; };
+  const MD = (name, par, o) => { o = o || {}; const D = MODELS[name], g = grp(o.x || 0, o.y || 0, o.z || 0, par); if (name === 'Fries') { g.scale.setScalar((o.h || (o.w || .4) * 1.2) / .5); g.rotation.y = o.ry || 0; return FRIES(g); } g.scale.setScalar(o.h ? o.h / D.d[1] : (o.w || 1)); g.rotation.y = o.ry || 0; D.m.forEach((m, i) => add(geoOf(name, i), matOf(m, o, name), 0, 0, 0, g)); return g; };
   /* one city piece on its own grid (x = its middle, y = its foot, front to +z): sx, sy, sz = how much smaller than real */
-  const CP = (name, par, o) => { const [a, b] = MODELS[name].o, k = Math.max(b[0] - a[0], b[1] - a[1], b[2] - a[2]), g = grp(o.x || 0, o.y || 0, o.z || 0, par), q = grp((a[0] + b[0]) / 2, a[1], (a[2] + b[2]) / 2, g); q.scale.setScalar(k); g.scale.set(o.sx || .6, o.sy || o.sx || .6, o.sz || .6); g.rotation.y = o.ry || 0; MODELS[name].m.forEach((m, i) => add(geoOf(name, i), matOf(m, o), 0, 0, 0, q)); return g; };
+  const CP = (name, par, o) => { const [a, b] = MODELS[name].o, k = Math.max(b[0] - a[0], b[1] - a[1], b[2] - a[2]), g = grp(o.x || 0, o.y || 0, o.z || 0, par), q = grp((a[0] + b[0]) / 2, a[1], (a[2] + b[2]) / 2, g); q.scale.setScalar(k); g.scale.set(o.sx || .6, o.sy || o.sx || .6, o.sz || .6); g.rotation.y = o.ry || 0; MODELS[name].m.forEach((m, i) => add(geoOf(name, i), matOf(m, o, name), 0, 0, 0, q)); return g; };
   const BRICK = c => { const m = M(c, { roughness: .92 }); m.userData.brick = true; return m; };
 
   /* ---------- products: the model comes from the product's name (English, French or Arabic), else a tasty one picked for it ---------- */
@@ -87,7 +87,7 @@ export function makeLook(K) {
   /* ---------- the houses over the road, built from the city pieces; local axes: x along the street from 0 to W, the fronts at z = 0 looking to +z ---------- */
   const WALLC = ['#D9795B', '#F0D3A0', '#8FC3B0', '#C3AEDD', '#EFAFB8', '#9FC3E6'], SHOPC = ['#C0483A', '#2A9D8F', '#E9A23B', '#3E6FB0'], ROOFC = ['#6B7FA3', '#5F8F96', '#8A86A8'];
   function houses(g, W, eve, k0) {
-    const n = Math.max(2, Math.round(W / 2.7)), w = W / n, sx = w / 4, S = .56, H = 3 * S, GL = eve ? GLOW('#E9B860') : M('#BFE3F7', { roughness: .15 }), G2 = eve ? GLOW('#7C5A2C') : M('#9CCBE8', { roughness: .2 }), DK = eve ? M('#2B3763') : GL;
+    const n = Math.max(2, Math.round(W / 2.7)), w = W / n, sx = w / 4, S = .56, H = 3 * S, GL = eve ? GLOW('#E9B860') : K.RLn() ? K.RLn().mat('china', '#6E8CA0') : M('#BFE3F7', { roughness: .15 }), G2 = eve ? GLOW('#7C5A2C') : K.RLn() ? K.RLn().mat('china', '#51677A') : M('#9CCBE8', { roughness: .2 }), DK = eve ? M('#2B3763') : GL;
     for (let i = 0; i < n; i++) { const k = i + k0, C = WALLC[k % 6], A = SHOPC[k % 4], T = k % 3 === 1 ? '#FFFFFF' : '#F6EEDF', b = grp(i * w, 0, 0, g), up = 1 + (k % 6 === 3 ? 1 : 0), roof = k % 3 === 1, wn = ['cWinA', 'cWinB', 'cWinC'][k % 3];
       const tn = lit => ({ RedBrick: BRICK(C), RedBrick_Pale: BRICK(C), Trim: T, Trim_Green: A, Trim_Dark: k % 3 === 2 ? '#FFFFFF' : A, Trim_MetalConcrete: T, Glass: lit ? GL : DK, FakeInterior: lit ? G2 : DK, Roof_Slate: ROOFC[k % 3] });
       const P = (name, c, y, lit, o) => CP(name, b, Object.assign({ x: (c * 2 + 1) * sx, y, sx, sy: S, sz: S, tint: k % 3 === 2 && name === 'cWinC' ? Object.assign(tn(lit), { Trim: C }) : tn(lit) }, o || {}));

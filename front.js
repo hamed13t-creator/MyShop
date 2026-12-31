@@ -82,10 +82,10 @@ function terHtml(p) {
 }
 
 /* ---------- graphics: kept on this device ---------- */
-const GFX_E = { auto: '✨', full: '🌟', light: '🍃', flat: '✏️' };
+const GFX_E = { auto: '✨', real: '📷', full: '🌟', light: '🍃', flat: '✏️' };
 function gfxHtml() {
   return '<h2>🖥️ ' + t('gfxT') + '</h2><p class="muted small">' + t('gfxH') + '</p><div class="gfxl">' + R3D_LOOKS.map(k => '<button class="gfxb' + (r3dPref() === k ? ' sel' : '') + '" data-act="gfxPick" data-v="' + k + '"><i>' + GFX_E[k] + '</i><span><b>' + t('look_' + k) + '</b><small>' + t('gfx_' + k) + '</small></span>' + (r3dPref() === k ? '✓' : '') + '</button>').join('') + '</div>' +
-    (r3dPref() === 'auto' && window.ROOM3D && ROOM3D.on ? '<p class="muted small">' + t('gfxNow', { x: t(ROOM3D.light ? 'look_light' : 'look_full') }) + '</p>' : '') + '<button class="btn ghost big" data-act="closeSheet">' + t('done') + '</button>';
+    (r3dPref() === 'auto' && window.ROOM3D && ROOM3D.on ? '<p class="muted small">' + t('gfxNow', { x: t(ROOM3D.light ? 'look_light' : ROOM3D.real ? 'look_real' : 'look_full') }) + '</p>' : '') + '<button class="btn ghost big" data-act="closeSheet">' + t('done') + '</button>';
 }
 
 Object.assign(ACT, {
