@@ -3,18 +3,19 @@
 import { THREE, kitInit, settled, busy, MEM, TIME } from './realkit.js';
 import { roomMat, surf, loadSurf, codeOf } from './realmat.js';
 import { loadKit, kit, mat, autoGeo, autoClass, setNight } from './realkit3.js';
-import { glassMat, glass, water, cloth, whFloor, motes, around } from './realprops.js';
-import { block, fuse } from './city.js';
+import { glassMat, glass, water, cloth, whFloor, motes } from './realprops.js';
+import { block, fuse, gold } from './city.js';
+import { river, front as loungeFront } from './river.js';
 export { kit, mat, autoGeo, autoClass, glassMat, glass, water, cloth, whFloor };
-export { surf, codeOf, MEM, THREE, block, fuse };      // block: the street (city.js)
-let K = null, RN = null, scene, cam, sun, hemi, lampL, ENV = {}, FX = null, ground = null, base = 1, eve = null;
+export { surf, codeOf, MEM, THREE, block, fuse, gold, river, loungeFront };      // block: the street (city.js)
+let K = null, RN = null, scene, cam, sun, hemi, lampL, ENV = {}, FX = null, base = 1, eve = null;
 export async function start(ctx) {
   K = ctx; ({ RN, scene, cam, sun, hemi, lampL } = ctx); kitInit(RN); await Promise.all([loadSurf(), loadKit()]);
-  const [d, n] = await Promise.all([envOf('day', 26), envOf('eve', 9)]); ENV = { day: d, eve: n }; eve = null; for (const [k, f] of [['d', 'skyd'], ['e', 'skye']]) if (!SKY[k]) { const t = await new THREE.TextureLoader().loadAsync('./real/' + f + '.jpg'); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.MirroredRepeatWrapping; t.matrixAutoUpdate = false; t.userData.sky = 1; SKY[k] = t; }
+  const [d, n] = await Promise.all([envOf('day', 26), envOf('eve', 9)]); ENV = { day: d, eve: n }; eve = null;
   RN.toneMapping = THREE.NoToneMapping; RN.shadowMap.type = THREE.PCFSoftShadowMap; RN.shadowMap.autoUpdate = true;
   if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } sun.shadow.mapSize.set(...(RN.capabilities.maxTextureSize >= 8192 && (navigator.hardwareConcurrency || 4) >= 8 ? [4096, 4096] : [2048, 2048]));
   Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, near: .5, far: 40 }); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.bias = -.0004; sun.shadow.normalBias = .02; sun.shadow.radius = 2.2;
-  if (FX) FX.dispose(); FX = effects(); ground = null; return true;
+  if (FX) FX.dispose(); FX = effects(); return true;
 }
 /* ---------- light ---------- */
 async function envOf(name, sunK) {                      // a sky photo (CC0) as light: the bright spots get back the strength a photo cannot hold
@@ -29,12 +30,8 @@ const R_E = -2.73;                                       // the bright side of t
 const LT = { day: [2.1, 4.2, '#FFEBCF', 2.2, .5, 2.2, 1.0], night: [2.0, .7, '#9DB4FF', 1.9, .3, 1.5, 1.2], city: [.8, .55, '#8FA6FF', 2.3, .16, 1.5, 1.2], dinner: [2.0, .7, '#A9B8FF', 1.7, .3, 1.5, 1.2], wh: [2.0, 3.4, '#FFEFD8', 3, .6, 2.2, 1.0], street: [2.1, 5.2, '#FFF4E4', 2.2, .5, 2.2, 1.0] };
 export function light(k, lamp, dist, dark) {
   const q = LT[k] || LT.day, e = k === 'night' || k === 'dinner' || k === 'city'; base = q[4]; hemi.intensity = q[4]; hemi.color.set('#FFF6EA'); hemi.groundColor.set('#8A7460'); sun.intensity = q[1]; sun.color.set(q[2]); lampL.intensity = lamp * q[3]; lampL.distance = dist * 1.6; lampL.color.set('#FFC98A');
-  scene.environmentRotation.y = scene.backgroundRotation.y = e ? 2.2 : R_E; scene.userData.env = q[0] * (dark ? .6 : 1); scene.backgroundIntensity = q[5]; if (FX) FX.expo = q[6]; if (eve !== e) { eve = e; } setNight(!!e); if (scene.background && scene.background.userData && scene.background.userData.sky) scene.background = sky(); motes(scene, k === 'wh' ? 1 : .55, e); scene.environment = ENV[e ? 'eve' : 'day'].env;
+  scene.environmentRotation.y = e ? 2.2 : R_E; scene.userData.env = q[0] * (dark ? .6 : 1); if (FX) FX.expo = q[6]; if (eve !== e) { eve = e; } setNight(!!e); motes(scene, k === 'wh' ? 1 : .55, e); scene.environment = ENV[e ? 'eve' : 'day'].env;
 }
-/* the sky behind everything: a photo whose lower edge follows the horizon of the camera */
-let SKY = {}; const hz = new THREE.Vector3();
-export function sky() { return SKY[eve ? 'e' : 'd']; }
-function skyFit() { const t = scene.background; if (!t || !t.isTexture || !t.userData.sky) return; cam.getWorldDirection(hz); const yaw = Math.atan2(hz.x, hz.z); hz.y = 0; hz.normalize().multiplyScalar(27).add(cam.position); hz.y = 0; hz.project(cam); const v = Math.min(.92, Math.max(-.6, hz.y * .5 + .5)) - .02, h = .62; t.repeat.set(.62 * Math.min(1.4, cam.aspect / 1.8), 1 / h); t.offset.set(yaw / 6.2832 * -1.4, -v / h); t.updateMatrix(); }
 /* ---------- things that room3d.js hands over ---------- */
 export { roomMat };
 const FL = { wood: 'planks', tiles: 'ftile', stone: 'paving', marble: 'marble', checker: 'marble', wh: 'concrete' }, WL = { bricks: 'brick', tiles: 'tile', stripes: 'plaster', dots: 'plaster', panels: 'corr' };
@@ -78,8 +75,8 @@ function effects() {
       mEND.uniforms.uE.value = this.expo; mEND.uniforms.uTm.value = (TIME.value * 60 | 0) % 8; pass(mEND, null); RN.shadowMap.autoUpdate = au; this.stat = st; },
     dispose() { [main, ao, ao2, ...DN, ...UP].forEach(t => t.dispose()); main.depthTexture.dispose(); [mAO, mBL, mDN, mUP, mEND].forEach(m => m.dispose()); q.geometry.dispose(); } };
 }
-export function draw(dt, park) {                         // park: the green around the lounge; the shop and the warehouse stand in the street
-  if (!ground) { ground = around(); } if (ground.parent !== scene) scene.add(ground); ground.visible = !!park; if (park) ground.userData.clear(cam); TIME.value += dt; skyFit(); scene.environmentIntensity = (scene.userData.env || .6) * (hemi.intensity / base); FX.draw();
+export function draw(dt) {
+  TIME.value += dt; scene.environmentIntensity = (scene.userData.env || .6) * (hemi.intensity / base); FX.draw();
 }
 export const stats = () => ({ calls: FX && FX.stat ? FX.stat.calls : 0, tris: FX && FX.stat ? FX.stat.triangles : 0, texMB: +(MEM.tex / 1048576).toFixed(1), busy: busy() });
 export { settled };

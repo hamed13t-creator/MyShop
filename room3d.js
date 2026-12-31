@@ -11,6 +11,7 @@ import { makeNav, Mover, HURRY } from './walk3d.js';                            
 import { pets as stepPets, fish, bird } from './kawpets.js';                          // ... and animals
 import { makeFront } from './front3d.js';                                                // v43: glass fronts, the street, curtains
 import { makeJoin } from './join3d.js';                                                  // v52: corridor, swing doors, loading yard
+import { makeRiver, GUESTS, WT as WATER } from './river3d.js';                                     // v53: the river and the balcony behind the lounge
 import { walkers, WHX, WHZ, DZ, DW, COR, X as STX, Z as STZ } from './cityplan.js';      // v52: where things stand in the street, who walks there
 import { studioLight, makeLook, skyDraw, boards, brickDraw } from './look3d.js';                                             // v46.2: light, textures, the free models
 import { makeItems } from './items3d.js';
@@ -171,9 +172,11 @@ const kick = () => { need = Math.max(need, 2); if (!raf && R3.on) raf = requestA
 R3.kick = kick;
 
 /* ---------- the room shell ---------- */
+/* v53: evening in the lounge begins with its own dinner time */
+let LGE = false; const eveNow = () => LGM ? LGE : isEve();
 const skyShape = () => { const w = roomEl ? roomEl.clientWidth || 4 : 4, h = roomEl ? roomEl.clientHeight || 3 : 3; return w > h * 1.25 ? 'w' : h > w * 1.25 ? 't' : 's'; };
-const sky = () => { const k = skyShape(), W = k === 't' ? 512 : 1024, H = k === 'w' ? 512 : 1024; const t = tex(W, H, (g, w, h) => skyDraw(g, w, h, isEve())); t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; G._bgk = k + isEve(); return t; };   // v46.2: with clouds
-const SKYC = new THREE.Color('#9FC4E8'), bgNow = () => { if (RL) return LGM ? RL.sky() : SKYC; if (G._bg && G._bgk === skyShape() + isEve()) return G._bg; if (G._bg) G._bg.dispose(); return G._bg = sky(); };
+const sky = () => { const k = skyShape(), W = k === 't' ? 512 : 1024, H = k === 'w' ? 512 : 1024; const t = tex(W, H, (g, w, h) => skyDraw(g, w, h, eveNow())); t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; G._bgk = k + eveNow(); return t; };   // v46.2: with clouds
+const SKYC = new THREE.Color('#9FC4E8'), bgNow = () => { if (RL) return SKYC; if (G._bg && G._bgk === skyShape() + eveNow()) return G._bg; if (G._bg) G._bg.dispose(); return G._bg = sky(); };
 function pattern(kind, base, w, h, rep) {
   const t = tex(256, 256, (g, W, H) => { g.fillStyle = base; g.fillRect(0, 0, W, H); const d = shade(base, .9);
     if (kind === 'stripes') { g.fillStyle = d; for (let x = 0; x < W; x += 64) g.fillRect(x, 0, 32, H); }
@@ -210,6 +213,7 @@ let FRONT3 = null;
 let PARTY3 = null;                                         // v44: the live birthday party (party3d.js)
 const party3 = () => PARTY3 = PARTY3 || makeParty({ THREE, scene, grp, add, own, M, GLOW, RB, SPH, CYL, CONE, person, drop, light: () => R3.light, reduce, blink });
 const front3 = () => FRONT3 = FRONT3 || makeFront({ THREE, geo, grp, add, part, own, M, GLOW, RB, SPH, CYL, tex, plane, shade, signPlane, STAR, light: () => R3.light, look: LOOK, kit, RLn: () => RL, bake: g => bake(g) });
+let RIVER = null; const river3 = () => RIVER = RIVER || makeRiver({ geo, grp, add, M, GLOW, RB, SPH, CYL, bake, shade, light: () => R3.light });
 let JOIN = null; const join = () => JOIN = JOIN || makeJoin({ THREE, geo, grp, add, part, M, GLOW, SPH, kit, bake, signPlane, RLn: () => RL });
 const glassOn = p => typeof frontOf === 'function' && feat(p, 'room') && frontOf(p).on && !shopTheme(p) ? frontOf(p) : null;      // a magic theme paints the wall instead
 const lgGlass = p => typeof winOf === 'function' && p.lg && p.lg.own && winOf(p).on && !(isTod(p) && themeOf(lgDec(p).th)) ? winOf(p) : null;
@@ -225,30 +229,33 @@ function buildStreet(p, cs) {                            // only while the kid l
   front3().outside(g, { x0: LAY.x0, x1: LAY.x1, z0: LAY.z0, z1: LAY.z1, wall: col(cs.wall), eve: isEve(), name: p.shopName, sign: F.sg || col(p.awn || cs.a1), aw: F.aw ? col(p.awn || cs.a1) : '', goods: F.dsp && !F.dsp.length ? [] : goodsOf(p), block: x => bx.some(q => layHit(q, [x - .44, -3.15, x + .44, -2.56])) });
   return bake(g);
 }
+const blkLive = () => { const b = LGM ? G._lgc : G._block; return b && b.userData.live; };
+/* v53: the lounge's surroundings: the city street in front, the balcony and the river behind (river3d.js). RVW: the kid looks from the balcony ('river') or from the road ('road') */
+const RVW = { k: '', a: 0 }; let LGDX = 0;               // LGDX: a big lounge moves the street's crossing to the right
+const roadView = () => ST.on || (LGM && RVW.k === 'road');
+function buildLgCity(eve) {
+  const Q = LGG, xr = Q.terr ? Q.tx1 : Q.x1; LGDX = Math.max(0, xr + 3 - STX.cw0); const at = { x0: -4.1, x1: xr, b0: STX.cw0 + LGDX, b1: STX.cw1 + LGDX, eve }, g = grp(), b = RL ? RL.block({ RN, scene, x0: -4 - LGDX, x1: Q.x1 + .1 - LGDX, eve, riv: 3.4, xr: xr - LGDX }) : front3().block({ x1: xr, eve, riv: 3.4 }), r = RL ? RL.river(at) : river3().river(at), L = b.userData.live;
+  b.position.x = LGDX; g.add(b, r, join().face({ x0: -4, x1: Q.x1 + .1, aw: '#E76F51' })); signPlane(g, 2.6, .66, t('lgT'), '#2A9D8F', '#FFFFFF', 0, 3.95, -3.72).rotation.y = Math.PI;
+  const day = S.cur && S.cur.lg ? S.cur.lg.day | 0 : 0, own = !!(S.cur && S.cur.lg && S.cur.lg.own), GS = (own ? GUESTS : []).filter((q, i) => i < 2 || (i + day) % 2).slice(0, R3.light || RL ? 2 : 4).map(([x, z, ry, sit], i) => { const o = person(personLook(((hash(S.cur.id) % 1000) + day * 13 + i * 5 + 3) * 7919), {}), U = o.userData; o.position.set(x, sit ? .48 - .52 * U.body.scale.y : 0, z); o.rotation.y = ry; if (sit) { U.legs.forEach(l => { l.rotation.x = -1.45; }); U.arms.forEach((a, n) => { a.rotation.x = -.6; a.rotation.z = (n ? 1 : -1) * .1; }); } g.add(o); return o; });
+  g.userData.live = { T: L.T, look: L.look, step(dt) { L.step(dt); WATER.value += dt; r.userData.live.step(dt); }, guests(T) { GS.forEach((o, i) => { const U = o.userData; if (U.head) U.head.rotation.y = Math.sin(T * .4 + i * 2.1) * .45; blink(U, T, i + 11); }); }, free() { if (L.free) L.free(); r.traverse(c => { if (c.isInstancedMesh) c.dispose(); if (c.isMesh && (c.material.isShaderMaterial || c.material.userData.own)) c.material.dispose(); }); } }; return g;
+}
 function syncWalkBy(p, lg) {                             // two people walk by behind the glass (not on the light look)
-  const xr = lg ? (LGG.terr ? LGG.tx1 : LGG.x1) : LAY.x1, on = !reduce() && (lg || !R3.light) && !ROOM.edit && !S.lgArr, one = !ST.on && (roomEl.clientWidth < 480 || (lg && R3.light)), key = on ? (lg ? 'lg' : 'sh' + !!RL + (G._block ? G._block.id : 0)) + xr + one + isEve() : '';      // an upright phone draws the room small: fewer are enough
+  const xr = lg ? (LGG.terr ? LGG.tx1 : LGG.x1) : LAY.x1, on = !reduce() && (lg || !R3.light) && !ROOM.edit && !S.lgArr, one = !ST.on && (roomEl.clientWidth < 480 || (lg && R3.light)), key = on ? (lg ? 'lg' : 'sh' + !!RL + (G._block ? G._block.id : 0)) + (lg && G._lgc ? G._lgc.id : '') + xr + one + isEve() : '';      // an upright phone draws the room small: fewer are enough
   if (ST.key === key) return; ST.ps.forEach(q => drop(q.o)); ST.ps = []; ST.key = key; ST.W = null; if (!on) return;
-  if (lg) {                                              // v46: the lounge's street: people all along it, on both pavements, and a car now and then
-    const Z = front3().LGST, x0 = Z.x0 + .3, x1 = xr + Z.over - .3, z0 = Z.z0;
-    [[11, .75, -.75, .62], [37, -.6, -1.45, .3], [53, .55, -5.35, .15], [71, -.7, -5.35, .8], [29, .9, -1.15, .05]].slice(0, one ? 2 : xr > 7 ? 5 : 4).forEach(([s, v, z, f]) => { const o = person(personLook((hash(p.id) % 1000 + s) * 7919), {}); scene.add(o); ST.ps.push({ o, v, z: z0 + z, x0, x1, x: x0 + (x1 - x0) * f, s }); });
-    if (!R3.light) [['#F4A261', 1.7, -3.15, 0], ['#4D9BFF', -1.5, -4.45, .5]].forEach(([c, v, z, f]) => { const o = grp(0, -.08, 0), k = front3().car(o, c, isEve()); k.rotation.y = v > 0 ? 0 : Math.PI; scene.add(bake(o)); ST.ps.push({ o, car: 1, v, z: z0 + z, x0: x0 + .8, x1: x1 - .8, x: x0 + (x1 - x0) * f, s: 0, wait: f * 6 }); });
-    return;
-  }
-  const w = G._block && G._block.userData.live; if (!w) return; ST.W = walkers(w.T, !RL);                                       // v52: both pavements and the zebra crossing (cityplan.js)
-  ST.W.splice(one ? 2 : RL ? 7 : 4); ST.W.forEach(q => { const o = person(personLook((hash(p.id) % 1000 + q.seed) * 7919), {}); scene.add(o); ST.ps.push({ o, w: q, s: q.seed, x: q.x }); });
+  const w = blkLive(); if (!w) return; ST.W = walkers(w.T, !RL);                                       // v52: both pavements and the zebra crossing (cityplan.js)
+  ST.W.splice(one ? 2 : RL ? (lg ? 2 : 7) : 3); ST.W.forEach(q => { const o = person(personLook((hash(p.id) % 1000 + q.seed) * 7919), {}); scene.add(o); ST.ps.push({ o, w: q, s: q.seed, x: q.x }); });
 }
 function animWalkBy(dt, T) {
-  const L = G._block && G._block.userData.live; if (L && !LGM && !ED.on && !reduce()) { L.step(Math.min(.25, dt)); if (ST.W) ST.W.step(Math.min(.12, dt)); }
+  const L = blkLive(); if (L && !ED.on && !reduce()) { L.step(Math.min(.25, dt)); if (ST.W) ST.W.step(Math.min(.12, dt)); if (LGM && L.guests) L.guests(T); }
   for (const q of ST.ps) { const U = q.o.userData;
-    if (q.w) { const w = q.w; q.x = w.x; q.o.position.set(w.x, w.y, w.z); q.o.rotation.y = w.yaw; q.o.scale.setScalar(w.fade); q.o.visible = !LGM; const c = w.z > -8.6; if (c !== q.sh) { q.sh = c; q.o.traverse(m => { if (m.isMesh) m.castShadow = c; }); } walkPose(q.o);      // over the road nobody sees their shadows
-      blink(U, T, q.s); continue; }
-    if (q.car) { if (q.wait > 0) { q.wait -= dt; q.o.visible = false; continue; } q.x += q.v * dt; const e = Math.min(1, Math.min(q.x - q.x0, q.x1 - q.x) / .5); if (e <= 0) { q.x = q.v > 0 ? q.x0 + .01 : q.x1 - .01; q.wait = 5 + (q.x * 97 % 5 + 5) % 5; } q.o.visible = true; q.o.scale.setScalar(Math.max(.01, e)); q.o.position.set(q.x, 0, q.z); continue; }
-    q.x += q.v * dt; const L = q.x1 - q.x0; if (q.x > q.x1) q.x -= L; else if (q.x < q.x0) q.x += L;
-    const e = Math.min(1, Math.min(q.x - q.x0, q.x1 - q.x) / .35); q.o.scale.setScalar(Math.max(.01, e)); q.o.position.set(q.x, 0, q.z); q.o.rotation.y = q.v > 0 ? Math.PI / 2 : -Math.PI / 2; q.o.visible = true;
-    walkPose(q.o); blink(U, T, q.s); }
+    if (q.w) { const w = q.w; q.x = w.x; q.o.position.set(w.x + (LGM ? LGDX : 0), w.y, w.z); q.o.rotation.y = w.yaw; q.o.scale.setScalar(w.fade); q.o.visible = true; const c = w.z > -8.6; if (c !== q.sh) { q.sh = c; q.o.traverse(m => { if (m.isMesh) m.castShadow = c; }); } walkPose(q.o);      // over the road nobody sees their shadows
+      blink(U, T, q.s); continue; } }
 }
+/* v53: k: 'river' (from the balcony), 'road' (the lounge from the street) or '' */
+R3.lgView = k => { RVW.k = LGM ? k || '' : ''; RVW.a = 0; SW.id = null; ZM.z = 1; ZM.px = ZM.pz = 0; if (LGM) sync(); if (RN) RN.shadowMap.needsUpdate = true; need = 3; kick(); return RVW.k; };
+R3.lgViewState = () => ({ k: RVW.k, a: RVW.a, water: WATER.value, guests: G._lgc ? 1 : 0, dx: LGDX, cam: cam ? cam.position.toArray().map(v => +v.toFixed(2)) : null });
 R3.street = on => { on = !!on && !!S.cur && !WHM && !LGM && !!glassOn(S.cur); ST.on = on; SW.id = null; ZM.z = 1; ZM.px = ZM.pz = 0; sync(); RN.shadowMap.needsUpdate = true; need = 3; kick(); return on; };
-R3.streetState = () => ({ on: ST.on, glass: !!(S.cur && glassOn(S.cur)), lg: !!(S.cur && lgGlass(S.cur)), built: !!G._street, ps: ST.ps.filter(q => !q.car).length, cars: ST.ps.filter(q => q.car).length + (LGM || !G._block ? 0 : G._block.userData.live.T.cars.length), goods: S.cur ? frontGoods(S.cur).length : 0, x: ST.ps.map(q => +q.x.toFixed(2)) });
+R3.streetState = () => ({ on: ST.on, glass: !!(S.cur && glassOn(S.cur)), lg: !!(S.cur && lgGlass(S.cur)), built: !!G._street, ps: ST.ps.filter(q => !q.car).length, cars: ST.ps.filter(q => q.car).length + (blkLive() ? blkLive().T.cars.length : 0), goods: S.cur ? frontGoods(S.cur).length : 0, x: ST.ps.map(q => +q.x.toFixed(2)) });
 function buildShell(p, cs) {
   const g = grp(), r = p.room, wall = col(cs.wall), wall2 = col(cs.wall2), fl = col(cs.floor), fl2 = col(cs.floor2), eve = isEve();
   const W = LAY.x1 - LAY.x0, D = LAY.z1 - LAY.z0, cx = (LAY.x0 + LAY.x1) / 2 - .15, cz = (LAY.z0 + LAY.z1) / 2 - .15, kw = W / 8.5, kd = D / 6.5;   // v19: the room grows with the shop
@@ -845,7 +852,7 @@ function syncHelpers(p, L) {
 
 /* ---------- v28: the lounge, a room of its own next door (lounge.js runs the game; this draws it and moves the diners) ---------- */
 let LGM = false;                                        // the lounge is on screen (the shop's things wait hidden)
-const LGB = { x0: -4, x1: 4, z0: -3, z1: 3 };
+const LGB = { x0: -4, x1: 4, z0: -3, z1: 3 }, LGBB = { x0: -4, get x1() { return LGB.x1; }, z0: -3, z1: 6.4 };      // LGBB: with the balcony (small screens keep the tables big enough to tap)
 let LG_T3 = [[-2.4, -.25], [.3, -.25], [-2.4, 2.0], [.3, 2.0], [5.3, -.25], [5.3, 2.0]];        // the 4 tables (centres); v30: 2 more on the terrace; v33: the kid moves them (lgdecor.js)
 let LGL = { tabs: LG_T3.slice(0, 4), fl: [], wl: [] }, LGTERR = false;                           // v33: the lounge layout now drawn (for the walking paths)
 const LG_OUT = [[1.9, -3.95], [2.65, -3.7]], LGD = { a: 0, on: false, t: 0 };       // v46.1: guests come along the pavement; the door: how far it is open (0 to 1), if somebody is at it
@@ -874,18 +881,17 @@ function buildLounge(p) {
   const f = new THREE.Mesh(geo('pllgf' + FW, () => new THREE.PlaneGeometry(FW, 6)), own(new THREE.MeshStandardMaterial({ map: ft, roughness: dc.floor === 'marble' ? .35 : .8 }))); f.rotation.x = -Math.PI / 2; f.position.set((X1 - 4) / 2, .004, 0); f.receiveShadow = true; g.add(f);
   const wc = dc.wc || '#F6E7D0', wc2 = dc.wc ? shade(col(dc.wc), .95) : '#EFD9BA';
   // the back wall with the door opening (x 2.15 .. 3.25, up to 2.5 m); the left wall with two windows
-  add(RB(6.15, 4.2, .3, .1), M(wc), -.925, 2.1, -3.2, g); const LF = lgGlass(p); if (LF) front3().loungeWall(g, { X1, wc, wc2, eve, fr: LF.fr, C: LF }); else add(RB(RW, 4.2, .3, .1), M(wc), 3.25 + RW / 2, 2.1, -3.2, g);   // v43: glass walls with curtains
+  const LF = lgGlass(p); if (LF) { add(RB(3.25, 4.2, .3, .1), M(wc), -2.4, 2.1, -3.2, g); const o = { slats: dc.wall === 'paint', y: dc.dado ? .96 : 0 }; g.add(RL ? RL.loungeFront(o) : part(bake(river3().front(grp(), o)))); } else add(RB(6.15, 4.2, .3, .1), M(wc), -.925, 2.1, -3.2, g);      // v53: glass from the counter to the door
+  if (LF) front3().loungeWall(g, { X1, wc, wc2, eve, fr: LF.fr, C: LF }); else add(RB(RW, 4.2, .3, .1), M(wc), 3.25 + RW / 2, 2.1, -3.2, g);   // v43: glass walls with curtains
   add(RB(1.1, 1.7, .3, .05), M(wc), 2.7, 3.35, -3.2, g);
   if (!LF) add(RB(.3, 4.2, 6.5, .1), M(wc2), -4.2, 2.1, 0, g);
-  if (dc.wall !== 'paint') [[6.15, 4.2, -.925, 2.1, wc], [RW, 4.2, 3.25 + RW / 2, 2.1, wc], [1.1, 1.7, 2.7, 3.35, wc], [6.5, 4.2, 0, 2.1, wc2, 1]].filter((q, i) => !LF || i === 0 || i === 2).concat(LF ? [[RW, .86, 3.25 + RW / 2, 3.76, wc], [6.5, .86, 0, 3.76, wc2, 1]] : []).forEach(([w, h, u, y, c, l]) => {   // v33: wallpaper on the inner faces
+  if (dc.wall !== 'paint') [LF ? [3.2, 4.2, -2.4, 2.1, wc] : [6.15, 4.2, -.925, 2.1, wc], [RW, 4.2, 3.25 + RW / 2, 2.1, wc], [1.1, 1.7, 2.7, 3.35, wc], [6.5, 4.2, 0, 2.1, wc2, 1]].filter((q, i) => !LF || i === 0 || i === 2).concat(LF ? [[RW, .86, 3.25 + RW / 2, 3.76, wc], [6.5, .86, 0, 3.76, wc2, 1]] : []).forEach(([w, h, u, y, c, l]) => {   // v33: wallpaper on the inner faces
     const q = new THREE.Mesh(new THREE.PlaneGeometry(w, h), own(new THREE.MeshStandardMaterial({ color: '#fff', roughness: .9, map: pattern(dc.wall, c, w, h, [w / 2.1, h / 2.1]) }))); q.geometry.userData.own = true;
     if (l) { q.position.set(-4.045, y, u); q.rotation.y = Math.PI / 2; } else q.position.set(u, y, -3.045); q.receiveShadow = true; g.add(q); });
   const LT = typeof isTod === 'function' && isTod(p) ? themeOf(dc.th) : null; if (LT) {                        // v42: a magic theme in the lounge
     [[6.15, 4.2, -.925, 2.1], [RW, 4.2, 3.25 + RW / 2, 2.1], [1.1, 1.7, 2.7, 3.35]].forEach(([w, h, u, y]) => themePlane(g, LT, 'wall', w, h, u, y, -3.035, 0)); themePlane(g, LT, 'wall', 6.4, 4.2, -4.035, 2.1, 0, 1);
     themePlane(g, LT, 'floor', FW, 6, (X1 - 4) / 2, .008, 0); LT.hang(g, Array.from({ length: Math.floor(FW / .75) }, (_, i) => -3.6 + i * .75), -2.95, 4.1); }
-  if (dc.dado && !LT) { lgBand(g, dc.dado, 6.1, -.95, -3.03, 0); if (!LF) { lgBand(g, dc.dado, RW, 3.25 + RW / 2, -3.03, 0); lgBand(g, dc.dado, 6, -4.03, 0, Math.PI / 2); } }
-  // outside the door: the street
-  front3().loungeStreet(g, { xr: terr ? Q.tx1 : X1, terr, eve });                                            // v46: the real street all along the front (there was a painted lawn behind the door)
+  if (dc.dado && !LT) { if (LF) lgBand(g, dc.dado, 3.18, -2.4, -3.03, 0); else lgBand(g, dc.dado, 6.1, -.95, -3.03, 0); if (!LF) { lgBand(g, dc.dado, RW, 3.25 + RW / 2, -3.03, 0); lgBand(g, dc.dado, 6, -4.03, 0, Math.PI / 2); } }
   [[2.1, 1.3, .1, 2.6], [3.3, 1.3, .1, 2.6], [2.7, 2.55, 1.3, .12]].forEach(([x, y, w, h]) => add(RB(w, h, .2, .03), M('#2A9D8F'), x, y, -3.05, g));
   const lf = part(grp(2.15, 0, -3.05, g)), leaf = grp(.55, 0, 0, lf); leaf.scale.set(.82, .93, 1); front3().glassDoor(leaf, '#2A9D8F'); add(SPH(.06, 10, 8), M('#FFC300'), .95, 1.2, .1, lf);       // v46.1: a glass door that opens for the guests (it always stood open)
   G.lgDoor = lf; lf.rotation.y = -LGD.a * 1.25; G.lgSign = own0 ? plane(.66, .26, null, lf) : null; if (G.lgSign) { G.lgSign.position.set(.55, 1.72, .09); lgSignSync(p); }
@@ -915,13 +921,13 @@ function buildLounge(p) {
     if (!R3.light) LOOK.MD('Table_RoundSmall', tb, { h: .78, tint: { Wood: '#A06A3C' } }); else { add(CYL(.06, .08, .72, 10), M('#5B3A23'), 0, .38, 0, tb); add(CYL(.3, .32, .04, 16), M('#5B3A23'), 0, .02, 0, tb); }
     add(CYL(.56, .56, .06, 24), M('#B7794A'), 0, .76, 0, tb); { const K = (party && lgPartyTabs().includes(i)) ? 'party' : (dc.cov || [])[i]; if (K) { add(CYL(.64, .64, .02, 32), own(new THREE.MeshStandardMaterial({ map: coverTex(K, cl), roughness: .85 })), 0, .8, 0, tb); add(CYL(.645, .6, .14, 32, 1, true), own(new THREE.MeshStandardMaterial({ map: coverTex(K, cl, 1), roughness: .85, side: THREE.DoubleSide })), 0, .74, 0, tb); } else add(CYL(.6, .6, .02, 24), M(cl), 0, .8, 0, tb); }   // v36: table covers add(CYL(.06, .08, .72, 10), M('#5B3A23'), 0, .38, 0, tb); add(CYL(.3, .32, .04, 16), M('#5B3A23'), 0, .02, 0, tb);
     add(CYL(.05, .05, .1, 8), M('#FFFFFF'), .18, .86, -.18, tb); add(SPH(.06, 8, 6), M('#E63946'), .18, .95, -.18, tb); }               // a little flower in a vase
-    if (!(party && lgPartyTabs().includes(i) && !p.lg.tables[i])) [0, 1, 2, 3].forEach(s => { const [cx, cz, cr] = lgSeat(i, s), ch = grp(cx - x, 0, cz - z, tb); ch.rotation.y = cr - Math.PI / 2; if (kit('Chair', ch, { tint: { cush: dc.cloth || ['#B8543E', '#2F6F73', '#C08A2E', '#5B4B8A', '#2F6F73', '#B8543E'][i % 6], pipe: shade(dc.cloth || ['#B8543E', '#2F6F73', '#C08A2E', '#5B4B8A', '#2F6F73', '#B8543E'][i % 6], .6) } })) return;
+    if (!(party && lgPartyTabs().includes(i) && !p.lg.tables[i])) [0, 1, 2, 3].forEach(s => { const [cx, cz, cr] = lgSeat(i, s), ch = grp(cx - x, 0, cz - z, tb); ch.rotation.y = cr - Math.PI / 2; if (kit(RL && i < Q.nIn ? 'SoftChair' : 'Chair', ch, { tint: { cush: dc.cloth || ['#B8543E', '#2F6F73', '#C08A2E', '#5B4B8A', '#2F6F73', '#B8543E'][i % 6], pipe: shade(dc.cloth || ['#B8543E', '#2F6F73', '#C08A2E', '#5B4B8A', '#2F6F73', '#B8543E'][i % 6], .6) } })) return;
       if (!R3.light) { LOOK.MD('Chair_2', ch, { h: 1.08, ry: Math.PI / 2, tint: { Wood_Dark: '#A06A3C', Cushin: dc.cloth || '#F4E3C8' } }); return; }
       add(RB(.46, .07, .46, .03), M('#C98B4F'), 0, .46, 0, ch); add(RB(.07, .55, .46, .03), M('#8B5A33'), -.22, .78, 0, ch);
       [[-.19, -.19], [.19, -.19], [-.19, .19], [.19, .19]].forEach(([a, b]) => add(CYL(.025, .025, .44, 6), M('#5B3A23'), a, .22, b, ch)); });
     if (i >= Q.nIn && kit('Parasol', tb, { tint: { b: (i - Q.nIn) % 2 ? '#2A8D7F' : '#C9553D' } })) { /* made in Blender */ } else if (i >= Q.nIn) { add(CYL(.03, .03, 1.6, 8), M('#F2E8CF'), 0, 1.6, 0, tb); const pc = (i - Q.nIn) % 2 ? '#2A9D8F' : '#E76F51';   // v30: a parasol over the terrace tables
       for (let k = 0; k < 8; k++) { const sg = add(geo('lgpar' + k, () => new THREE.ConeGeometry(1.15, .42, 3, 1, true, k * Math.PI / 4, Math.PI / 4)), M(k % 2 ? '#FFFFFF' : pc, { side: THREE.DoubleSide }), 0, 2.55, 0, tb); sg.castShadow = true; } add(SPH(.06, 8, 6), M(pc), 0, 2.78, 0, tb); }
-    else if (kit('TableLamp', tb, { y: 3.12 })) { /* a brass lamp with a milky ball */ }
+    else if (RL && kit('LampRattan', tb, { y: 3.6 })) { /* a basket lamp */ } else if (kit('TableLamp', tb, { y: 3.12 })) { /* a brass lamp with a milky ball */ }
     else if (!R3.light) LOOK.MD('Light_Ceiling1', tb, { h: .95, y: 3.25, tint: { Grey: '#E9C46A', LightMetal: '#5B5F6B' }, glow: '#FFE8A8' });
     else { const lmp = grp(0, 3.95, 0, tb); add(CYL(.01, .01, .5, 4), M('#374151'), 0, .25, 0, lmp); add(CONE(.28, .25, 16), M('#E9C46A'), 0, -.05, 0, lmp); add(SPH(.08, 8, 6), GLOW('#FFE8A8'), 0, -.17, 0, lmp); }
     if (!R3.light) LOOK.round(tb, 1.2, 1.2);
@@ -1177,7 +1183,7 @@ function animDiners(now, T, dt) {
     if (d.gone && d.off && Object.keys(d.off).length >= d.ps.length) { d.ps.forEach(drop); diners.delete(id); continue; }
     if (d.ph === 'walk' && d.done && Object.keys(d.done).length >= d.ps.length) d.ph = 'sit';
   }
-  if (SCO) { const Z = front3().LGST; if (SCO.anim(now, T, Z.x0 + .3, (LGG.terr ? LGG.tx1 : LGG.x1) + Z.over - .3)) LGD.on = true; }
+  if (SCO && SCO.anim(now, T, -14, (LGG.terr ? LGG.tx1 : LGG.x1) + 4)) LGD.on = true;
   lgDoorTurn(T);
 }
 R3.lgBind = () => { if (!roomEl || !LGM) return; for (let i = anchors.length - 1; i >= 0; i--) if (!anchors[i].el.isConnected) anchors.splice(i, 1);
@@ -1418,7 +1424,7 @@ function syncKeeper(p, cs) {
 /* ---------- sync the scene with the profile; only what changed is rebuilt ---------- */
 function sig(o) { return JSON.stringify(o); }
 let useZ = 0;                                            // how far to the front the shop's floor is in use
-let CSS0 = null; const FOGD = new THREE.Fog('#C9DBE8', 38, 120), FOGE = new THREE.Fog('#2A2C52', 38, 130);
+let CSS0 = null; const FOGL = new THREE.Fog('#F0DDB8', 30, 125), FOGD = new THREE.Fog('#C9DBE8', 38, 120), FOGE = new THREE.Fog('#2A2C52', 38, 130);
 function sync() {
   const p = S.cur; if (!p || !roomEl) return;
   const cs0 = getComputedStyle(roomEl), cs = {}; ['--a1', '--wall', '--wall2', '--floor', '--floor2', '--door', '--w1', '--w2', '--w3', '--w4'].forEach(k => cs[k.slice(2)] = cs0.getPropertyValue(k).trim());
@@ -1426,17 +1432,19 @@ function sync() {
   WHM = roomEl.dataset.mode === 'wh'; LGM = roomEl.dataset.mode === 'lounge';
   const SHOP = ['shell', 'furn', 'extra', 'banner', 'prod', 'decor', 'signs'];
   SHOP.concat('wh', 'join', 'block', 'face').forEach(k => { if (G['_' + k]) G['_' + k].visible = !LGM; }); if (WHM && CSS0) Object.assign(cs, CSS0); else if (!LGM) CSS0 = Object.assign({}, cs); if (G.vip) G.vip.visible = !LGM;      // the warehouse's page has no shop colours of its own
-  if (G._lg) G._lg.visible = LGM; if (G._lgb) G._lgb.visible = LGM; diners.forEach(d => d.ps.forEach(o => { o.visible = LGM; })); lgStaff3.forEach(o => { o.visible = LGM; });
-  if (PARTY3 && !LGM) PARTY3.sync(null);
+  if (G._lgc) G._lgc.visible = LGM; if (G._lg) G._lg.visible = LGM; if (G._lgb) G._lgb.visible = LGM; diners.forEach(d => d.ps.forEach(o => { o.visible = LGM; })); lgStaff3.forEach(o => { o.visible = LGM; });
+  if (PARTY3 && !LGM) PARTY3.sync(null); if (!LGM) RVW.k = '';
   if (WHM || LGM) ST.on = false; if (G._street) G._street.visible = false; ST.ps.forEach(q => { q.o.visible = false; });
   if (LGM) {                                            // v28: the lounge
-    scene.fog = null; cam.far = 80; const lq = p.lg ? (lgDec(p), LGG) : lgGeo(null); LGB.x1 = lq.terr ? lq.tx1 : lq.x1;                 // v30: the camera takes in the terrace (v35: and the bigger lounge)
+    const lq = p.lg ? (lgDec(p), LGG) : lgGeo(null), lm = p.lg && typeof lgMeal === 'function' ? lgMeal(Math.min(p.lg.t || 0, LG_DAY - 1)) : null, eve = LGE = isEve() || !!(lm && lm.id === 'dinner'); LGB.x1 = lq.terr ? lq.tx1 : lq.x1;                 // v30: the camera takes in the terrace (v35: and the bigger lounge); v29: dinner is in the evening light
+    cam.far = 190; scene.fog = eve ? FOGE : FOGL; if (RL) RL.gold(!eve); const lc = sig([!!RL, eve, LGB.x1, S.lang, R3.light, p.lg && p.lg.own, p.lg && p.lg.day]);
+    if (built.lgc !== lc || !G._lgc) { if (G._lgc) G._lgc.userData.live.free(); drop(G._lgc); G._lgc = buildLgCity(eve); G._lgc.userData.pk = 'lgc'; scene.add(G._lgc); built.lgc = lc; RN.shadowMap.needsUpdate = true; }
     const ls = sig([window.TOD_ART && TOD_ART.id, p.lg && p.lg.own, p.lg && p.lg.terr, p.lg && p.lg.sz, isEve(), S.lang, R3.light, p.lg && lgDec(p), typeof lgPartyOn === 'function' && p.lg && lgPartyOn(p) && [lgPartyTabs(), lgPartyTabs().map(i => !!p.lg.tables[i])], evtTheme(p)]);           // v33: and its decor
     if (built.lg !== ls || !G._lg) { drop(G._lg); diners.forEach(d => d.ps.forEach(drop)); diners.clear(); G._lg = buildLounge(p); G._lg.userData.pk = 'lg'; scene.add(G._lg); built.lg = ls; RN.shadowMap.needsUpdate = true; R3.lastChanged = ['lg']; }
-    const lm = p.lg && typeof lgMeal === 'function' ? lgMeal(Math.min(p.lg.t || 0, LG_DAY - 1)) : null, bs = sig([lm && lm.id, p.lg && p.lg.menu, S.lang, curCode(), document.dir]);
+    const bs = sig([lm && lm.id, p.lg && p.lg.menu, S.lang, curCode(), document.dir]);
     if (built.lgb !== bs || !G._lgb) { drop(G._lgb); G._lgb = buildLgBoard(p); scene.add(G._lgb); built.lgb = bs; }
     G._lg.visible = true; G._lgb.visible = true; scene.background = bgNow();
-    const eve = isEve() || (lm && lm.id === 'dinner'); lightUp(eve ? 'dinner' : 'day', eve ? 10 : 3, 9);   // v29: dinner is in the evening light
+    lightUp(eve ? 'dinner' : RL && RVW.k === 'road' ? 'street' : 'day', eve ? 10 : 3, 9);
     syncKeeper(p, cs); keeper.position.set(-2.0, 0, -2.72); keeper.rotation.y = 0; keeper.visible = true;
     for (const [, q] of pets) q.o.visible = false; helpers.forEach(o => { o.visible = false; });
     syncDiners(p); syncWalkBy(p, true); syncParty(p);
@@ -1464,7 +1472,7 @@ function sync() {
   scene.background = bgNow();
   const opn = p.open !== false && !ROOM.edit;                 // v18: the shop is closed while the kid arranges it
   G.doorSign.material.map = G._dsOpen === opn && G.doorSign.material.map ? G.doorSign.material.map : (G._dsOpen = opn, doorSignTex(opn)); G.doorSign.material.needsUpdate = true;
-  lightUp(eve ? 'night' : ST.on && RL ? 'street' : 'day', eve ? 12 : 3, eve ? 9 : 7); if (RL) { cam.far = 170; scene.fog = eve ? FOGE : FOGD; }
+  lightUp(eve ? 'night' : ST.on && RL ? 'street' : 'day', eve ? 12 : 3, eve ? 9 : 7); cam.far = RL ? 170 : 80; scene.fog = RL ? eve ? FOGE : FOGD : null; if (RL) RL.gold(false);
   if (p.open === false && !WHM) { hemi.intensity *= .7; sun.intensity *= .6; if (probe) probe.intensity *= .7; }
   syncKeeper(p, cs); place(keeper, keeperAt(L)); keeper.visible = true;
   if (changed) { makeGrid(p); RN.shadowMap.needsUpdate = true; }
@@ -1864,13 +1872,14 @@ function swDown(e) {
   if (LED.on && RN && e.target === RN.domElement && lgArrDown(e)) return;       // v33: the lounge's Arrange screen picks first
   if (zmDown(e)) return;                                                         // v34: a second finger: pinch to zoom
   if (e.button > 0 || !RN || e.target !== RN.domElement || (ED.on && (ED.drag || edPick(e)))) return; yawSync(); if (!yawRoom()) return;   // v34: in Arrange, the empty floor turns the room
-  SW.id = e.pointerId; SW.x = e.clientX; SW.y = e.clientY; SW.y0 = yawT; SW.moved = false;
+  SW.id = e.pointerId; SW.x = e.clientX; SW.y = e.clientY; SW.y0 = yawT; SW.a0 = RVW.a; SW.moved = false;
 }
 function swMove(e) {
   if (zmMove(e)) return;
   if (LED.drag) { lgArrMove(e); return; }
   if (SW.id !== e.pointerId) return; const dx = e.clientX - SW.x;
   if (!SW.moved) { if (Math.abs(dx) < 12 || Math.abs(dx) < Math.abs(e.clientY - SW.y)) return; SW.moved = true; try { roomEl.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ } }
+  if (LGM && RVW.k === 'river') { RVW.a = Math.max(-.75, Math.min(.75, (SW.a0 || 0) + dx / Math.max(240, roomEl.clientWidth) * 1.6)); need = Math.max(need, 2); kick(); return; }
   yawT = yawCur = yawClamp(SW.y0 - (WHM ? -dx : dx) / Math.max(240, roomEl.clientWidth) * 2.4);   // v38: the mirrored warehouse follows the finger too
   need = Math.max(need, 2); kick();
 }
@@ -1878,15 +1887,18 @@ function swUp(e) { zmUp(e); if (LED.drag) { lgArrUp(e); return; } if (SW.id !== 
 let camClear = false, camAt = 14.4, glide = null, camWas = '';
 function frameCam(T) {
   const w = roomEl.clientWidth || 400, h = roomEl.clientHeight || 280; cam.aspect = w / h;
-  if (ST.on) {                                             // v43: from the pavement: the whole front, a little from the side
-    const x0 = LAY.x0 - .7, x1 = LAY.x1 + .6, cx = (x0 + x1) / 2, ty = h > w ? 1.7 : 1.9, lo = STZ.front + .5; let th = Math.tan(Math.PI / 12), d; const need2 = () => Math.max((x1 - x0) / 2 / (th * cam.aspect), h > w ? 0 : 3.05 / th) + .4, sw = Math.sin(T * .25) * .25;
+  if (LGM && RVW.k === 'river') {                           // v53: on the balcony, over the rail to the water and the hills; the finger turns the head
+    const cx = .85, a = .2 + RVW.a + Math.sin(T * .2) * .02; cam.fov = h > w ? 64 : 56; cam.view = null; cam.position.set(cx, 2.35, 3.1); cam.lookAt(cx + Math.sin(a) * 12, -.1, 3.1 + Math.cos(a) * 12); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); return;
+  }
+  if (roadView()) {                                       // v43: from the pavement: the whole front, a little from the side
+    const x0 = LGM ? -4.7 : LAY.x0 - .7, x1 = LGM ? LGB.x1 + .6 : LAY.x1 + .6, cx = (x0 + x1) / 2, ty = h > w ? 1.7 : 1.9, lo = STZ.front + .5; let th = Math.tan(Math.PI / 12), d; const need2 = () => Math.max((x1 - x0) / 2 / (th * cam.aspect), h > w ? 0 : 3.05 / th) + .4, sw = Math.sin(T * .25) * .25;
     for (let f = 30; f <= 62; f += 2) { th = Math.tan(f * Math.PI / 360); cam.fov = f; d = need2(); if (-3.3 - d > lo) break; }      // v52: she stands on the far pavement; an upright phone has to look from further back: then the houses there are left out
     camClear = -3.3 - d <= lo; cam.view = null; cam.position.set(cx - 1.6 + sw, 2.3, -3.3 - d); cam.lookAt(cx - .2, ty, -3.2); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); return;
   }
   cam.fov = 30; camClear = false; yawSync(); { const n = Math.max(1, Math.min(5, (T - yawTm) * 40)), d = yawT - yawCur, m = Math.max(Math.abs(d) * (1 - .78 ** n), .015 * n); yawTm = T; yawCur = Math.abs(d) <= m ? yawT : yawCur + Math.sign(d) * m; }
   // the camera stands still, so the tap areas of still things do not move; the Arrange screen looks from higher up and further back (View: from the side)
   // v19: a bigger room: the camera looks at its middle and stands further back
-  const arr = ED.on && edArr(), B = WHM ? WHB : LGM ? LGB : arr || ROOM.edit || w > 700 ? LAY : { x0: LAY.x0, x1: LAY.x1, z0: LAY.z0, z1: useZ };      // v52: on a small screen the empty floor in front may lie off the picture: the things stay big enough to tap
+  const arr = ED.on && edArr(), B = WHM ? WHB : LGM ? S.lgArr || w <= 700 || w / h > 1.9 ? LGB : LGBB : arr || ROOM.edit || w > 700 ? LAY : { x0: LAY.x0, x1: LAY.x1, z0: LAY.z0, z1: useZ };      // v52: on a small screen the empty floor in front may lie off the picture: the things stay big enough to tap
                 // v28: the lounge too                             // v24: the warehouse has its own room
   const ex = B.x1 - 4.4, ez = B.z1 - 3.4, k = 1 + (ex + ez) * .075;
   const a = WHM ? -yawCur : yawCur, d = (arr ? 20.5 : 13.5) * k, C0 = arr ? [.15, 1.1, .1] : WHM ? [.3, 1.5, -.3] : [-.3, 1.5, -.3], OX = WHM ? WHX : 0, OZ = WHM ? WHZ : 0, C = [C0[0] + ex / 2 + OX, C0[1], C0[2] + ez / 2 + OZ], hh = (arr ? 6.2 * 20.5 / 13.5 : 5) * k;   // v34: Arrange turns like the shop; the warehouse is seen from the other side (it lies left of the shop)
@@ -1909,8 +1921,8 @@ function frameCam(T) {
 /* the sun stands over whatever is on the screen, so its shadows stay fine there */
 const CAMP = { p: new THREE.Vector3(), q: new THREE.Quaternion(), k: 0 }, _q = new THREE.Quaternion(); let sunKey = '';
 function sunAt() {
-  const k = LGM ? 'lg' + !!RL : ST.on ? 'st' : (WHM ? 'wh' : 'shop') + LAY.x1 + !!RL; if (k === sunKey + '') return; sunKey = k; const d = ST.on ? [-8, 9, -13] : RL ? [-9, 12, 8] : [-9, 7, 4], c = LGM ? [0, 0] : ST.on ? [0, -6] : WHM ? [WHX + 1, WHZ - .5] : [LAY.x1 / 2 - 2, 2.2], q = sun.shadow.camera, w = (RL ? 11 : 8) + (ST.on ? 3 : 0) + (LGM || WHM ? 0 : 1.2);
-  sun.position.set(c[0] + d[0], d[1], c[1] + d[2]); sun.target.position.set(c[0], 0, c[1]); if (!sun.target.parent) scene.add(sun.target); sun.target.updateMatrixWorld(); if (LGM) sun.position.set(-9, 7, 4); lampL.position.set(WHM ? WHX : -.8, 4.1, WHM ? WHZ - .8 : -1.3); sun.shadow.normalBias = RL ? ST.on ? .07 : .02 : 0; Object.assign(q, { left: -w, right: w, top: w, bottom: -w, far: 44 }); q.updateProjectionMatrix(); RN.shadowMap.needsUpdate = true;
+  const k = LGM ? 'lg' + !!RL + RVW.k + LGB.x1 : ST.on ? 'st' : (WHM ? 'wh' : 'shop') + LAY.x1 + !!RL; if (k === sunKey + '') return; sunKey = k; const st = roadView(), d = st ? [-8, 9, -13] : LGM ? [-9, 7, 4] : RL ? [-9, 12, 8] : [-9, 7, 4], c = st ? [0, -6] : LGM ? [LGB.x1 / 2 - 2, 1.5] : WHM ? [WHX + 1, WHZ - .5] : [LAY.x1 / 2 - 2, 2.2], q = sun.shadow.camera, w = (RL ? 11 : 8) + (st ? 3 : 0) + (WHM ? 0 : 1.2) + (LGM ? Math.max(0, LGB.x1 - 7) * .4 : 0);
+  sun.position.set(c[0] + d[0], d[1], c[1] + d[2]); sun.target.position.set(c[0], 0, c[1]); if (!sun.target.parent) scene.add(sun.target); sun.target.updateMatrixWorld(); lampL.position.set(WHM ? WHX : -.8, 4.1, WHM ? WHZ - .8 : -1.3); sun.shadow.normalBias = RL ? st ? .07 : .02 : 0; Object.assign(q, { left: -w, right: w, top: w, bottom: -w, far: 44 }); q.updateProjectionMatrix(); RN.shadowMap.needsUpdate = true;
 }
 function animWorld(now, T) {
   const K = keeper && keeper.userData;
@@ -1950,7 +1962,7 @@ document.addEventListener('click', () => R3.hold(250), true);   // after a tap t
 function loop(now) {
   raf = 0; if (!R3.on || !roomEl || !roomEl.isConnected || !visible) return;
   if (now < holdT) { setTimeout(kick, holdT - now + 5); return; }
-  const busy = !reduce() && ((G.kp && G.kp.length) || people.size || pets.size || G.coins || roomEl.classList.contains('dopen') || Math.abs((G.doorA || 0) - .5) < .49 || SARA.cur || SARA.q.length || crewAdam.on || MATE.cur || MATE.q.length || SARA.door > .01 || WT.cur || (WHM && WT.q.length) || (LGM && (diners.size || (SCO && SCO.busy()) || LGD.a > 0 || LGW || (PARTY3 && PARTY3.X.on) || camMoving())) || yawMoving() || (ST.on && !R3.light));
+  const busy = !reduce() && ((G.kp && G.kp.length) || people.size || pets.size || G.coins || roomEl.classList.contains('dopen') || Math.abs((G.doorA || 0) - .5) < .49 || SARA.cur || SARA.q.length || crewAdam.on || MATE.cur || MATE.q.length || SARA.door > .01 || WT.cur || (WHM && WT.q.length) || (LGM && (diners.size || (SCO && SCO.busy()) || LGD.a > 0 || LGW || (PARTY3 && PARTY3.X.on) || camMoving())) || yawMoving() || (ST.on && !R3.light) || (LGM && !!RVW.k));
   const moving = busy || (!reduce() && !ED.on && !!(keeper || G.fish || G.tree || ST.ps.length));      // idle life: the keeper blinks, the fish swim (fewer pictures a second)
   const gap = RL ? (busy ? 14 : 30) : busy ? (R3.light ? 40 : 31) : 66;
   if (moving && now - fpsT < gap && need <= 0) { raf = requestAnimationFrame(loop); return; }
@@ -1958,7 +1970,7 @@ function loop(now) {
   if (busy && lastT && now - lastT < 400) slow(now - lastT); lastT = busy ? now : 0; if (!RN || !R3.on) return;
   fpsT = now; clock.t += dt; const T = clock.t;
   frameCam(T); camNear(dt); animParty(T); animWorld(now, T); animKids(T); animPeople(now, T, real); animPets(now, dt, T); animSara(now, T, real); animAdam(T); animMate(now, T); animWh(now, T); animDiners(now, T, real); animWalkBy(dt, T);
-  stepPeople(Math.min(.3, real), cam); stepPets(dt); sunAt(); { const c = !LGM && G._block && G._block.userData.live; if (c) { c.look(ST.on, camClear); if (ST.on && c.mirror) c.mirror(cam, [G._shell, G._furn, G._face, G._street, G._join, G._wh]); } } if (RL) RL.draw(dt, LGM); else RN.render(scene, cam); placeAnchors(); if (ED.on) edTagPlace(); need--; R3.frames = (R3.frames || 0) + 1;
+  stepPeople(Math.min(.3, real), cam); stepPets(dt); sunAt(); { const c = blkLive(); if (c) { c.look(roadView(), camClear); if (ST.on && c.mirror) c.mirror(cam, [G._shell, G._furn, G._face, G._street, G._join, G._wh]); } } if (RL) RL.draw(dt); else RN.render(scene, cam); placeAnchors(); if (ED.on) edTagPlace(); need--; R3.frames = (R3.frames || 0) + 1;
   if (moving || need > 0) raf = requestAnimationFrame(loop);
 }
 

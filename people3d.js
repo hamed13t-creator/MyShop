@@ -18,7 +18,7 @@ export const LOOKS = {
     'shirt', 'sweater', 'suit', 'burnous', 'blouse', 'summer', 'kaftan'],
   tc: ['#FF5A5F', '#FF9F1C', '#FFD23F', '#3DDC84', '#2EC4B6', '#4D9BFF', '#7C5CFF', '#FF7AA2', '#FFFFFF', '#2F3E66'],
   bottom: ['pants', 'shorts', 'skirt', 'jeans', 'maxi'],
-  bc: ['#2F5DA8', '#334155', '#7C4A21', '#2F3E66', '#E8B57A', '#FF7AA2', '#3DDC84'],
+  bc: ['#2F5DA8', '#334155', '#9D2A4B', '#2F3E66', '#F2B705', '#FF7AA2', '#3DDC84'],
   shoes: ['#FFFFFF', '#FF4D6D', '#FFD23F', '#4D9BFF', '#2A2A2A', '#3DDC84'],
   hat: ['none', 'cap', 'beanie', 'hijab', 'bow', 'band', 'headphones', 'chef', 'beret', 'sunhat', 'chechia', 'kufi', 'fedora', 'shayla', 'flowers'],
   hatc: ['#FF5A5F', '#FFD23F', '#3DDC84', '#2EC4B6', '#4D9BFF', '#7C5CFF', '#FF7AA2', '#FFFFFF', '#2F3E66'],
@@ -32,7 +32,8 @@ export const LOOKS = {
 };
 const HEXK = ['skin', 'hc', 'tc', 'bc', 'shoes', 'hatc', 'xc'];
 const pick = (k, v) => (LOOKS[k].includes(v) || (HEXK.includes(k) && /^#[0-9a-f]{6}$/i.test(v || '')) ? v : LOOKS[k][0]);
-export function normLook(o) { const L = {}; for (const k in LOOKS) L[k] = pick(k, (o || {})[k]); return L; }
+const BC53 = { '#7C4A21': '#9D2A4B', '#E8B57A': '#F2B705' };      // v53: the brown and the tan trousers looked like bare legs: wine red and yellow instead
+export function normLook(o) { const L = {}; for (const k in LOOKS) L[k] = pick(k, (o || {})[k]); L.bc = BC53[L.bc] || L.bc; return L; }
 /* v22: the v17 choices, so customers without a saved look keep exactly the look they had (same draws, same lists) */
 const OLDN = { skin: 7, hair: 10, hc: 9, top: 6, tc: 10, bottom: 3, bc: 7, shoes: 6, hat: 7, hatc: 9, glasses: 4, extra: 4, xc: 7 };
 const NEWK = ['eyes', 'mouth', 'brows', 'fx', 'beard', 'age', 'pat', 'pose', 'sex', 'shoe'];

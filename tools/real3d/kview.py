@@ -1,7 +1,7 @@
 """contact sheet of the kit: python3 kview.py pack out.png"""
 import sys, math, bpy; from mathutils import Vector
 import kit; from kit import *; import kit_shop
-for m in ('kit_wh', 'kit_lounge', 'kit_street', 'kit_food'):
+for m in ('kit_wh', 'kit_lounge', 'kit_street', 'kit_river', 'kit_food'):
     try: __import__(m)
     except ModuleNotFoundError: pass
 pack = sys.argv[1]; only = sys.argv[3:]; bpy.ops.wm.read_factory_settings(use_empty=True); n = [k for k, v in KIT.items() if v[0] == pack and (not only or k in only)]; W = math.ceil(math.sqrt(len(n) * 1.6)); H = math.ceil(len(n) / W)

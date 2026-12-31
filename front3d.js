@@ -1,6 +1,6 @@
 /* MyShop v43: the glass front of the shop and the lounge, the street outside, the look from the street (sign, awning, window display) and the curtains and blinds.
    makeFront(K) gets room3d.js's drawing kit; front.js keeps the choices and the buttons. */
-import { city, Z, ZEB } from './cityplan.js';
+import { city, Z, X, ZEB } from './cityplan.js';
 export function makeFront(K) {
   const { THREE, geo, grp, add, part, own, M, GLOW, RB, SPH, CYL, tex, plane, shade, signPlane, STAR, light, look, kit, RLn, bake } = K;
   const DS = THREE.DoubleSide, keep = m => { m.userData.keep = true; return own(m); };
@@ -54,11 +54,12 @@ export function makeFront(K) {
   const car = (g, c, eve) => { if (!light()) { const q = grp(0, 0, 0, g); look.car(q, c); return q; } const k = grp(0, 0, 0, g); add(RB(2, .5, .9, .16), M(c), 0, .3, 0, k); add(RB(1.15, .45, .8, .16), M(c), -.05, .72, 0, k); add(RB(1.0, .3, .82, .06), M(eve ? '#FFE9B0' : '#BFE8FF'), -.05, .74, 0, k); [-.6, .6].forEach(a => { const w = add(CYL(.2, .2, .94, 16), M('#1F2433'), a, .05, 0, k); w.rotation.x = Math.PI / 2; }); [-.3, .3].forEach(a => add(SPH(.08, 8, 6), eve ? GLOW('#FFF3B0') : M('#FFF7E0'), .98, .3, a, k)); return k; };
   const AR = 3.12;                                        // the glass ends here; the wall goes on above it (shelf sign, clock, posters)
 
-  /* v52: the street of the shop and the warehouse in the usual looks (Realistic: city.js), with cars that drive. o: { x1: the shop's right side, eve } */
+  /* v52: the street of the shop and the warehouse in the usual looks (Realistic: city.js), with cars that drive. o: { x1: the shop's right side, eve, riv: the lounge's street, the river begins there } */
   function block(o) {
-    const g = grp(), x0 = -19, x1 = o.x1 + 7, low = light(), eve = o.eve, G = M(eve ? '#2B5A3E' : '#A9D18E'), P = M(eve ? '#7C7F92' : '#D9D2C5'), back = street(g, x0, x1, Z.shop, eve, { k: 1, p: [Z.shop - Z.kerbN, Z.kerbN - Z.kerbF, 2.6], zebra: ZEB, trees: [-17.8, -9.8, -4.1, 7.6, x1 - 1], lamps: [-16.2, -7, -.7, 9], benches: [-1.8], flowers: [-14.5, -9, -2.4, 6.5], in0: -5, in1: o.x1 + 1 });
-    add(BX(o.x1 + 22, .3, 3), P, (o.x1 + 3 - 19) / 2, -.17, 8.9, g); add(BX(x1 + 19, .3, 4), G, (x1 - 19) / 2, -.2, 12.2, g); add(BX(3, .3, 11.2), P, o.x1 + 1.75, -.17, 1.95, g); add(BX(x1 - o.x1 - 3.2, .3, 14), G, (x1 + o.x1 + 3.2) / 2, -.19, 3.4, g); add(BX(3.6, .3, 14), G, -17.2, -.19, 3.4, g);      // the way round the building, grass beside it
-    for (let i = 0; i < (low ? 7 : 15); i++) add(SPH(.34 + i % 3 * .05, 8, 6), M(eve ? '#2B7048' : i % 2 ? '#4CB55C' : '#3E9E53'), -16 + i * (low ? 3.6 : 1.7), .18, 10.7 + i % 2 * .2, g);
+    const g = grp(), x0 = -19, x1 = o.riv ? 22 : o.x1 + 7, low = light(), eve = o.eve, G = M(eve ? '#2B5A3E' : '#A9D18E'), P = M(eve ? '#7C7F92' : '#D9D2C5'), back = street(g, x0, x1, Z.shop, eve, { k: 1, p: [Z.shop - Z.kerbN, Z.kerbN - Z.kerbF, 2.6], zebra: ZEB, trees: [-17.8, -9.8, -4.1, 7.6, x1 - 1], lamps: [-16.2, -7, -.7, 9], benches: [-1.8], flowers: [-14.5, -9, -2.4, 6.5], in0: -5, in1: o.x1 + 1 });
+    if (o.riv) { const c = X.cw0, d = o.riv - Z.shop; add(BX(c + 40, .3, d), P, (c - 40) / 2, -.17, Z.shop + d / 2, g); add(BX(40, .3, d), P, X.cw1 + 20, -.17, Z.shop + d / 2, g); add(BX(X.cw1 - c, .3, o.riv - Z.kerbN), M(eve ? '#434A6E' : '#6B7280'), (c + X.cw1) / 2, -.31, (o.riv + Z.kerbN) / 2, g); for (let i = 0; i < 4; i++) add(SPH(.36, 8, 6), M(eve ? '#2B7048' : i % 2 ? '#4CB55C' : '#3E9E53'), -12 + i * 1.9, .2, o.riv - .6, g); }
+    else { add(BX(o.x1 + 22, .3, 3), P, (o.x1 + 3 - 19) / 2, -.17, 8.9, g); add(BX(x1 + 19, .3, 4), G, (x1 - 19) / 2, -.2, 12.2, g); add(BX(3, .3, 11.2), P, o.x1 + 1.75, -.17, 1.95, g); add(BX(x1 - o.x1 - 3.2, .3, 14), G, (x1 + o.x1 + 3.2) / 2, -.19, 3.4, g); add(BX(3.6, .3, 14), G, -17.2, -.19, 3.4, g);      // the way round the building, grass beside it
+    for (let i = 0; i < (low ? 7 : 15); i++) add(SPH(.34 + i % 3 * .05, 8, 6), M(eve ? '#2B7048' : i % 2 ? '#4CB55C' : '#3E9E53'), -16 + i * (low ? 3.6 : 1.7), .18, 10.7 + i % 2 * .2, g); }
     const T = city(true), C = T.cars.map(c => { const q = part(grp(0, 0, 0, g)); car(q, c.c || '#FFC629', eve); return [c, q]; }), step = dt => { T.step(dt); C.forEach(([c, q]) => { q.position.set(c.x, -.02, c.z); q.rotation.y = c.yaw; const e = Math.min(1, Math.min(c.x - x0 - 1.2, x1 - 1.2 - c.x) / .8); q.visible = e > .02; q.scale.setScalar(Math.max(.02, e)); }); };
     for (let i = 0; i < 90; i++) T.step(1 / 30); step(1 / 30); g.userData.live = { T, step, look(street, clear) { back.visible = !clear; } }; return bake(g);
   }
@@ -118,23 +119,15 @@ export function makeFront(K) {
     if (w > .3) { const a = grp(3.42 + w / 2, LH - .08, -2.98, g), n = Math.max(1, Math.round(w / (C.k === 'curtain' ? 2.9 : 1.45))); for (let i = 0; i < n; i++) curtain(grp((i + .5) * w / n - w / 2, 0, 0, a), w / n - .08, LH - .15, C); }
     const b = grp(-3.98, LH - .08, .75, g), w2 = 4.5, n2 = C.k === 'curtain' ? 2 : 3; b.rotation.y = Math.PI / 2; for (let i = 0; i < n2; i++) curtain(grp((i + .5) * w2 / n2 - w2 / 2, 0, 0, b), w2 / n2 - .08, LH - .15, C);
   }
-  /* a pavement along a side wall, with a green strip of bushes at its far edge (xs); d: the side the flowers look at */
-  function sidePave(g, xa, xb, xs, d, eve, low) {
-    const w = xb - xa, x = (xa + xb) / 2, ln = M(eve ? '#666A80' : '#BDB5A6'), dark = eve ? '#2B7048' : '#3E9E53';
-    add(BX(w, .5, 6.72, .1), M(eve ? '#7C7F92' : '#D9D2C5'), x, -.27, -.09, g); if (!low) for (let z = -2.6; z < 3.1; z += 1.1) add(BX(w - .1, .01, .03, .005), ln, x, -.012, z, g);
-    add(BX(.62, .16, 5.4, .06), M('#B9AE9C'), xs, .03, .2, g); add(BX(.5, .1, 5.28, .04), M(eve ? '#2B7048' : '#5DB56A'), xs, .09, .2, g);
-    for (let i = 0; i < (low ? 3 : 6); i++) { const z = -2 + i * (low ? 2 : .88); if (RLn()) { kit('Bush', g, { x: xs, y: .1, z, s: 1.15 + i % 2 * .2, ry: i }); kit('Flowers', g, { x: xs + d * .1, y: .1, z: z + .42, s: .9, tint: { fl: FLOWER[i % 3] } }); continue; } add(SPH(.24 + (i % 2) * .06, 8, 6), M(i % 2 && !eve ? '#4CB55C' : dark), xs, .28, z, g); if (!low) add(SPH(.06, 8, 6), M(FLOWER[i % 3]), xs + d * .12, .48, z + .08, g); }
-  }
   /* v46.1: the terrace: a wooden deck, closed to the street by a hedge in planters or by glass screens (the kid chooses), posts with a string of lights,
-     and only a low fence on our side, so the tables stay easy to see and to tap */
+     and open to the balcony on our side */
   const FLOWER = ['#FFD166', '#F4A3B5', '#FFFFFF'], TER_Z = -3.1;
   function terrace(g, o) {                                // o: { x: where the deck begins, w: how wide it is, k: hedge | glass, eve }
-    const { w, eve } = o, h = w / 2, low = light(), dk = grp(o.x + h, 0, 0, g), wood = M('#8A5527'), wood2 = M('#A9744A'), white = M('#FFFFFF'), xr = h - .1;
+    const { w, eve } = o, h = w / 2, low = light(), dk = grp(o.x + h, 0, 0, g), wood = M('#8A5527'), wood2 = M('#A9744A'), xr = h - .1;
     add(RB(w, .6, 6.5, .1), M('#7A4A2A'), 0, -.3, 0, dk);
     for (let i = 0; i < 12; i++) add(RB(w - .06, .03, .5, .01), M(i % 2 ? '#C98B4F' : '#B7794A'), 0, .012, -3 + .27 + i * .54, dk);
     const side = (L, x, z, ry) => { const s = grp(x, 0, z, dk); s.rotation.y = ry; (o.k === 'glass' ? screens : hedge)(s, L, eve, low, wood, wood2); };
     side(w - .1, 0, TER_Z, 0); side(5.95, xr, .12, -Math.PI / 2);
-    if (RLn()) { const m = Math.round(w - .1), q = (w - .1) / m; for (let i = 0; i < m; i++) kit('Fence', dk, { x: -h + .05 + (i + .5) * q, z: 3.18, sx: q }); } else { add(BX(w - .05, .06, .07), white, 0, .62, 3.18, dk); for (let x = -h + .1; x <= h - .05; x += .52) add(BX(.06, .62, .06), white, x, .31, 3.18, dk); }
     const P = [[-h + .15, TER_Z], ...(w > 3 ? [[0, TER_Z]] : []), [xr, TER_Z], [xr, .05], [xr, 3.08]];
     P.forEach(([x, z]) => { add(CYL(.045, .055, 2.7, 8), wood, x, 1.35, z, dk); add(SPH(.08, 8, 6), M('#FFC300'), x, 2.74, z, dk); });
     for (let i = 1; i < P.length; i++) lights(dk, P[i - 1], P[i], eve, low);
@@ -156,13 +149,5 @@ export function makeFront(K) {
       if (was) { const c = add(CYL(.012, .012, 1, 4), M('#334155'), (was.x + v.x) / 2, (was.y + v.y) / 2, (was.z + v.z) / 2, g); c.scale.y = was.distanceTo(v); c.quaternion.setFromUnitVectors(up, v.clone().sub(was).normalize()); }
       if (k && k < n) add(SPH(.065, 8, 6), eve ? GLOW('#FFD98A') : M(['#FFE08A', '#F4A3B5', '#BFE8FF'][k % 3]), v.x, v.y - .07, v.z, g); was = v; }
   }
-  /* v46: the lounge stands on a street corner: pavement, road and houses run along the whole front (door, glass and terrace), and a side pavement at both ends */
-  const LGST = { x0: -7.0, z0: -3.4, over: 2.65 };
-  function loungeStreet(g, o) {                           // o: { xr: the right end of the building or terrace, terr, eve }
-    const { xr, eve } = o, x0 = LGST.x0, x1 = xr + LGST.over, z0 = LGST.z0, low = light(), at = (a, b) => a > x1 - .8 ? [] : b;
-    street(g, x0, x1, z0, eve, { k: 1, zebra: 2.7, trees: [-5.9, ...at(5.4, [5.4]), ...at(10.6, [10.6])], lamps: [-3.6, .9, ...at(7.6, [7.6]), ...at(12.6, [12.6])], benches: [-1.4, ...at(9.2, [9.2])], flowers: [-4.4, .2, ...at(6.2, [6.2]), ...at(11, [11])] }); if (low) car(g, '#F4A261', eve).position.set(-2.6, 0, z0 - 3.4);
-    sidePave(g, x0, -4.35, x0 + .5, 1, eve, low); sidePave(g, o.terr ? xr - .1 : xr + .26, x1, x1 - .5, -1, eve, low);       // v46.1: the pavement goes round both corners (the right one used to stop in the air)
-    add(BX(1.3, .06, .34, .02), M('#CFC6B8'), 2.7, -.005, -3.3, g);                                                              // the doorstep
-  }
-  return { car, block, loungeStreet, terrace, LGST, shopWall, glassDoor, outside, loungeWall, street, curtain, H: AR };
+  return { car, block, terrace, shopWall, glassDoor, outside, loungeWall, street, curtain, H: AR };
 }

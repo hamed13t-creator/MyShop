@@ -1,12 +1,12 @@
 // Bump VERSION each time you update the app so phones fetch the new files.
-const VERSION = 'myshop-v52';
+const VERSION = 'myshop-v53';
 // v50: the big files of the Realistic look (real/) are kept apart: they are saved when that look asks for them, and stay from one version to the next.
 // Change this name when a file in real/ changes.
-const REAL = 'myshop-real-3';
+const REAL = 'myshop-real-4';
 const ASSETS = [
   './', 'index.html', 'style.css',
   'i18n.js', 'db.js', 'sfx.js', 'mascots.js', 'data.js',
-  'core.js', 'money.js', 'economy.js', 'views.js', 'nav.js', 'actions.js', 'cpu.js', 'skills.js', 'room.js', 'layout.js', 'stock.js', 'grow.js', 'lounge.js', 'lgdecor.js', 'lgfun.js', 'library.js', 'live.js', 'checkout.js', 'crew.js', 'compare.js', 'care.js', 'tod.js', 'todhelp.js', 'dlv.js', 'workshop.js', 'arrange.js', 'app.js', 'room3d.js', 'people3d.js', 'themes3d.js', 'front.js', 'music.js', 'party.js', 'piano.js', 'guide.js', 'family.js', 'feel.js', 'events.js', 'collect.js', 'front3d.js', 'look3d.js', 'models3d.js', 'toys3d.js', 'items3d.js', 'party3d.js', 'event3d.js', 'scoot3d.js', 'real3d.js', 'realkit.js', 'realkit3.js', 'realmat.js', 'realprops.js', 'kawaii.js', 'kawpets.js', 'walk3d.js', 'join3d.js', 'cityplan.js', 'traffic.js', 'city.js', 'kawaii.bin', 'three.module.min.js',
+  'core.js', 'money.js', 'economy.js', 'views.js', 'nav.js', 'actions.js', 'cpu.js', 'skills.js', 'room.js', 'layout.js', 'stock.js', 'grow.js', 'lounge.js', 'lgdecor.js', 'lgfun.js', 'library.js', 'live.js', 'checkout.js', 'crew.js', 'compare.js', 'care.js', 'tod.js', 'todhelp.js', 'dlv.js', 'workshop.js', 'arrange.js', 'app.js', 'room3d.js', 'people3d.js', 'themes3d.js', 'front.js', 'music.js', 'party.js', 'piano.js', 'guide.js', 'family.js', 'feel.js', 'events.js', 'collect.js', 'front3d.js', 'look3d.js', 'models3d.js', 'toys3d.js', 'items3d.js', 'party3d.js', 'event3d.js', 'scoot3d.js', 'real3d.js', 'realkit.js', 'realkit3.js', 'realmat.js', 'realprops.js', 'kawaii.js', 'kawpets.js', 'walk3d.js', 'join3d.js', 'cityplan.js', 'traffic.js', 'river3d.js', 'river.js', 'city.js', 'kawaii.bin', 'three.module.min.js',
   'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
   'icon-maskable-512.png', 'apple-touch-icon.png'
 ];
