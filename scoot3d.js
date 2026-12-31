@@ -2,7 +2,7 @@
    The scooter comes along the road from the left, parks by the pavement; the rider takes a few steps through the door and waits by the counter;
    with the bag they walk back, sit down and ride off to the right. */
 export function makeScoot(K) {
-  const { THREE, geo, grp, add, part, drop, M, RB, CYL, TOR, SPH, signPlane, person, personLook, along, plen, WALK, walkPose, rest, blink, bagMesh, bake } = K;
+  const { THREE, geo, grp, add, part, drop, M, RB, CYL, TOR, SPH, signPlane, person, personLook, along, gait, plen, WALK, walkPose, rest, blink, bagMesh, bake } = K;
   const PARK = [3.95, -5.88], SPOT = [1.9, -2.3], WAY = [[3.75, -5.4], [3.0, -4.3], [2.7, -3.6], [2.7, -2.75], SPOT], DRIVE = 2.6, OFF = .35, ROAD = -.14;
   let A = null, DESK = null;
   function scooter() {
@@ -54,7 +54,7 @@ export function makeScoot(K) {
   function anim(now, T, x0, x1) {
     if (DESK) { DESK.h.rotation.z = DESK.ring ? Math.sin(T * 38) * .1 * (Math.sin(T * 2.2) > 0 ? 1 : 0) : 0; DESK.h.position.y = .15 + (DESK.ring && Math.sin(T * 2.2) > 0 ? .02 : 0); }
     if (!A) return false; const el = (now - A.t0) / 1000, go = plen(WAY) / (WALK * 1.15), P = A.P;
-    const at = (path, k) => { const [x, z, ry] = along(path, k); P.position.set(x, z < -5.7 ? ROAD : 0, z); P.rotation.y = ry; walkPose(P, T); return z > -4.4 && z < -2.3 && Math.abs(x - 2.7) < .95; };
+    const at = (path, k) => { const [x, z, ry] = along(path, gait(k, go)); P.position.set(x, z < -5.7 ? ROAD : 0, z); P.rotation.y = ry; walkPose(P, T); return z > -4.4 && z < -2.3 && Math.abs(x - 2.7) < .95; };
     const ride = x => { A.k.position.x = x; A.k.position.y = ROAD + Math.abs(Math.sin(T * 14)) * .012; A.k.scale.setScalar(Math.max(.01, Math.min(1, (x - x0) / .5, (x1 - x) / .5))); };
     blink(P.userData, T, 3);
     if (A.st === 'come' || (A.st === 'bill' && !A.in)) {

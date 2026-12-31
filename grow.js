@@ -236,7 +236,7 @@ function growCards(p) {
 function vipRoomHtml(p) {
   const v = p.open !== false && feat(p, 'vips') ? vipNow(p) : null; if (!v) return '';
   const V = vipDef(v.id);
-  return '<button class="rvip" data-act="vip" style="left:' + rx(214) + ';top:' + ry(240) + '" aria-label="' + t('vip_' + V.id) + '">' + vface(V, 40) + '<i class="bub">' + (V.cat ? catEmoji(V.cat) : '⭐') + '</i></button>';
+  return '<button class="rvip" data-act="vip" aria-label="' + t('vip_' + V.id) + '">' + '<i class="bub">' + (V.cat ? catEmoji(V.cat) : '⭐') + '</i></button>';
 }
 
 /* ---------- v24: helpers, wages and the weekly bills (feature 'staff': Merchant and Tycoon) ----------
@@ -268,8 +268,8 @@ function helperFill(p) {              // helper 1 at work: a shelf down to the k
   return out;
 }
 /* v27: the 3D room shows Sara at work when it is on screen (the warehouse plays the truck the next time it is opened) */
-const saraGo = k => { try { if (G3D && window.ROOM3D && ROOM3D.sara) ROOM3D.sara(k); } catch (e) { } };
-const whGo = k => { try { if (G3D && window.ROOM3D && ROOM3D.whEv) ROOM3D.whEv(k); } catch (e) { } };
+const saraGo = k => { try { if (window.ROOM3D && ROOM3D.sara) ROOM3D.sara(k); } catch (e) { } };
+const whGo = k => { try { if (window.ROOM3D && ROOM3D.whEv) ROOM3D.whEv(k); } catch (e) { } };
 function saraDayHtml() {
   const p = S.cur, D = (p.hlog || {})[gameDay(p)] || {}, n = helperName(p, 'h1'), L = helperLook(p, 'h1');
   const u = L && typeof PEOPLE !== 'undefined' && PEOPLE.snap ? PEOPLE.snap(Object.assign({}, L, { hat: 'cap', hatc: PEOPLE.hexOf(getComputedStyle(document.documentElement).getPropertyValue('--accent')) }), { w: 96, h: 96, frame: 'head', ry: .25 }) : null;

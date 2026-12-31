@@ -182,19 +182,6 @@ function lgFlood(G, st, from) {                 // breadth first from one square
   return seen;
 }
 const lgRing = ([x, z]) => [[-1.3, 0], [1.3, 0], [0, -1.3], [0, 1.3], [-1.1, -1.1], [1.1, -1.1], [-1.1, 1.1], [1.1, 1.1]].map(([a, b]) => [x + a, z + b]);
-function lgLine(G, a, b) { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / .1); for (let k = 1; k < n; k++) { const x = a[0] + (b[0] - a[0]) * k / n, z = a[1] + (b[1] - a[1]) * k / n; if (lgCell(G, x, z) < 0) return false; } return true; }
-/* the way from a to the table's chair (or to its side for the waiter): a list of points; straight lines where nothing is in the way */
-function lgRoute(L, terr, a, ti, toPt) {
-  const tabs = lgTabsAll(L, terr), T = tabs[ti]; if (!T) return [a, toPt];
-  const G = lgGrid(L, terr), from = new Int32Array(G.nx * G.nz), st = lgCell(G, a[0], a[1]), seen = lgFlood(G, st, from);
-  const ring = lgRing(T).map(q => [q, lgCell(G, q[0], q[1])]).filter(([, c]) => c >= 0 && seen[c]).sort((p, q) => Math.hypot(p[0][0] - toPt[0], p[0][1] - toPt[1]) - Math.hypot(q[0][0] - toPt[0], q[0][1] - toPt[1]));
-  if (st < 0 || !ring.length) return [a, toPt];
-  const cells = []; for (let c = ring[0][1]; c >= 0; c = from[c]) cells.push(c);
-  const pts = [a].concat(cells.reverse().slice(1, -1).map(c => [G.x0 + (c % G.nx + .5) * LG_STEP, G.z0 + (((c / G.nx) | 0) + .5) * LG_STEP]), [ring[0][0]]);
-  const out = [pts[0]]; let k = 0;                 // pull the string: skip corners when the way is free
-  while (k < pts.length - 1) { let m = pts.length - 1; while (m > k + 1 && !lgLine(G, pts[k], pts[m])) m--; out.push(pts[m]); k = m; }
-  out.push(toPt); return out;
-}
 /* a free spot for a new plant or wall thing (null = the room is full) */
 function lgFreeSpot(p, kind, fid) {
   const d = lgDec(p), terr = LGG.terr, L = lgLayOf(d);
@@ -217,7 +204,7 @@ function lgDecorHtml(p) {
   const nf = d.fl.filter(o => !isFun(o.id)).length, nw = d.wl.length;
   return '<div data-lgp="1"><div class="oh"><h2 style="margin:0">🎨 ' + t('lgDecT') + '</h2><span class="pill gold">' + ic('coin', 14) + ' ' + money(p.cash) + '</span></div>' +
     '<p class="muted small">' + t('lgDecH') + '</p><button class="btn ghost avkb" data-act="lgArr">🔀 ' + t('lgArrB') + '</button>' +
-    '<div class="chips wrap" style="margin:8px 0"><button class="chip" data-act="lgJump" data-v="lgfun">✨ ' + t('lgFunT') + '</button><button class="chip" data-act="lgJump" data-v="lgwins">🪟 ' + t('winT') + '</button>' + (G3D && p.lg.terr ? '<button class="chip" data-act="lgJump" data-v="lgters">⛱️ ' + t('lgTerrT') + '</button>' : '') + '<button class="chip" data-act="lgJump" data-v="lgcovs">🍽️ ' + t('lgCovT') + '</button></div>' +   // v36: straight to the new parts
+    '<div class="chips wrap" style="margin:8px 0"><button class="chip" data-act="lgJump" data-v="lgfun">✨ ' + t('lgFunT') + '</button><button class="chip" data-act="lgJump" data-v="lgwins">🪟 ' + t('winT') + '</button>' + (p.lg.terr ? '<button class="chip" data-act="lgJump" data-v="lgters">⛱️ ' + t('lgTerrT') + '</button>' : '') + '<button class="chip" data-act="lgJump" data-v="lgcovs">🍽️ ' + t('lgCovT') + '</button></div>' +   // v36: straight to the new parts
     '<div class="muted small" style="margin-top:10px">' + t('roomPaint') + '</div><div class="swr"><button class="auto ' + (d.wc ? '' : 'sel') + '" data-act="lgDecPick" data-k="paint" data-v="">' + t('auto') + '</button>' + ROOM_PAINT.map(c => '<button class="' + (d.wc === c ? 'sel' : '') + '" style="background:' + c + '" data-act="lgDecPick" data-k="paint" data-v="' + c + '" aria-label="' + c + '"></button>').join('') + '</div>' +
     '<div class="muted small" style="margin-top:10px">' + t('roomWall') + '</div><div class="rcards">' + ROOM_WALLS.map(([id, pr, nd]) => card('wall', id, sw('w', id), pr, nd, d.wall === id, lgOwnsLook(p, 'w_' + id), t('rw_' + id))).join('') + '</div>' +
     '<div class="muted small" style="margin-top:10px">' + t('roomFloor') + '</div><div class="rcards">' + ROOM_FLOORS.map(([id, pr, nd]) => card('floor', id, sw('f', id), pr, nd, d.floor === id, lgOwnsLook(p, 'f_' + id), t('rf_' + id))).join('') + '</div>' +
@@ -231,7 +218,7 @@ function lgDecorHtml(p) {
 /* the Arrange screen's bar and name tag (lounge.js draws them in loungeView) */
 function lgArrHtml() {
   return '<div class="lgarrtop">🔀 <b>' + t('lgArrT') + '</b> · ' + t('lgArrH') + '</div><div class="lgtag" id="lgtag" hidden></div>' +
-    '<div class="lgarrbar"><button class="btn" data-act="lgArrUndo" id="lgundo" disabled>↶ ' + t('arrUndo') + '</button><button class="btn" data-act="arDice">🎲 ' + t('arDice') + '</button><button class="btn" data-act="lgArrTurn" id="lgturn" disabled>⟳ ' + t('arrTurn') + '</button><button class="btn" data-act="lgArrAway" id="lgaway" disabled>📦 ' + t('arrAway') + '</button>' + (G3D ? '<button class="btn" data-act="lgArrShop">🏪 ' + t('arrShop') + '</button>' : '') + '<button class="btn gold" data-act="lgArrDone">✓ ' + t('done') + '</button></div>';
+    '<div class="lgarrbar"><button class="btn" data-act="lgArrUndo" id="lgundo" disabled>↶ ' + t('arrUndo') + '</button><button class="btn" data-act="arDice">🎲 ' + t('arDice') + '</button><button class="btn" data-act="lgArrTurn" id="lgturn" disabled>⟳ ' + t('arrTurn') + '</button><button class="btn" data-act="lgArrAway" id="lgaway" disabled>📦 ' + t('arrAway') + '</button>' + '<button class="btn" data-act="lgArrShop">🏪 ' + t('arrShop') + '</button>' + '<button class="btn gold" data-act="lgArrDone">✓ ' + t('done') + '</button></div>';
 }
 const lgCanBox = L => !!L && L.tabs.filter(q => !lgOff(q)).length > LG_MINT;
 function lgArrTag(st) {                                 // called by room3d.js after each change (v36.2: Turn is on for floor things)
@@ -277,7 +264,7 @@ Object.assign(ACT, {
     await lgSave(); sheet(lgDecorHtml(p)); render();
   },
   lgArr() {
-    const p = S.cur; if (!p.lg || !p.lg.own || !G3D || !window.ROOM3D || !ROOM3D.on) { toast(t('lgArrNo3d'), '🧊'); return; }
+    const p = S.cur; if (!p.lg || !p.lg.own || !window.ROOM3D || !ROOM3D.on) { toast(t('lgArrNo3d'), '🧊'); return; }
     closeSheet(); S.lgArr = true; S.lgDraw = false; render();
   },
   lgArrUndo() { if (window.ROOM3D && ROOM3D.lgArrUndo) ROOM3D.lgArrUndo(); },

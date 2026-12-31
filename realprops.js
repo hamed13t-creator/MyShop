@@ -1,5 +1,5 @@
 /* MyShop v50: the special things of the Realistic look: glass, water with moving light, table cloths, the scuffed warehouse floor, dust in the light, the ground and trees around the building. */
-import { THREE, patch, TIME, GLSL } from './realkit.js';
+import { THREE, patch, TIME } from './realkit.js';
 import { surf, codeOf, roomMat } from './realmat.js';
 import { kit } from './realkit3.js';
 const own = m => { m.userData.own = true; m.userData.keep = true; m.userData.real = 1; return m; };

@@ -9,7 +9,7 @@ const LIVE_GAP = [12000, 14000];              // the next customer 12-26 s after
 const LIVE_WAIT = 45000;                      // Tycoon: how long they wait at the counter
 const LIVE_SHELF = 1800, LIVE_LOOK = 2200;    // looking at the shelf before picking (or before saying no)
 const LIVE_HOLD1 = .3, LIVE_HOLD2 = .64;      // where they wait on their way: at the shelf, at the counter
-const liveOn = p => !window.__noLive && !!p && !(typeof isTod === 'function' && isTod(p)) && feat(p, 'cpu') && feat(p, 'room') && G3D && !!(window.ROOM3D && ROOM3D.on) && S.customers.length > 0;
+const liveOn = p => !window.__noLive && !!p && !(typeof isTod === 'function' && isTod(p)) && feat(p, 'cpu') && feat(p, 'room') && !!(window.ROOM3D && ROOM3D.on) && S.customers.length > 0;
 const liveWalkers = () => ROOM.walkers.filter(w => w.live);
 const liveEl = w => document.querySelector('.walker[data-id="' + w.c.id + '"]');
 function liveBub(w, h) { w.want = h; const el = liveEl(w), b = el && el.querySelector('.bub'); if (b) b.innerHTML = h; }

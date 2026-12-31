@@ -26,12 +26,11 @@ function ptSing() {
   const b = PT.bus = S.sound ? musBus(.34, true) : null; if (!b) return; let at = b.context.currentTime + PT.at;
   for (let i = 0; i < PT_SONG.length; i += 2) { const f = musFq(PT_SONG[i]), d = +PT_SONG[i + 1] * PT.u; musNote(b, f, at, d + .35, .5); musNote(b, f / 2, at, d + .2, .2); at += d; }
 }
-/* the words, the button, the title: over the 3D room (without 3D: a drawn cake too) */
+/* the words, the button, the title: over the 3D room */
 const ptWords = () => { const P = ptNow() || {}; return [1, 1, 3, 1].map(k => t('ptSing' + k, { k: P.kid || '' })); };
-function ptDraw() {
+function ptDraw() { const P = ptNow() || {};
   let e = $('#ptov'); if (!e) { e = document.createElement('div'); e.id = 'ptov'; document.body.appendChild(e); }
-  const P = ptNow() || {}, d3 = G3D && window.ROOM3D && ROOM3D.on, n = ptCandles(P);
-  e.className = 'dark' + (d3 ? '' : ' flat'); e.innerHTML = (d3 ? '' : '<div class="ptcake"><span class="ptcs">' + '<i></i>'.repeat(n) + '</span><b></b><b></b></div><div class="ptppl">🧒👧🧑👦👩🧒</div>') +
+  e.className = 'dark'; e.innerHTML =
     '<button class="ptx" data-act="ptStop" aria-label="' + t('done') + '">✖️</button><div class="ptw" id="ptw" hidden></div><button class="ptb" id="ptb" data-act="ptBlow" hidden>👆 ' + t('ptBlow') + '</button><div class="ptt" id="ptt" hidden>🎉 ' + esc(t('lgBanner', { k: P.kid || '' })) + ' 🎉</div>';
 }
 const ptCandles = P => Math.max(3, Math.min(10, P.age | 0 || 5));                   // as many candles as years
@@ -42,7 +41,7 @@ function ptBlow() {
   if (ptT() < ptEnd() && PT.bus) { musEnd(PT.bus, .25); PT.bus = null; }
   const m = S.sound ? (PT.bus && ptT() >= ptEnd() ? PT.bus : (PT.bus = musBus(.34, true))) : null, t0 = m ? m.context.currentTime : 0;
   if (m) { musNoise(m, t0, .4, false); musNoise(m, t0 + .55, 3.6, true); ['C5', 'E5', 'G5', 'C6'].forEach((n, k) => musNote(m, musFq(n), t0 + .55 + k * .1, 1, .4)); ['G5', 'E5', 'G5', 'C6', 'G5', 'C6'].forEach((n, k) => musNote(m, musFq(n), t0 + 1.35 + k * .26, .7, .3)); }
-  ptAfter(() => { if (e) e.classList.remove('dark'); const q = $('#ptt'); if (q) q.hidden = false; if (!(G3D && window.ROOM3D && ROOM3D.on)) todConfetti(); ptPrize(); })(550);
+  ptAfter(() => { if (e) e.classList.remove('dark'); const q = $('#ptt'); if (q) q.hidden = false; if (!r3on()) todConfetti(); ptPrize(); })(550);
   ptAfter(ptStop)(PT_CHEER * 1000);
 }
 async function ptPrize() {

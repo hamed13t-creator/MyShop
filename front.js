@@ -20,7 +20,7 @@ function frontGoods(p) {
   return L.slice().sort((a, b) => b.price - a.price || (a.id < b.id ? -1 : 1)).slice(0, FR_MAX);
 }
 const frontPull = x => { const p = S.cur; if (!p || !feat(p, 'room')) return 1; const F = frontOf(p); return F.on && F.dsp && F.dsp.includes(x.id) ? FR_PULL : 1; };
-const frontCan = p => !!p && G3D && feat(p, 'room') && !!(window.ROOM3D && ROOM3D.on && ROOM3D.street) && !isTod(p);
+const frontCan = p => !!p && feat(p, 'room') && !!(window.ROOM3D && ROOM3D.on && ROOM3D.street) && !isTod(p);
 
 /* ---------- the look from the street ---------- */
 const FR_TABS = [['win', '🧸'], ['sign', '🪧'], ['aw', '⛱️'], ['glass', '🪟']];
@@ -43,7 +43,7 @@ function streetDraw() {
 }
 /* the round-ended button at the bottom left: from the street (shop), curtains open or closed (lounge) */
 function frPill() {
-  let b = $('#frpill'); const p = S.cur, shop = !!p && S.view === 'shop' && S.full && !S.street && frontCan(p) && frontOf(p).on, lg = !!p && S.view === 'lounge' && !S.lgArr && G3D && p.lg && p.lg.own && !isTod(p) && winOf(p).on && !!winOf(p).k && document.body.classList.contains('lgfull');
+  let b = $('#frpill'); const p = S.cur, shop = !!p && S.view === 'shop' && S.full && !S.street && frontCan(p) && frontOf(p).on, lg = !!p && S.view === 'lounge' && !S.lgArr && p.lg && p.lg.own && !isTod(p) && winOf(p).on && !!winOf(p).k && document.body.classList.contains('lgfull');
   if (!shop && !lg) { if (b) b.remove(); return; }
   if (!b) { b = document.createElement('button'); b.id = 'frpill'; document.body.appendChild(b); }
   const w = lg ? winOf(p) : null; b.dataset.act = shop ? 'street' : 'curtOpen'; b.innerHTML = shop ? '👀 <span>' + t('frStreet') + '</span>' : '🪟 <span>' + t(w.open ? 'curClose' : 'curOpen') + '</span>'; b.setAttribute('aria-label', b.textContent.trim());
@@ -54,7 +54,7 @@ const _frBack = handleBack; handleBack = function () { if (S.street && !$('#ov')
 /* ---------- the Decor sheets ---------- */
 const frSwatch = c => '<button class="' + c.cl + '" style="background:' + c.c + '" data-act="' + c.a + '" data-v="' + c.c + '" aria-label="' + c.c + '"></button>';
 function frontRow(p) {
-  if (!G3D || isTod(p)) return ''; const F = frontOf(p);
+  if (isTod(p)) return ''; const F = frontOf(p);
   return '<h3 class="sech">🪟 ' + t('frT') + '</h3><div class="chips wrap"><button class="chip' + (F.on ? ' sel' : '') + '" data-act="frGlass" data-v="1">🪟 ' + t('frGlass') + '</button><button class="chip' + (F.on ? '' : ' sel') + '" data-act="frGlass" data-v="0">🧱 ' + t('frWall') + '</button></div>' + (F.on ? '<button class="btn ghost avkb" data-act="street">👀 ' + t('frStreet') + '</button>' : '');
 }
 const _frRoom = roomDecorHtml; roomDecorHtml = function (p) { return frontRow(p) + _frRoom(p); };
@@ -62,7 +62,7 @@ const CUR_PIC = { curtain: '<rect x="4" y="4" width="32" height="2" rx="1" fill=
 const curPic = (k, c) => '<svg viewBox="0 0 40 28" class="rsw"><rect width="40" height="28" rx="6" fill="#BDE6FF"/>' + (CUR_PIC[k] || '').replace(/COL/g, c) + '</svg>';
 const CUR_BG = (pat, c) => ({ stripe: 'repeating-linear-gradient(90deg,' + c + ' 0 6px,#fff 6px 10px)', dots: 'radial-gradient(#fff 2.5px,transparent 3px) 0 0/10px 10px,' + c, star: 'radial-gradient(#FFE08A 2px,transparent 4px) 0 0/13px 13px,' + c, zel: 'repeating-conic-gradient(' + c + ' 0 25%,#fff 0 50%) 0 0/12px 12px' }[pat] || c);
 function winHtml(p) {
-  if (!G3D) return ''; const w = winOf(p);
+  const w = winOf(p);
   return '<div id="lgwins"><h3 class="sech">🪟 ' + t('winT') + '</h3><div class="chips wrap"><button class="chip' + (w.on ? ' sel' : '') + '" data-act="winPick" data-k="on" data-v="1">🪟 ' + t('frGlass') + '</button><button class="chip' + (w.on ? '' : ' sel') + '" data-act="winPick" data-k="on" data-v="0">🧱 ' + t('frWall') + '</button></div>' +
     (!w.on ? '' : '<div class="muted small" style="margin-top:10px">' + t('frT_glass') + '</div><div class="swr">' + FR_FRAMES.map(c => '<button class="' + (w.fr === c ? 'sel' : '') + '" style="background:' + c + '" data-act="winPick" data-k="fr" data-v="' + c + '" aria-label="' + c + '"></button>').join('') + '</div>' +
       '<div class="rcards" style="margin-top:8px"><button class="rcard' + (w.k ? '' : ' sel') + '" data-act="winPick" data-k="k" data-v="">' + curPic('', '') + '<b>' + t('none') + '</b><small>' + (w.k ? t('equip') : '✓') + '</small></button>' +
@@ -77,12 +77,12 @@ const TER_PIC = { hedge: '<rect x="3" y="19" width="34" height="6" rx="1.5" fill
   glass: '<rect x="4" y="6" width="32" height="13" fill="#E3F6FF"/><path d="M4 6v19M14.7 6v19M25.3 6v19M36 6v19M4 6h32" stroke="#A9744A" stroke-width="2" fill="none"/><rect x="3" y="18" width="34" height="7" rx="1.5" fill="#8A5527"/>' };
 const terPic = k => '<svg viewBox="0 0 40 28" class="rsw"><rect width="40" height="28" rx="6" fill="#BDE6FF"/>' + TER_PIC[k] + '</svg>';
 function terHtml(p) {
-  if (!G3D || !p.lg || !p.lg.terr) return ''; const d = lgDec(p);
+  if (!p.lg || !p.lg.terr) return ''; const d = lgDec(p);
   return '<h3 class="sech" id="lgters">⛱️ ' + t('lgTerrT') + '</h3><div class="rcards">' + LG_TER.map(k => '<button class="rcard' + (d.ter === k ? ' sel' : '') + '" data-act="terPick" data-v="' + k + '" aria-pressed="' + (d.ter === k) + '">' + terPic(k) + '<b>' + t('ter_' + k) + '</b><small>' + (d.ter === k ? '✓' : t('equip')) + '</small></button>').join('') + '</div>';
 }
 
 /* ---------- graphics: kept on this device ---------- */
-const GFX_E = { auto: '✨', real: '📷', full: '🌟', light: '🍃', flat: '✏️' };
+const GFX_E = { auto: '✨', real: '📷', full: '🌟', light: '🍃' };
 function gfxHtml() {
   return '<h2>🖥️ ' + t('gfxT') + '</h2><p class="muted small">' + t('gfxH') + '</p><div class="gfxl">' + R3D_LOOKS.map(k => '<button class="gfxb' + (r3dPref() === k ? ' sel' : '') + '" data-act="gfxPick" data-v="' + k + '"><i>' + GFX_E[k] + '</i><span><b>' + t('look_' + k) + '</b><small>' + t('gfx_' + k) + '</small></span>' + (r3dPref() === k ? '✓' : '') + '</button>').join('') + '</div>' +
     (r3dPref() === 'auto' && window.ROOM3D && ROOM3D.on ? '<p class="muted small">' + t('gfxNow', { x: t(ROOM3D.light ? 'look_light' : ROOM3D.real ? 'look_real' : 'look_full') }) + '</p>' : '') + '<button class="btn ghost big" data-act="closeSheet">' + t('done') + '</button>';
