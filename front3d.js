@@ -1,10 +1,10 @@
 /* MyShop v43: the glass front of the shop and the lounge, the street outside, the look from the street (sign, awning, window display) and the curtains and blinds.
    makeFront(K) gets room3d.js's drawing kit; front.js keeps the choices and the buttons. */
 export function makeFront(K) {
-  const { THREE, geo, grp, add, part, own, M, GLOW, RB, SPH, CYL, tex, plane, shade, signPlane, STAR, light, look } = K;
+  const { THREE, geo, grp, add, part, own, M, GLOW, RB, SPH, CYL, tex, plane, shade, signPlane, STAR, light, look, kit, RLn } = K;
   const DS = THREE.DoubleSide, keep = m => { m.userData.keep = true; return own(m); };
   const pane = (w, h, mat, x, y, z, g) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.geometry.userData.own = true; m.position.set(x, y, z); g.add(m); return m; };
-  const glassM = o => keep(new THREE.MeshStandardMaterial({ color: '#CFEFFF', roughness: .05, metalness: .1, transparent: true, opacity: o == null ? .16 : o, depthWrite: false, side: DS }));
+  const glassM = o => RLn() ? RLn().glassMat(o) : keep(new THREE.MeshStandardMaterial({ color: '#CFEFFF', roughness: .05, metalness: .1, transparent: true, opacity: o == null ? .16 : o, depthWrite: false, side: DS }));
   const shineM = () => keep(new THREE.MeshBasicMaterial({ map: tex(128, 128, (q, w, h) => { q.fillStyle = 'rgba(255,255,255,.55)'; [[18, 18], [44, 6], [92, 11]].forEach(([x, k]) => { q.beginPath(); q.moveTo(x, h); q.lineTo(x + k, h); q.lineTo(x + k + 45, 0); q.lineTo(x + 45, 0); q.fill(); }); }), transparent: true, opacity: .28, depthWrite: false }));
 
   /* one glazed stretch along local x, posts about every `step` metres: the panes of a stretch share one mesh */
@@ -13,7 +13,7 @@ export function makeFront(K) {
     for (let i = 0; i <= n; i++) add(RB(.09, y1 - y0, .14, .02), F, x0 + i * s, (y0 + y1) / 2, 0, g);
     [y0 + .04, y1 - .04].forEach(y => add(RB(x1 - x0 + .08, .1, .16, .02), F, (x0 + x1) / 2, y, 0, g));
     pane(x1 - x0, y1 - y0 - .1, glassM(op), (x0 + x1) / 2, (y0 + y1) / 2, 0, g).renderOrder = 3;
-    if (!light()) { const m = shineM(); m.map.wrapS = THREE.RepeatWrapping; m.map.repeat.set(n, 1); pane(x1 - x0, y1 - y0 - .1, m, (x0 + x1) / 2, (y0 + y1) / 2, .01, g).renderOrder = 4; }
+    if (!light() && !RLn()) { const m = shineM(); m.map.wrapS = THREE.RepeatWrapping; m.map.repeat.set(n, 1); pane(x1 - x0, y1 - y0 - .1, m, (x0 + x1) / 2, (y0 + y1) / 2, .01, g).renderOrder = 4; }
   }
   /* the houses over the road on low graphics: one long picture (full graphics: look3d.js builds them) */
   const HOUSE = ['#E9A178', '#F3D9A4', '#9CC7B5', '#C6B3E0', '#F2B8C0', '#A9C9E8'], SHOPC = ['#C0392B', '#2A9D8F', '#E9A23B'];
@@ -40,11 +40,12 @@ export function makeFront(K) {
     if (!low) look.houses(grp(x0, -.02, z0 - 6.05, back), W, eve, o.k || 0);
     else { const H = houses(W, eve, o.k || 0), m = keep(new THREE.MeshBasicMaterial({ map: H.t, transparent: true, side: DS })); pane(W, H.h, m, cx, H.h / 2, z0 - 6.05, back); }
     const inner = x => x > x0 + 1.1 && x < x1 - 1.1 ? back : S;             // the middle ones would hide the window from over the road
-    const tree = x => { const t = grp(x, 0, z0 - 2.0, inner(x)), c = M(eve ? '#2B7048' : '#4CB55C'); add(CYL(.08, .1, 1.1, 8), M('#7A4A2A'), 0, .55, 0, t); (low ? [[0, 1.6, 0, .55]] : [[0, 1.62, 0, .5], [.34, 1.4, .08, .34], [-.33, 1.42, -.06, .36], [.05, 1.32, .32, .3], [-.05, 1.4, -.32, .32], [.18, 1.95, .05, .32], [-.2, 1.9, .08, .27]]).forEach(([a, b, c2, r], i) => add(SPH(r, low ? 8 : 12, low ? 6 : 8), i % 3 === 2 ? M(eve ? '#34845A' : '#6BCB6E') : c, a, b, c2, t)); add(CYL(.34, .3, .18, 14), M('#8A5527'), 0, .09, 0, t); };
-    const lamp = x => { const t = grp(x, 0, z0 - 2.05, inner(x)); add(CYL(.04, .06, 2.6, 8), M('#334155'), 0, 1.3, 0, t); add(SPH(.17, 12, 10), eve ? GLOW('#FFD98A') : M('#FFF7E0'), 0, 2.7, 0, t); };
+    const RL = RLn(); if (RL) { kit('Manhole', S, { x: cx + .6, y: -.133, z: z0 - 3.2 }); [x0 + 1.2, x1 - 1.4].forEach(x => kit('Drain', S, { x, y: -.13, z: z0 - 2.45 })); kit('Bin', S, { x: x0 + 1.9, y: -.02, z: z0 - 2.0 }); kit('Hydrant', S, { x: x1 - 2.0, y: -.02, z: z0 - 5.5 }); }      // v50
+    const tree = x => { if (RL) { kit(Math.round(x * 10) % 2 ? 'TreeB' : 'TreeA', inner(x), { x, y: -.012, z: z0 - 2.0, s: 1.35, ry: x * 2.3 }); return; } const t = grp(x, 0, z0 - 2.0, inner(x)), c = M(eve ? '#2B7048' : '#4CB55C'); add(CYL(.08, .1, 1.1, 8), M('#7A4A2A'), 0, .55, 0, t); (low ? [[0, 1.6, 0, .55]] : [[0, 1.62, 0, .5], [.34, 1.4, .08, .34], [-.33, 1.42, -.06, .36], [.05, 1.32, .32, .3], [-.05, 1.4, -.32, .32], [.18, 1.95, .05, .32], [-.2, 1.9, .08, .27]]).forEach(([a, b, c2, r], i) => add(SPH(r, low ? 8 : 12, low ? 6 : 8), i % 3 === 2 ? M(eve ? '#34845A' : '#6BCB6E') : c, a, b, c2, t)); add(CYL(.34, .3, .18, 14), M('#8A5527'), 0, .09, 0, t); };
+    const lamp = x => { if (RL) { kit('Lamp', inner(x), { x, y: -.02, z: z0 - 2.05 }); return; } const t = grp(x, 0, z0 - 2.05, inner(x)); add(CYL(.04, .06, 2.6, 8), M('#334155'), 0, 1.3, 0, t); add(SPH(.17, 12, 10), eve ? GLOW('#FFD98A') : M('#FFF7E0'), 0, 2.7, 0, t); };
     const stripe = x => { for (let i = 0; i < 5; i++) add(BX(1.3, .02, .3, .01), M(eve ? '#C9CEDD' : '#F8FAFC'), x, -.128, z0 - 2.62 - i * .56, S); };   // a zebra crossing
-    const bench = x => { const b = grp(x, 0, z0 - 1.95, S), c = M('#A9744A'), l = M('#334155'); [-.45, .45].forEach(a => add(BX(.07, .4, .36, .02), l, a, .2, 0, b)); add(BX(1.2, .07, .42, .02), c, 0, .42, 0, b); add(BX(1.2, .3, .06, .02), c, 0, .7, -.2, b); };
-    const flowers = x => { const b = grp(x, 0, z0 - 5.55, S); add(BX(1.3, .26, .36, .05), M('#8A5527'), 0, .1, 0, b); for (let i = 0; i < (low ? 3 : 5); i++) { add(SPH(.13, 8, 6), M(eve ? '#2B7048' : '#40916C'), -.48 + i * .24, .28, 0, b); add(SPH(.07, 8, 6), M(['#FFD166', '#F4A3B5', '#FFFFFF'][i % 3]), -.48 + i * .24, .4, .04, b); } };
+    const bench = x => { if (RL) { kit('Bench', S, { x, y: -.02, z: z0 - 1.95 }); return; } const b = grp(x, 0, z0 - 1.95, S), c = M('#A9744A'), l = M('#334155'); [-.45, .45].forEach(a => add(BX(.07, .4, .36, .02), l, a, .2, 0, b)); add(BX(1.2, .07, .42, .02), c, 0, .42, 0, b); add(BX(1.2, .3, .06, .02), c, 0, .7, -.2, b); };
+    const flowers = x => { const b = grp(x, 0, z0 - 5.55, S); if (RL) { kit('Planter', b, { sx: 1.3, sy: .75 }); for (let i = 0; i < 5; i++) kit(i % 2 ? 'Bush' : 'Flowers', b, { x: -.48 + i * .24, y: .29, s: i % 2 ? .75 : 1, ry: i * 2, tint: { fl: ['#FFD166', '#E58BA0', '#F7F3EA'][i % 3] } }); return; } add(BX(1.3, .26, .36, .05), M('#8A5527'), 0, .1, 0, b); for (let i = 0; i < (low ? 3 : 5); i++) { add(SPH(.13, 8, 6), M(eve ? '#2B7048' : '#40916C'), -.48 + i * .24, .28, 0, b); add(SPH(.07, 8, 6), M(['#FFD166', '#F4A3B5', '#FFFFFF'][i % 3]), -.48 + i * .24, .4, .04, b); } };
     if (o.zebra != null) stripe(o.zebra); if (!low) { (o.benches || []).forEach(bench); (o.flowers || []).forEach(flowers); }
     (o.trees || []).forEach(tree); (o.lamps || []).forEach(lamp);
     (o.cars || []).forEach(([x, c]) => { car(back, c, eve).position.set(x, 0, z0 - 3.4); });
@@ -72,7 +73,8 @@ export function makeFront(K) {
     const { x0, x1, z0, z1, wall, eve } = o, W = x1 - x0, cx = (x0 + x1) / 2;
     add(RB(W + .5, 4.6, .2, .05), M(shade(wall, .97)), cx, 2.3, z1 + .3, g); add(RB(.2, 4.6, z1 - z0, .05), M(shade(wall, .92)), x1 + .3, 2.3, (z0 + z1) / 2, g);
     if (!light()) look.facade(g, { W: W + .5, cx, y: AR, h: 4.6, z: -3.52, wall, trim: '#FFF7EA' });                                // v46.2: bricks, a cornice and corner stones
-    if (o.aw) { const aw = grp(cx - .1, 3.1, -3.52, g), n = 16, w = (W + .3) / n; for (let i = 0; i < n; i++) { const c = M(i % 2 ? '#FFFFFF' : o.aw), x = (i - n / 2 + .5) * w, a = add(RB(w + .01, .04, 1.0, .01), c, x, -.14, -.42, aw); a.rotation.x = -.42; const f = add(CYL(w / 2, w / 2, .04, 28), c, x, -.335, -.875, aw); f.scale.z = .62; f.rotation.x = Math.PI / 2; } }
+    const RL = RLn(); if (RL) { for (let i = 0; i < 12; i++) kit('Gutter', g, { x: x0 - .2 + (i + .5) * (W + .4) / 12, y: 4.62, z: -3.5, ry: Math.PI, sx: (W + .4) / 12 }); [x0 - .12, x1 + .16].forEach(x => { for (let i = 0; i < 4; i++) kit('Downpipe', g, { x, y: i * 1.15, z: -3.5, ry: Math.PI, sy: 1.15 }); }); [-1.6, 0, 1.6].forEach(x => kit('WallLamp', g, { x: cx - .1 + x, y: 4.34, z: -3.55, ry: Math.PI })); kit('AcUnit', g, { x: x1 + .4, y: 3.2, z: .4, ry: Math.PI / 2 }); kit('Vent', g, { x: x1 + .4, y: 2.2, z: -1.6, ry: Math.PI / 2 }); kit('Aboard', g, { x: 2.0, z: -4.3, ry: .3 }); }
+    if (o.aw && RL) { const n = 16, w = (W + .3) / n; for (let i = 0; i < n; i++) kit('AwningCloth', g, { x: cx - .1 + (i - n / 2 + .5) * w, y: 3.12, z: -3.52, sx: w, ry: Math.PI, tint: { a: i % 2 ? '#F6F1E6' : o.aw } }); } else if (o.aw) { const aw = grp(cx - .1, 3.1, -3.52, g), n = 16, w = (W + .3) / n; for (let i = 0; i < n; i++) { const c = M(i % 2 ? '#FFFFFF' : o.aw), x = (i - n / 2 + .5) * w, a = add(RB(w + .01, .04, 1.0, .01), c, x, -.14, -.42, aw); a.rotation.x = -.42; const f = add(CYL(w / 2, w / 2, .04, 28), c, x, -.335, -.875, aw); f.scale.z = .62; f.rotation.x = Math.PI / 2; } }
     signPlane(g, 4.4, .8, '★ ' + o.name + ' ★', o.sign, '#FFFFFF', cx - .1, 3.8, -3.6).rotation.y = Math.PI;
     if (eve) [-1, 1].forEach(s => { const q = new THREE.PointLight('#FFD8A0', 34, 11, 1.3); q.position.set(cx + s * W * .27, 3.0, -.5); g.add(q); const q2 = new THREE.PointLight('#FFE3B0', 16, 8, 1.3); q2.position.set(cx + s * W * .27, 2.4, -6.4); g.add(q2); });
     let i = 0; for (let x = -3.35; x < 2.3 && i < o.goods.length; x += .94) {              // little tables behind the glass, only where nothing else stands
@@ -115,7 +117,7 @@ export function makeFront(K) {
     const w = xb - xa, x = (xa + xb) / 2, ln = M(eve ? '#666A80' : '#BDB5A6'), dark = eve ? '#2B7048' : '#3E9E53';
     add(BX(w, .5, 6.72, .1), M(eve ? '#7C7F92' : '#D9D2C5'), x, -.27, -.09, g); if (!low) for (let z = -2.6; z < 3.1; z += 1.1) add(BX(w - .1, .01, .03, .005), ln, x, -.012, z, g);
     add(BX(.62, .16, 5.4, .06), M('#B9AE9C'), xs, .03, .2, g); add(BX(.5, .1, 5.28, .04), M(eve ? '#2B7048' : '#5DB56A'), xs, .09, .2, g);
-    for (let i = 0; i < (low ? 3 : 6); i++) { const z = -2 + i * (low ? 2 : .88); add(SPH(.24 + (i % 2) * .06, 8, 6), M(i % 2 && !eve ? '#4CB55C' : dark), xs, .28, z, g); if (!low) add(SPH(.06, 8, 6), M(FLOWER[i % 3]), xs + d * .12, .48, z + .08, g); }
+    for (let i = 0; i < (low ? 3 : 6); i++) { const z = -2 + i * (low ? 2 : .88); if (RLn()) { kit('Bush', g, { x: xs, y: .1, z, s: 1.15 + i % 2 * .2, ry: i }); kit('Flowers', g, { x: xs + d * .1, y: .1, z: z + .42, s: .9, tint: { fl: FLOWER[i % 3] } }); continue; } add(SPH(.24 + (i % 2) * .06, 8, 6), M(i % 2 && !eve ? '#4CB55C' : dark), xs, .28, z, g); if (!low) add(SPH(.06, 8, 6), M(FLOWER[i % 3]), xs + d * .12, .48, z + .08, g); }
   }
   /* v46.1: the terrace: a wooden deck, closed to the street by a hedge in planters or by glass screens (the kid chooses), posts with a string of lights,
      and only a low fence on our side, so the tables stay easy to see and to tap */
@@ -126,14 +128,14 @@ export function makeFront(K) {
     for (let i = 0; i < 12; i++) add(RB(w - .06, .03, .5, .01), M(i % 2 ? '#C98B4F' : '#B7794A'), 0, .012, -3 + .27 + i * .54, dk);
     const side = (L, x, z, ry) => { const s = grp(x, 0, z, dk); s.rotation.y = ry; (o.k === 'glass' ? screens : hedge)(s, L, eve, low, wood, wood2); };
     side(w - .1, 0, TER_Z, 0); side(5.95, xr, .12, -Math.PI / 2);
-    add(BX(w - .05, .06, .07), white, 0, .62, 3.18, dk); for (let x = -h + .1; x <= h - .05; x += .52) add(BX(.06, .62, .06), white, x, .31, 3.18, dk);
+    if (RLn()) { const m = Math.round(w - .1), q = (w - .1) / m; for (let i = 0; i < m; i++) kit('Fence', dk, { x: -h + .05 + (i + .5) * q, z: 3.18, sx: q }); } else { add(BX(w - .05, .06, .07), white, 0, .62, 3.18, dk); for (let x = -h + .1; x <= h - .05; x += .52) add(BX(.06, .62, .06), white, x, .31, 3.18, dk); }
     const P = [[-h + .15, TER_Z], ...(w > 3 ? [[0, TER_Z]] : []), [xr, TER_Z], [xr, .05], [xr, 3.08]];
     P.forEach(([x, z]) => { add(CYL(.045, .055, 2.7, 8), wood, x, 1.35, z, dk); add(SPH(.08, 8, 6), M('#FFC300'), x, 2.74, z, dk); });
     for (let i = 1; i < P.length; i++) lights(dk, P[i - 1], P[i], eve, low);
   }
   function hedge(s, L, eve, low, wood, wood2) {           // local x along the side, +z is the terrace
     const n = Math.round(L / 1.5), q = L / n, G1 = M(eve ? '#2B7048' : '#3E9E53'), G2 = M(eve ? '#34845A' : '#4CB55C');
-    for (let i = 0; i < n; i++) { const b = grp(-L / 2 + (i + .5) * q, 0, 0, s), m = low ? 3 : Math.round(q / .3);
+    for (let i = 0; i < n; i++) { const b = grp(-L / 2 + (i + .5) * q, 0, 0, s), m = low ? 3 : Math.round(q / .3); if (RLn()) { kit('Planter', b, { sx: q - .04 }); kit('HedgeBox', b, { y: .4, sx: q - .1, sy: 1.12 }); for (let k = 0; k < 2; k++) kit('Flowers', b, { x: (k - .5) * q * .55, y: .38, z: .15, s: .8, tint: { fl: FLOWER[(k + i) % 3] } }); continue; }
       add(BX(q - .06, .42, .34), wood, 0, .21, 0, b); add(BX(q - .04, .06, .38), wood2, 0, .43, 0, b); add(low ? BX(q - .12, .66, .3) : RB(q - .12, .66, .3, .13), G1, 0, .78, 0, b);
       for (let k = 0; k < m; k++) { const x = -q / 2 + (k + .5) * q / m; add(SPH(low ? .24 : .19, 8, 6), k % 2 ? G2 : G1, x, 1.06 + (k % 2) * .04, (k % 3 - 1) * .05, b); if (!low && k % 2) add(SPH(.06, 8, 6), M(FLOWER[(k + i) % 3]), x, .95, .19, b); } }
   }

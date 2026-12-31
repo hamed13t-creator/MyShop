@@ -25,7 +25,7 @@ const ONWALL = k => !FLOORK.includes(k);
 const ROOM = { walkers: [], timer: 0, n: 0, edit: false, at: {} };          // at: where each pet is now (kept across renders)
 /* v16: the room is drawn in 3D by room3d.js when the device can (WebGL) and the kid did not choose the classic look.
    G3D is known at once, so the first screen does not flash the old room; if room3d.js is not ready in 4 seconds, the classic room is drawn. */
-const R3D_KEY = 'myshop.r3d', R3D_LOOKS = ['auto', 'full', 'light', 'flat'];
+const R3D_KEY = 'myshop.r3d', R3D_LOOKS = ['auto', 'real', 'full', 'light', 'flat'];
 const r3dPref = () => { try { return localStorage.getItem(R3D_KEY) || 'auto'; } catch (e) { return 'auto'; } };
 let G3D = (() => { if (r3dPref() === 'flat') return false; try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } })();
 const r3on = () => !!(window.ROOM3D && ROOM3D.on);

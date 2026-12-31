@@ -427,7 +427,7 @@ Object.assign(I18N.en, {
   aquaDirty: 'The aquarium water is cloudy', aquaCleanB: 'Clean', aquaClean: 'Sparkling clean! The fish are happy',
   pHello: 'Hello!', pWelcome: 'Welcome!', pThanks: 'Thank you!', pBye: 'Bye bye!', pShop: 'Welcome to {n}!',
   fullOn: 'Full view', fullOff: 'Close full view', fullTurn: 'Turn your phone',
-  lookT: 'Graphics on this device', look_auto: 'Auto', look_full: 'High', look_light: 'Low', look_flat: 'Simple drawing', lookHint: 'Low is smoother on older phones.',
+  lookT: 'Graphics on this device', look_auto: 'Auto', look_real: 'Realistic', look_full: 'High', look_light: 'Low', look_flat: 'Simple drawing', lookHint: 'Low is smoother on older phones.',
   treeT: 'Tree decorations', tree_auto: 'Season', tree_winter: 'Winter', tree_ramadan: 'Ramadan', tree_eid: 'Eid', tree_spring: 'Spring',
   tree_summer: 'Summer', tree_autumn: 'Autumn', tree_party: 'Party', tree_none: 'Plain'
 });
@@ -436,7 +436,7 @@ Object.assign(I18N.ar, {
   aquaDirty: 'ماء الحوض أصبح عكراً', aquaCleanB: 'نظّف', aquaClean: 'نظيف ولامع! الأسماك سعيدة',
   pHello: 'مرحباً!', pWelcome: 'أهلاً وسهلاً!', pThanks: 'شكراً!', pBye: 'مع السلامة!', pShop: 'أهلاً بكم في {n}!',
   fullOn: 'عرض كامل', fullOff: 'إغلاق العرض الكامل', fullTurn: 'أدِر هاتفك',
-  lookT: 'الرسومات على هذا الجهاز', look_auto: 'تلقائي', look_full: 'عالية', look_light: 'منخفضة', look_flat: 'رسم بسيط', lookHint: 'المنخفضة أسلس على الهواتف القديمة.',
+  lookT: 'الرسومات على هذا الجهاز', look_auto: 'تلقائي', look_real: 'واقعية', look_full: 'عالية', look_light: 'منخفضة', look_flat: 'رسم بسيط', lookHint: 'المنخفضة أسلس على الهواتف القديمة.',
   treeT: 'زينة الشجرة', tree_auto: 'الموسم', tree_winter: 'الشتاء', tree_ramadan: 'رمضان', tree_eid: 'العيد', tree_spring: 'الربيع',
   tree_summer: 'الصيف', tree_autumn: 'الخريف', tree_party: 'حفلة', tree_none: 'بدون زينة'
 });
@@ -1014,7 +1014,7 @@ Object.assign(I18N.en, {   // v43: the glass front, the street, curtains, graphi
   frNo3d: 'The street needs the 3D look. Change it in Graphics.', frWallOn: 'The front is a wall now. Decor brings the glass back.', winT: 'Windows and curtains', cur_curtain: 'Curtains', cur_roller: 'Roller blinds', cur_slats: 'Slat blinds',
   curCol: 'Colour and design', curPat_plain: 'Plain', curPat_stripe: 'Stripes', curPat_dots: 'Dots', curPat_star: 'Stars', curPat_zel: 'Zellige',
   curOpenC: 'Open', curCloseC: 'Closed', curOpen: 'Open the curtains', curClose: 'Close the curtains', gfxT: 'Graphics', gfxH: 'Only for this phone or tablet. Choose Low if the game feels slow or the phone gets warm.',
-  gfx_auto: 'The game picks what this device can do', gfx_full: 'Shadows, people in the street, sharp pictures', gfx_light: 'Smoother on older phones, saves the battery', gfx_flat: 'No 3D, for very old phones', gfxNow: 'Now playing: {x}', todPal_win: 'Windows', todPal_ter: 'Terrace', ter_hedge: 'Green hedge', ter_glass: 'Glass screens'
+  gfx_auto: 'The game picks what this device can do', gfx_real: 'Real people, animals, wood and light. For computers and very strong tablets; downloads about 38 MB the first time', gfx_full: 'Shadows, people in the street, sharp pictures', gfx_light: 'Smoother on older phones, saves the battery', gfx_flat: 'No 3D, for very old phones', gfxNow: 'Now playing: {x}', todPal_win: 'Windows', todPal_ter: 'Terrace', ter_hedge: 'Green hedge', ter_glass: 'Glass screens'
 });
 Object.assign(I18N.ar, {   // v43: the glass front, the street, curtains, graphics
   frT: 'واجهة المتجر', frGlass: 'زجاج', frWall: 'جدار', frStreet: 'من الشارع', frStreetH: 'متجرك كما يراه الزبائن', frWinH: 'اختر حتى 6 أشياء للواجهة. يختارها الزبائن أكثر قليلًا.',
@@ -1022,7 +1022,7 @@ Object.assign(I18N.ar, {   // v43: the glass front, the street, curtains, graphi
   frNo3d: 'الشارع يحتاج إلى الشكل ثلاثي الأبعاد. غيّره من الرسومات.', frWallOn: 'الواجهة الآن جدار. يعيد الديكور الزجاج.', winT: 'النوافذ والستائر', cur_curtain: 'ستائر', cur_roller: 'ستائر لفّافة', cur_slats: 'ستائر شرائح',
   curCol: 'اللون والنقش', curPat_plain: 'سادة', curPat_stripe: 'خطوط', curPat_dots: 'نقاط', curPat_star: 'نجوم', curPat_zel: 'زليج',
   curOpenC: 'مفتوحة', curCloseC: 'مغلقة', curOpen: 'افتح الستائر', curClose: 'أغلق الستائر', gfxT: 'الرسومات', gfxH: 'لهذا الهاتف أو الجهاز اللوحي فقط. اختر منخفضة إذا كانت اللعبة بطيئة أو سخن الهاتف.',
-  gfx_auto: 'تختار اللعبة ما يناسب هذا الجهاز', gfx_full: 'ظلال وناس في الشارع وصور واضحة', gfx_light: 'أسلس على الهواتف القديمة وتوفر البطارية', gfx_flat: 'بلا أبعاد ثلاثية للهواتف القديمة جدًا', gfxNow: 'الآن: {x}', todPal_win: 'النوافذ', todPal_ter: 'الشرفة', ter_hedge: 'سياج أخضر', ter_glass: 'ألواح زجاجية'
+  gfx_auto: 'تختار اللعبة ما يناسب هذا الجهاز', gfx_real: 'أشخاص وحيوانات وخشب وضوء كالحقيقة. للحواسيب والأجهزة القوية جدًا، وتنزّل نحو 38 ميغابايت أول مرة', gfx_full: 'ظلال وناس في الشارع وصور واضحة', gfx_light: 'أسلس على الهواتف القديمة وتوفر البطارية', gfx_flat: 'بلا أبعاد ثلاثية للهواتف القديمة جدًا', gfxNow: 'الآن: {x}', todPal_win: 'النوافذ', todPal_ter: 'الشرفة', ter_hedge: 'سياج أخضر', ter_glass: 'ألواح زجاجية'
 });
 Object.assign(I18N.en, {   // v44: the live party, piano lessons, the lounge's music
   ptSing1: 'Happy birthday to you', ptSing3: 'Happy birthday, dear {k}', ptBlow: 'Tap to blow!', ptAgain: 'Sing again', ptBlowSay: 'Blow out the candles!', ptHappySay: 'Hooray! Happy birthday!', todPartyL: 'A birthday party',

@@ -1,0 +1,10 @@
+export { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+export { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
+export { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+export { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+export { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+export { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
+export { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+export { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+export { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+export { MeshoptSimplifier } from 'meshoptimizer/simplifier';
