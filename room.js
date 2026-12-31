@@ -113,6 +113,7 @@ function roomHtml(p, open) {
   return '<div class="room' + (open ? '' : ' closed') + (ROOM.edit ? ' edit' : '') + (arr ? ' arr' : '') + (isEve() ? ' eve' : '') + (no3d() ? '' : ' r3wait') + '" id="room" data-skin="' + p.skin + '" data-wall="' + r.wall + '"' + (style ? ' style="' + style + '"' : '') + '>' + (no3d() ? no3dHtml() : '') +
     '<div class="rsign"></div>' + wall + [].concat(...Object.keys(L).filter(k => k !== 's').map(k => L[k])).map(spot).join('') +
     '<button class="rkeeper" data-act="avOpen" data-w="keeper" aria-label="' + t('avKeeper') + '"></button><div class="rcounter"></div>' +
+    (staffOn(p) ? '<button class="whdoor" data-act="wh" aria-label="' + esc(t('whT')) + '"></button>' : '') +
     hit(staffOn(p) && helperWorks(p, 'h1'), 'rhelper', 'saraDay', helperName(p, 'h1')) + hit(staffOn(p) && helperWorks(p, 'h2'), 'radam', 'adamDay', helperName(p, 'h2')) +
     hit(adsOn(p), 'radsign', 'ads', t('adsT')) + hit(adsOn(p), 'rstars', 'reviews', t('reviewsT')) + floor +
     aquaHtml(p) + parrotHtml(p) + vipRoomHtml(p) + '<div id="walkers"></div>' + (ROOM.edit ? '<div class="edtag" hidden></div><div class="edhint"></div>' : '<button class="fullb" data-act="fullView" aria-label="' + t(S.full ? 'fullOff' : 'fullOn') + '">' + (S.full ? '✕' : '⛶') + '</button>' + ucamHtml()) +

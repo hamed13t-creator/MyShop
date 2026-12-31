@@ -1844,7 +1844,7 @@ function lgArrUp(e) {
 /* v32: turn the room (shop and lounge) from the front (0) to the side (1.45): the turn buttons step between 4 views, a swipe on the empty floor turns it freely.
    Only the two open sides of the room ever face the camera, so no wall hides the room. The tap areas follow (placeAnchors). Each room keeps its own view on this device. */
 const YAW = [0, .5, 1.0, 1.45], YMAX = 1.45;
-let yawCur = .5, yawT = .5, yawKey = '';
+let yawCur = .5, yawT = .5, yawKey = '', yawTm = 0;
 const yawRoom = () => WHM ? 'wh' : LGM ? 'lg' : 'shop';   // v34: the warehouse turns too
 const yawClamp = v => Math.max(0, Math.min(YMAX, v));
 function yawSync() {
@@ -1919,7 +1919,7 @@ function frameCam(T) {
     const x0 = LAY.x0 - .7, x1 = LAY.x1 + .6, cx = (x0 + x1) / 2, ty = h > w ? 1.7 : 1.62, th = Math.tan(cam.fov * Math.PI / 360), d = Math.max((x1 - x0) / 2 / (th * cam.aspect), h > w ? 0 : 3.05 / th) + 1.2, sw = Math.sin(T * .25) * .25;
     cam.view = null; cam.position.set(cx - 1.6 + sw, 2.5, -3.3 - d); cam.lookAt(cx, ty, -3.2); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); return;
   }
-  yawSync(); { const d = yawT - yawCur, m = Math.max(Math.abs(d) * .22, .015); yawCur = Math.abs(d) <= m ? yawT : yawCur + Math.sign(d) * m; }
+  yawSync(); { const n = Math.max(1, Math.min(5, (T - yawTm) * 40)), d = yawT - yawCur, m = Math.max(Math.abs(d) * (1 - .78 ** n), .015 * n); yawTm = T; yawCur = Math.abs(d) <= m ? yawT : yawCur + Math.sign(d) * m; }
   // the camera stands still, so the tap areas of still things do not move; the Arrange screen looks from higher up and further back (View: from the side)
   // v19: a bigger room: the camera looks at its middle and stands further back
   const B = WHM ? WHB : LGM ? LGB : LAY;                // v28: the lounge too                             // v24: the warehouse has its own room
@@ -2254,6 +2254,7 @@ R3.petsOk = () => [...pets.values()].every(q => { const [i, j] = cell(q.o.positi
 R3.lgDoorState = () => ({ n: diners.size, a: +LGD.a.toFixed(2), on: LGD.on, ry: G.lgDoor ? +G.lgDoor.rotation.y.toFixed(2) : null, sign: G.lgSign ? G.lgSign.userData.k : '' });
 R3.doorState = () => G.door ? { ry: +G.door.rotation.y.toFixed(3), x: +G.door.position.x.toFixed(2) } : null;   // for the tests
 R3.sigs = () => Object.assign({}, built);
+R3.lgPaths = () => LG_T3.map((T, i) => { const P = lgPath(i, 0), I = P.filter(q => q[1] > -2.4 && Math.hypot(q[0] - T[0], q[1] - T[1]) > 1.6); return [I.length, Math.min(...I.map(q => lgNav().dist(...q)))]; });      // for the tests: the way to each table (points inside, nearest to a thing)
 R3.party = () => { const X = PARTY3 ? PARTY3.X : { ppl: [], fl: [], bl: [] }, bad = [];      // v44: for the tests: the party now on screen
   X.ppl.forEach((q, i) => { const { x, z } = q.o.position; if (x < -3.8 || z < -2.8 || z > 3 || LG_T3.some(t => !lgOff(t) && Math.hypot(t[0] - x, t[1] - z) < .75) || (z < -1.75 && x < .4)) bad.push([i, +x.toFixed(2), +z.toFixed(2)]); });
   return { on: !!X.on, ppl: X.ppl.length, candles: X.fl.length, flames: X.fl.filter(f => f.visible).length, bal: X.bl.length, conf: !!(X.im && X.im.visible), dim: +(X.dim || 0).toFixed(2), cam: +PCF.toFixed(2), pcam: +PNF.toFixed(2), light: R3.light, bad }; };
